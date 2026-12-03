@@ -2,8 +2,9 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Collection } from "mongodb";
 import type { Project } from "../types";
-import { LEADS, LINK_PRICE_INR } from "../features";
+import { LEADS } from "../features";
 import { inviteId } from "../inviteId";
+import { priceOf } from "../pricing";
 import { SITE_URL } from "../site";
 import { mongoDb } from "./db";
 import { EXPORT_DIR } from "./paths";
@@ -86,11 +87,11 @@ export function linkFacts(project: Project, title: string, url: string) {
     template_id: templateId,
     palette_id: String(project?.paletteId ?? "").slice(0, 40),
     orientation: project?.orientation === "horizontal" ? "horizontal" : "vertical",
-    price_inr: LINK_PRICE_INR, // one flat price in this version (no per-design table)
+    price_inr: priceOf(templateId),
     has_music: !!project?.music,
     photo_count: media.filter((m) => m.kind === "image").length,
     has_video: media.some((m) => m.kind === "video"),
-    sample_fields: 0, // this version has no Project.sample (the untouched-sample check came later)
+    sample_fields: Array.isArray(project?.sample) ? project.sample.length : 0,
   };
 }
 export type LinkFacts = ReturnType<typeof linkFacts>;
@@ -406,13 +407,14 @@ export async function importLinks(batch = 24): Promise<{ imported: number; faile
       return;
     }
     const paid = await paidRecord(link);
-    const rupees = paid ? Math.round(paid.amount / 100) : 0;
+    const rupees = paid ? paid.covers ?? Math.round(paid.amount / 100) : 0;
     const paidAt = paid ? new Date(paid.paidAt) : null;
     await put(link, {
       ...linkFacts(project, share.title, (share.origin ?? SITE_URL) + "/e/" + link),
       invite_id: inviteId(link),
       imported: true,
       created_at: new Date(share.createdAt),
+      ...(share.updatedAt ? { updated_at: new Date(share.updatedAt) } : {}),
       ...(paid && paidAt ? { payments: [{ payment_id: paid.paymentId || paid.orderId, order_id: paid.orderId, amount_inr: rupees, at: paidAt, via: "import" }], paid_inr: rupees, paid_at: paidAt } : {}),
     });
     imported++;

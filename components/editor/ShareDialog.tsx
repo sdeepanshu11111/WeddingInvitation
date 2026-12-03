@@ -3,10 +3,14 @@ import React, { useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
 import { buildTimeline, coupleTitle, inviteDate, makeTheme } from "@/lib/project";
 import { getTemplate } from "@/lib/templates";
-import { PAYMENTS, SHARE_STORE } from "@/lib/features";
-import { inviteId, track } from "@/lib/analytics";
+import { LEADS, PAYMENTS, SHARE_STORE } from "@/lib/features";
+import { normalizePhone, savedPhone } from "@/lib/contact";
+import { inviteId, track, visitorOrigin } from "@/lib/analytics";
+import { priceOf } from "@/lib/pricing";
 import { MEDIA_TYPES, allSrcs, mapDataUrls } from "@/lib/media";
-import { rememberOwned } from "@/lib/owner";
+import { sampleKeys, withoutSamplePhones } from "@/lib/inviteDetails";
+import { noteFunction, ownedFor, rememberOwned } from "@/lib/owner";
+import { claimPack, packFor } from "@/lib/pack";
 import { slugify } from "@/lib/slug";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Confetti, DrawnCheck } from "@/components/Celebrate";
@@ -29,10 +33,51 @@ const autoBase = (title: string) => {
   return firsts.slice(0, 40).replace(/-+$/, "") || "invite";
 };
 
+/** Which function an invite is for, as it goes into its link name: "" for the wedding (any wedding design, or the
+    all-functions one), else "haldi", "mehendi", "sangeet", "reception", "engagement" or "save-the-date". A couple
+    gets one link per function (lib/owner.ts, ownedFor). */
+export const functionOf = (templateId: string) => {
+  const c = getTemplate(templateId).categories[0];
+  return c === "wedding" || c === "multi-event" ? "" : c;
+};
+
+/** The link name without its number: the couple's first names, then the function ("aarav-ananya-haldi"), kept
+    within the 50 characters a name may have (lib/slug.ts) with room for a two-digit number. */
+const linkBase = (title: string, fn: string) => {
+  const names = autoBase(title);
+  return fn ? names.slice(0, 46 - fn.length - 1).replace(/-+$/, "") + "-" + fn : names;
+};
+
 const inviteText = (title: string) => title + " - you're invited!";
+
+/* Media this browser already uploaded, by content hash, so a second "Get link" (people make several while they
+   polish the invite) reuses the files instead of uploading every photo and song again. Per browser, best effort:
+   without storage or crypto.subtle (plain http on a LAN address) every file is simply uploaded as before. */
+const UPLOADS_KEY = "fp.uploads";
+const readUploads = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(UPLOADS_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+};
+function rememberUpload(hash: string, url: string) {
+  try {
+    const all = Object.entries({ ...readUploads(), [hash]: url }).slice(-300); // newest 300
+    localStorage.setItem(UPLOADS_KEY, JSON.stringify(Object.fromEntries(all)));
+  } catch {}
+}
+async function hashOf(file: Blob): Promise<string | null> {
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return null;
+  }
+}
 const REDIRECT_S = 3;
 
-type Stage = { kind: "working"; step: string } | { kind: "done"; token: string; url: string; lanUrl: string | null } | { kind: "error"; message: string };
+type Stage = { kind: "working"; step: string } | { kind: "done"; token: string; url: string; lanUrl: string | null; updated?: boolean } | { kind: "error"; message: string };
 
 const EnvelopeIcon = () => (
   <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -42,9 +87,9 @@ const EnvelopeIcon = () => (
 );
 
 /**
- * "Get invite link": no form and no choices. The link is created the moment they tap, celebrated, and 3 seconds
- * later the studio hands over to the invite itself (/e/<name>). There the couple watches it as their guests will
- * and finds their owner tools: remove the watermark, share it, leave a number (app/e/[slug]/LiveInvite.tsx).
+ * "Get wedding link": no form. The link is created the moment they tap, celebrated, and 3 seconds
+ * later the studio hands over to the invite itself (/e/<name>). There the couple watches it clean for 30 seconds,
+ * then the watermark comes on and the owner sheet asks for the payment (app/e/[slug]/LiveInvite.tsx).
  * This browser keeps the link's owner key (lib/owner.ts), which is what unlocks those tools.
  */
 export function GetLink({ project, onClose }: { project: Project; onClose: () => void }) {
@@ -55,19 +100,29 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
   const title = coupleTitle(project.data);
   const uploaded = useRef<Project | null>(null); // a retry doesn't upload the photos again
   const started = useRef(false);
+  // A number this device already gave (owner sheet, payment, or the old required step) goes with the link to the
+  // lead store (app/api/share, never into the published project). Nobody is asked for one here (owner, 2026-12-03).
+  const phone = useRef<string | null>(null); // "+919876543210"
 
   const create = async () => {
     setStage({ kind: "working", step: "Getting your invite ready…" });
+    let failedAt: "upload" | "create" = "upload"; // for invite_link_failed
     try {
-      let shared = uploaded.current ?? project;
+      // What gets published: no leftover sample RSVP number, and a note of which date / venue fields are still the
+      // template's sample, so guests get no calendar or directions button for them (lib/inviteDetails.ts).
+      const clean: Project = { ...project, data: withoutSamplePhones(project.data), sample: sampleKeys(project.data, getTemplate(project.templateId).defaults) };
+      let shared = uploaded.current ?? clean;
       if (SHARE_STORE === "blob" && !uploaded.current) {
         // Vercel caps request bodies at 4.5 MB, so photos/video/music go straight to Blob first.
         const { uploadPresigned } = await import("@vercel/blob/client");
         const total = new Set(allSrcs(project).filter((s) => s.startsWith("data:"))).size;
         let n = 0;
-        shared = await mapDataUrls(project, async (src) => {
+        const known = readUploads();
+        shared = await mapDataUrls(clean, async (src) => {
           setStage({ kind: "working", step: "Uploading your photos & music (" + ++n + " of " + total + ")…" });
           const file = await (await fetch(src)).blob();
+          const hash = await hashOf(file);
+          if (hash && known[hash]) return known[hash];
           // Random, unguessable name; the server refuses anything else and never overwrites.
           const r = await uploadPresigned("shares/uploads/" + crypto.randomUUID() + (MEDIA_TYPES[file.type] ?? ""), file, {
             access: "public",
@@ -75,22 +130,42 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
             contentType: file.type,
             multipart: file.size > 8 * 1024 * 1024,
           });
+          if (hash) rememberUpload(hash, r.url);
           return r.url;
         });
         uploaded.current = shared;
       }
+      failedAt = "create";
       setStage({ kind: "working", step: "Creating your link…" });
       // Colours and date for the link-preview card, so the server never loads the templates.
       const t = makeTheme(getTemplate(project.templateId), project.paletteId);
       const card = { bg: t.bg, bg2: t.bg2, ink: t.ink, soft: t.soft, accent: t.accent, line: t.line, date: inviteDate(project.data) };
-      const res = await fetch("/api/share", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ project: shared, title, card, name: "1-" + autoBase(title), auto: true }),
-      });
+      const post = (extra: Record<string, unknown>) =>
+        fetch("/api/share", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ project: shared, title, card, meta: visitorOrigin(), ...(LEADS && phone.current ? { phone: phone.current } : null), ...extra }),
+        });
+      // Editing an invite they already have a link for (same couple AND same function, made on this device): publish
+      // to that SAME link, so guests who have it see the correction and a paid link stays paid. Another function
+      // (their Haldi after their wedding) is a new invite with a link of its own: 1-aarav-ananya-haldi.
+      const fn = functionOf(project.templateId);
+      const base = linkBase(title, fn);
+      const same = ownedFor(base, fn);
+      let res = same ? await post({ update: same.name, key: same.key }) : null;
+      if (!res || res.status === 403 || res.status === 404) res = await post({ name: "1-" + base, auto: true });
       const r = await res.json().catch(() => ({}));
       if (!res.ok || !r.token) throw new Error(r.error || "Could not create the link");
-      if (r.ownerKey) rememberOwned(r.token, r.ownerKey);
+      if (r.ownerKey) rememberOwned(r.token, r.ownerKey, fn);
+      else if (same) noteFunction(same.name, fn); // an update: note its function now (older links had none)
+      // A new invite for a couple whose wedding pack is on this phone (lib/pack.ts): clear it before they first see it.
+      if (r.ownerKey && packFor(r.token)) await claimPack(r.token, [r.token]);
+      if (r.updated) {
+        track("invite_link_updated", { invite_id: inviteId(r.token), template_id: project.templateId });
+        setLeft(REDIRECT_S);
+        setStage({ kind: "done", token: r.token, url: r.url, lanUrl: r.lanUrl ?? null, updated: true });
+        return;
+      }
       const media = Object.values(project.data).flat().filter((v) => v && typeof v === "object" && v.src);
       track("invite_link_created", {
         invite_id: inviteId(r.token),
@@ -103,10 +178,15 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
         photo_count: media.filter((m) => m.kind === "image").length,
         has_video: media.some((m) => m.kind === "video"),
         duration_seconds: Math.round(buildTimeline(project).total / (project.speed || 1) / 100) / 10,
+        price_inr: priceOf(project.templateId),
+        is_free: priceOf(project.templateId) === 0,
+        has_phone: !!phone.current,
+        sample_field_count: clean.sample?.length ?? 0,
       });
       setLeft(REDIRECT_S);
       setStage({ kind: "done", token: r.token, url: r.url, lanUrl: r.lanUrl ?? null });
     } catch (e: any) {
+      track("invite_link_failed", { template_id: project.templateId, stage: failedAt });
       setStage({ kind: "error", message: e?.message || String(e) });
     }
   };
@@ -114,6 +194,7 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+    phone.current = savedPhone() ? normalizePhone(savedPhone()) : null;
     create();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -154,7 +235,7 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
               <span className="gl-ring" />
               <EnvelopeIcon />
             </div>
-            <h3>Creating your invite</h3>
+            <h3>Getting your invite ready</h3>
             <p className="gl-sub">{stage.step}</p>
             <div className="gl-bar" aria-hidden>
               <i />
@@ -177,8 +258,9 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
         ) : (
           <div className="gl-done">
             <DrawnCheck />
-            <h3>Your invite is live! 🎉</h3>
+            <h3>{stage.updated ? "Your invite is updated! 🎉" : "Your wedding link is ready! 🎉"}</h3>
             <p className="gl-sub">
+              {stage.updated ? <>Same link as before: everyone who has it now sees this version. </> : null}
               {stay ? (
                 "Open it to watch it, share it and make it yours."
               ) : left > 0 ? (
@@ -201,7 +283,7 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
               href={"/e/" + stage.token}
               style={{ ["--secs" as any]: REDIRECT_S + "s" }}
             >
-              <span>Open my invite now →</span>
+              <span>Watch my invite now →</span>
             </a>
             <button className="gl-stay" onClick={stay ? onClose : () => setStay(true)}>
               {stay ? "Back to editing" : "Stay in the studio"}

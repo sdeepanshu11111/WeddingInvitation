@@ -1,6 +1,6 @@
 /* How we can reach the couple: a WhatsApp number or an email (one of them), optional, left in the owner sheet on their
-   own invite page (app/e/[slug]/LiveInvite.tsx; before 2026-10-21 in the "Get link" step)
-   (lead capture), and reused to pre-fill Razorpay Checkout. Shared by the browser and the server, so both
+   own invite page (app/e/[slug]/LiveInvite.tsx) (lead capture). A number this device already gave is sent again with
+   each new link (components/editor/ShareDialog.tsx; from 2026-11-23 to 2026-12-03 "Get wedding link" required one), and reused to pre-fill Razorpay Checkout. Shared by the browser and the server, so both
    accept exactly the same input. */
 
 /** Which notice the person saw when they gave their details (stored with the lead as proof of consent).
