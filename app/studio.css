@@ -96,7 +96,11 @@ body { font-family: var(--ui); }
 .g-card { background: var(--panel); border-radius: 10px; border-color: var(--line-2); }
 .g-card:hover, .g-card:focus-visible { border-color: var(--accent); }
 .g-meta b { font-family: var(--display); font-size: 16px; font-weight: 600; }
-.studio-loading { display: grid; place-items: center; height: 100vh; font-family: var(--ui); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.studio-loading { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px; font-family: var(--ui); text-align: center; }
+.studio-loading div { max-width: 420px; }
+.studio-loading h1 { margin: 0 0 12px; font-family: var(--display); font-size: 30px; line-height: 1.15; }
+.studio-loading p { margin: 0 0 10px; color: var(--ink-soft); font-size: 15px; line-height: 1.55; }
+.studio-loading span { display: inline-block; margin-top: 8px; color: var(--accent); font-size: 14px; font-weight: 600; }
 
 @media (max-width: 860px) {
   .modal { border-radius: 14px 14px 0 0; }

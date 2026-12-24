@@ -350,15 +350,21 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   while they were free stay free: `priceForLink(templateId, share)` in `lib/pricing.ts` (`FREE_UNTIL` = 17 Nov 16:35 IST, the ₹9 release; it was first midnight, which left that evening's links free although the
   studio showed ₹9). Price a
   real link with `priceForLink` (invite page, `/api/pay/order`), never `priceOf`.
-- **SEO ROLLBACK (owner, 2026-11-18)**: organic traffic in Mixpanel fell after the 14-17 Nov SEO work, and the owner asked for the SEO
-  "same as 1 week ago" (features, prices and content stay). So: `pageMeta` (lib/seo.ts) sets **no canonical**; `app/robots.ts`,
-  `app/sitemap.ts` and `app/llms.txt` are deleted; `JsonLd` renders nothing; `/invitations/*`, `/wedding-invitations/*` and `/wording*`
-  are **noindex** (`pageMeta(..., { noindex: true })`); `functionPath` / `statePath` link to `/templates?category=` / `?state=` again
-  (`functionPagePath` is the /invitations address); `/templates` has its 11 Nov titles. Open Graph preview tags stay (link cards only).
-  Note when judging the drop: on 16 Nov Mixpanel also stopped counting automated browsers (`automated()` in lib/analytics.ts), which
-  lowers page views without fewer people. Bring the SEO pieces back one at a time, and set `SITE_URL=https://www.futureproof.co.in` in
-  Vercel before any canonical tag returns (**www**: the bare domain 308-redirects to www, checked 2026-12-03; a canonical on the bare
-  domain would point every page at a redirect). The notes below describe the pages as built.
+- **SEO, as it stands** (2026-12-24, owner: "get fully max organic traffic"; replaces the 18 Nov 2026 rollback, whose cause was never known:
+  Mixpanel had also stopped counting bots that week):
+  - `pageMeta(title, description, path, {noindex, image})` (`lib/seo.ts`) sets the canonical (`path` = the official address; none on noindex
+    pages), a 1200x630 share picture and drops the brand from a title over 72 characters. `/templates?state=` and `?category=` name the state's or
+    function's own page as canonical. Set `SITE_URL=https://www.futureproof.co.in` in Vercel (**www**: the bare domain redirects there).
+  - `JsonLd` is on: Organization + WebSite + FAQPage (home), Product (design pages, real price), Article (guides), BreadcrumbList, FAQPage. Never ratings.
+  - In search: home, `/templates`, designs, `/create` (own metadata in `app/create/layout.tsx`; its loading screen has a real h1 and text),
+    `/invitations/<function>`, `/wedding-invitations/<state>`, guides, `/wording`, `/wording/english`, `/wording/hindi`, about, policies.
+    **noindex**: `/wording/<other languages>` (five unreviewed lines each: needs a native reader and a longer list), `/watch`, invites.
+    A new indexable page goes in `app/sitemap.ts` and, if useful to an assistant, `app/llms.txt/route.ts`.
+  - The reading text: `lib/functionText.ts` (what to write, messages to copy), `lib/stateText.ts` (how the region's card is written),
+    `lib/wordingMore.ts` (long English and Hindi lists), `lib/guides*.ts`. Rules at the top of each file; the native text is **not reviewed by a native
+    speaker**. Every sample has a Copy button (`components/site/CopyText.tsx`).
+  - Page titles use the words people search (`DESIGN_TITLE` / `designTitle()` in `lib/templateCopy.ts`), and never call the product a video: it is a web page.
+  - Share pictures: `public/og/<design>.jpg`, `node scripts/og.mjs [--only=]` (dev server running). Re-run it together with `scripts/posters.mjs`.
 - **AdSense review: "low value content"** (rejected 2026-11-23; owner: "do things so we can get approved"). Added real reading material
   and crawl basics, without reversing the rest of the SEO rollback:
   - **Guides** `/guides` + `/guides/<slug>` (8 practical articles in `lib/guides.ts`: timeline, what to write, English wording samples,
@@ -367,7 +373,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     `components/site/GuideText.tsx` (`[text](/path)` inline links) on the policy-page frame (`.legal-body.guide`, styles in globals.css).
   - **`/about`** (`app/(legal)/about`): who runs it (lib/legal.ts), what it does, what we promise. Only true statements.
   - **`app/robots.ts` and `app/sitemap.ts` are back**, listing only indexable pages (home, /templates, the 26 DESIGNS, guides, about,
-    policies); the noindex rollback pages and the 40 language versions stay out. Canonical tags and JSON-LD are still off.
+    policies); the 40 language versions stay out.
   - Header nav: "Guides"; phone menu: Wedding guides + About us; footer: Wedding guides, About us. New guides go in `lib/guides.ts`
     (the sitemap and the index read it). Before requesting review again: submit the sitemap in Search Console and let traffic build.
 - **SEO stage 1 for AI search** (2026-12-03, owner: most organic visits come from ChatGPT; "do the SEO for maximum traffic"):
@@ -377,15 +383,11 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   - Each guide has an `answer` ("Quick answer" box at the top of `/guides/<slug>`): what AI answers quote. It summarises the sections, never adds claims.
   - IndexNow: key file `public/<32 hex>.txt`, `npm run indexnow` (scripts/indexnow.mjs) posts the live sitemap's URLs to Bing & co after a deploy.
   - `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` env vars → ownership meta tags (root layout `metadata.verification`).
-  - Still off (stage 2, after `SITE_URL` is pinned to www): canonical tags, JSON-LD. Stage 3: un-noindex /wording, /invitations, /wedding-invitations one at a time.
-- **Search pages** (2026-11-17): `/invitations/<function>` and `/wedding-invitations/<state>` (static, `lib/landing.ts`: text + FAQ,
-  `components/site/LandingAbout.tsx`, the design browser with `landing` so the page's state wins and the URL stays clean), wording
-  guides `/wording` + `/wording/<language>` (`lib/wording.ts`, **not reviewed by native speakers**), `/llms.txt` for AI assistants,
-  JSON-LD (`components/JsonLd.tsx`: Organization + WebSite + FAQPage on home, FAQPage + BreadcrumbList on landing pages, Product +
-  BreadcrumbList on design pages; `faqJsonLd()` needs `text` on a FAQ whose answer is JSX). `/templates?category=` / `?state=` still
-  work but their canonical is the new page; all site links go to the new pages (`functionPath`, `statePath`). New site pages go in
-  `app/sitemap.ts` and, if they should read the visitor's state, BOTH `SITE_PAGE` and the matcher in `middleware.ts` (a path in the
-  matcher but not in `SITE_PAGE` would ask for the admin password).
+- **Search pages** (2026-11-17, in search since 2026-12-24): `/invitations/<function>` and `/wedding-invitations/<state>` (static, `lib/landing.ts`;
+  `components/site/LandingAbout.tsx` with `text` = the reading part; the design browser with `landing`, so the page's state wins and the URL stays
+  clean; a state page shows its own designs and eight others) and `/wording`. All site links use `functionPath` / `statePath`. New pages that
+  should read the visitor's state go in BOTH `SITE_PAGE` and the matcher in `middleware.ts` (a path in the matcher but not in `SITE_PAGE`
+  would ask for the admin password).
 - **Reviews from every couple** (2026-11-17): the owner sheet's rating box shows for unpaid invites too (it was clean invites only),
   and the `/admin/leads` follow-ups ask for a rating. The hero shows "N invitations made here in the last 30 days" from the link records
   (`recentLinkCount`, test links left out) once N ≥ 20; never a made-up number.
@@ -502,8 +504,6 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Sample dates** are a year or so ahead (moved +364 days on 2026-12-24, same weekday). When you move them again: `isSampleValue()`
   (`lib/inviteDetails.ts`) recognises samples one and two steps older, `withFreshSamples()` renews an untouched past one in a saved draft, and
   `defaultProject()` no longer carries an untouched sample date or venue to the next design. Regenerate posters that show a date.
-- **Function pages are back in search** (2026-12-24): `/invitations/<function>` is indexable, in the sitemap and linked by `functionPath`. Next, about two
-  weeks later and on its own: `/wedding-invitations/<state>`, then `/wording`.
 - **Illustrated designs** (from 2026-12-24, owner: "upgrade our all template like that"): `components/illustrated.tsx` holds the parts they
   share (`Dome`, `Chhatri`, `cusp`, `Stars`, `CoupleFromBehind` with a `Look`, `SkyWords`, `nameSize`). A redesign is always a NEW id that takes
   the old design's place in the gallery: sent invites render with today's code, so an existing template's look, and this kit's, must not

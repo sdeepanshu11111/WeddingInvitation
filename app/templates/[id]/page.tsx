@@ -10,7 +10,8 @@ import { pageMeta } from "@/lib/seo";
 import { PAYMENTS } from "@/lib/features";
 import { PRICE_RANGE, priceOf } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
-import { TEMPLATE_COPY } from "@/lib/templateCopy";
+import { baseOf } from "@/lib/variants";
+import { TEMPLATE_COPY, designTitle } from "@/lib/templateCopy";
 import { TEMPLATES } from "@/lib/templates";
 import { VERSION_COPY } from "@/lib/templates/languages";
 import { TemplateDetail } from "./TemplateDetail";
@@ -21,7 +22,11 @@ export const generateStaticParams = () => TEMPLATES.map((t) => ({ id: t.id }));
 export function generateMetadata({ params }: { params: { id: string } }): Metadata {
   const t = TEMPLATES.find((x) => x.id === params.id);
   if (!t) return {};
-  return pageMeta(t.name + " invitation · " + BRAND, t.tagline + ". Preview it free with your names, then share it on WhatsApp.", "/templates/" + t.id);
+  const base = baseOf(t.id);
+  return pageMeta(designTitle(t) + " · " + BRAND, t.tagline + ". Preview it free with your names, then share it on WhatsApp.", "/templates/" + t.id, {
+    image: "/og/" + base + ".jpg",
+    imageAlt: t.name + " invitation design",
+  });
 }
 
 export default function TemplatePage({ params }: { params: { id: string } }) {
@@ -38,6 +43,7 @@ export default function TemplatePage({ params }: { params: { id: string } }) {
     category: "Digital wedding invitation",
     brand: { "@type": "Brand", name: BRAND },
     url: SITE_URL + "/templates/" + t.id,
+    image: SITE_URL + "/og/" + baseOf(t.id) + ".jpg",
     offers: { "@type": "Offer", price: PAYMENTS ? String(price) : "0", priceCurrency: "INR", availability: "https://schema.org/InStock", url: SITE_URL + "/templates/" + t.id },
   };
   return (

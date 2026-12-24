@@ -53,7 +53,7 @@ export default function Editor() {
   useEffect(() => startAnalytics("editor"), []);
 
   useEffect(() => {
-    const mq = window.matchMedia("(max-width: 860px)");
+    const mq = window.matchMedia("(max-width: 860px), (max-height: 520px) and (pointer: coarse)"); // or a large phone on its side
     const on = () => setNarrow(mq.matches);
     on();
     mq.addEventListener("change", on);
@@ -265,7 +265,20 @@ export default function Editor() {
   };
 
   if (!project || !main) {
-    return <div className="studio-loading">Loading studio…</div>;
+    // What a slow phone, and a search engine, sees first (it used to be only "Loading studio…").
+    return (
+      <div className="studio-loading">
+        <div>
+          <h1>Make your wedding invitation</h1>
+          <p>Choose a design, type your names, date and venue, and watch your invitation play as you type.</p>
+          <p>
+            When you like it, you get one link to send on WhatsApp. Guests open it in their phone&rsquo;s browser, add the functions to their
+            calendar, open directions and reply. No app and no sign-up; making it is free.
+          </p>
+          <span role="status">Opening the studio…</span>
+        </div>
+      </div>
+    );
   }
 
   const tpl = main.template;

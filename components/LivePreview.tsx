@@ -99,7 +99,7 @@ export function LazyPreview({ t, orientation, active, paletteId }: { t: Template
       {poster && !broken ? ( // stays under the live preview while it starts: no blank flash between them
         <img
           src={"/posters/" + t.id + ".webp"}
-          alt=""
+          alt={t.name + " invitation design"}
           loading="lazy"
           decoding="async"
           draggable={false}

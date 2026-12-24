@@ -13,12 +13,14 @@ import { priceOf } from "@/lib/pricing";
 import { REGIONS, regionById } from "@/lib/regions";
 import { pageMeta } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
+import { STATE_TEXT } from "@/lib/stateText";
 import { DESIGNS } from "@/lib/templates";
 import { ritualList } from "@/lib/templates/languages";
 import { wordingForRegion } from "@/lib/wording";
 import { TemplateBrowser } from "../../templates/TemplateBrowser";
 
-/* /wedding-invitations/<state>: "Tamil wedding invitation", "Marathi lagna patrika"… (lib/landing.ts, lib/regions.ts).
+/* /wedding-invitations/<state>: "Tamil wedding invitation", "Marathi lagna patrika"…: the state's designs, then how its
+   card is written (lib/landing.ts, lib/regions.ts, lib/stateText.ts). In search again since 2026-12-24.
    Static: one page per state, built at deploy. */
 
 export const dynamicParams = false;
@@ -37,12 +39,11 @@ const weddingFrom = (designs: string[]) => {
 export function generateMetadata({ params }: { params: { state: string } }): Metadata {
   const r = regionById(params.state);
   if (!r) return {};
-  const copy = stateCopy(r, ritualList(r.designs), weddingFrom(r.designs));
+  const text = STATE_TEXT[r.id];
   return pageMeta(
-    copy.title + " · " + BRAND,
-    "Animated " + r.language + " invitations for " + ritualList(r.designs) + ", written in " + r.language + " for families in " + r.label + ". Preview free with your names, share one link on WhatsApp.",
+    (text?.title ?? r.language + " wedding invitation · " + r.label) + " · " + BRAND,
+    text ? text.description : "Animated " + r.language + " invitations for " + ritualList(r.designs) + ", written in " + r.language + " for families in " + r.label + ". Preview free with your names, share one link on WhatsApp.",
     "/wedding-invitations/" + r.id,
-    { noindex: true }, // SEO rollback 2026-11-18 (lib/seo.ts)
   );
 }
 
@@ -51,16 +52,19 @@ export default function StatePage({ params }: { params: { state: string } }) {
   if (!r) notFound();
   const copy = stateCopy(r, ritualList(r.designs), weddingFrom(r.designs));
   const wording = wordingForRegion(r.id);
+  const text = STATE_TEXT[r.id];
+  const faqs = [...(text?.faqs ?? []), ...copy.faqs];
   return (
     <div className="site">
-      <JsonLd data={[faqJsonLd(copy.faqs.map((x) => ({ q: x.q, a: x.a }))), breadcrumbLd(SITE_URL, [["Home", "/"], ["Designs", "/templates"], [r.label, statePath(r.id)]])]} />
+      <JsonLd data={[faqJsonLd(faqs), breadcrumbLd(SITE_URL, [["Home", "/"], ["Designs", "/templates"], [r.label, statePath(r.id)]])]} />
       <AdSense />
       <SiteHeader />
       <TemplateBrowser initial={{}} initialState={r.id} landing />
       <LandingAbout
         h={copy.h}
         intro={copy.intro}
-        faqs={copy.faqs}
+        text={text}
+        faqs={faqs}
         links={[
           ...(wording ? [{ label: "Wording", items: [{ href: "/wording/" + wording.id, text: r.language + " invitation wording" }] }] : []),
           { label: "Other languages", items: REGIONS.filter((x) => x.id !== r.id).map((x) => ({ href: statePath(x.id), text: x.language + " wedding invitations" })) },

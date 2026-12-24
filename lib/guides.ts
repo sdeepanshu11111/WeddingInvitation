@@ -10,6 +10,8 @@
    Inline links: [text](/path). Blocks: a string is a paragraph; { list } bullets; { steps } numbered; { sample } a
    wording example in a box; { tip } a highlighted note. */
 
+import { WHATSAPP_MESSAGES } from "./guides-whatsapp-messages";
+
 export type GuideBlock = string | { list: string[] } | { steps: string[] } | { sample: string; label?: string } | { tip: string };
 export type Guide = {
   slug: string;
@@ -600,6 +602,7 @@ export const GUIDES: Guide[] = [
     ],
     related: ["what-to-write-on-a-wedding-invitation", "how-to-collect-rsvps", "digital-vs-printed-wedding-invitations"],
   },
+  WHATSAPP_MESSAGES,
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

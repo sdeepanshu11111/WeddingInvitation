@@ -37,6 +37,8 @@ export function TemplateBrowser({ initial, initialState = null, landing = false 
   }, [f.category, state, landing]);
 
   const set = (patch: Partial<Filter>) => setF((x) => ({ ...x, ...patch }));
+  // A state's own page is about its designs: a taste of the others, or the eight pages would all be the same long list.
+  const others = landing && state && own.length && f.category === "all" && !f.q ? rest.slice(0, 8) : rest;
   const cards = (list: typeof rest) => (
     <div className={"t-grid" + (o === "horizontal" ? " wide" : "")}>
       {list.map((t) => (
@@ -169,7 +171,12 @@ export function TemplateBrowser({ initial, initialState = null, landing = false 
               <h2 className="group-h mono-label">In {state.language}</h2>
               {cards(own)}
               {rest.length ? <h2 className="group-h mono-label">More designs</h2> : null}
-              {cards(rest)}
+              {cards(others)}
+              {others.length < rest.length ? (
+                <Link href="/templates" className="ghost-btn all-designs">
+                  See all {count} designs
+                </Link>
+              ) : null}
             </>
           ) : (
             cards([...own, ...rest])

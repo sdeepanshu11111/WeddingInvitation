@@ -12,9 +12,13 @@ import { pageMeta } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 import { TEMPLATES } from "@/lib/templates";
 import { WORDING, wordingById } from "@/lib/wording";
+import { WORDING_MORE } from "@/lib/wordingMore";
+import { CopyText } from "@/components/site/CopyText";
 
-/* /wording/<language>: sample invitation lines with their meaning (lib/wording.ts), and the designs in that
-   language. Static, one page per language. */
+/* /wording/<language>: sample invitation lines with their meaning (lib/wording.ts, and for English and Hindi the long lists
+   of lib/wordingMore.ts), and the designs in that language. Static, one page per language. English and Hindi are in search
+   (2026-12-24); the others wait for a native reader and a longer list: five lines are a thin page. */
+const more = (id: string) => (id === "english" || id === "hindi" ? WORDING_MORE[id] : null);
 
 export const dynamicParams = false;
 export const generateStaticParams = () => WORDING.map((w) => ({ lang: w.id }));
@@ -23,10 +27,12 @@ export function generateMetadata({ params }: { params: { lang: string } }): Meta
   const w = wordingById(params.lang);
   if (!w) return {};
   return pageMeta(
-    "Wedding invitation wording in " + w.language + " · " + BRAND,
-    "Sample " + w.language + " lines for a wedding invitation, the haldi and the reception, with their meaning in English, ready to copy into an animated invitation.",
+    w.id === "hindi" ? "Wedding card matter in Hindi: शादी कार्ड का मैटर · " + BRAND : "Wedding invitation wording in " + w.language + (more(w.id) ? ": lines to copy" : "") + " · " + BRAND,
+    more(w.id)
+      ? w.language + " wedding card wording to copy, part by part: the opening, parents and couple, the functions, RSVP and closing lines, then two complete cards."
+      : "Sample " + w.language + " lines for a wedding invitation, the haldi and the reception, with their meaning in English, ready to copy into an animated invitation.",
     "/wording/" + w.id,
-    { noindex: true }, // SEO rollback 2026-11-18 (lib/seo.ts)
+    { noindex: !more(w.id) },
   );
 }
 
@@ -59,9 +65,28 @@ export default function WordingPage({ params }: { params: { lang: string } }) {
                 {l.text}
               </p>
               <p className="wording-meaning">{l.meaning}</p>
+              <CopyText text={l.text} />
             </li>
           ))}
         </ol>
+        {more(w.id)?.map((g) => (
+          <section key={g.h} className="wording-group">
+            <h2>{g.h}</h2>
+            {g.note ? <p className="wording-note">{g.note}</p> : null}
+            <ol className="wording-list">
+              {g.lines.map((l) => (
+                <li key={l.label + l.text.slice(0, 20)}>
+                  <span className="mono-label">{l.label}</span>
+                  <p className="wording-text" lang={w.lang} style={font}>
+                    {l.text}
+                  </p>
+                  {l.meaning ? <p className="wording-meaning">{l.meaning}</p> : null}
+                  <CopyText text={l.text} />
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
         <div className="wording-go">
           {design ? (
             <Link href={"/templates/" + design.id} className="cta-btn">

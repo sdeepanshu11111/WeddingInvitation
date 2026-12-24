@@ -119,6 +119,7 @@
 .ps.typing .ps-scroll { padding-top: 10px; }
 .ps.typing .ps-go { padding: 8px 16px; }
 .ps.typing .ps-go .btn { height: 44px; }
+.ps.typing .sc-more { display: none; } /* it would lie on the box being typed in */
 
 /* ---------- full screen ---------- */
 .ps.full .ps-top, .ps.full .ps-panel, .ps.full .ps-nav { display: none; }
@@ -133,3 +134,8 @@
 }
 @media (max-height: 600px) { .ps-designs span { height: 92px; } .ps-designs button { width: 62px; } }
 @media (prefers-reduced-motion: reduce) { .ps.typing .ps-art { transition: none; } }
+/* On its side with the keyboard up there is room for the box alone. */
+@media (max-height: 520px) and (min-aspect-ratio: 2/1) {
+  .ps.typing .ps-canvas, .ps.typing .ps-go { display: none; }
+  .ps.typing .ps-panel { flex: 1; max-height: none; }
+}

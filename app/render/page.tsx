@@ -28,7 +28,7 @@ export default function RenderPage() {
     const q = new URLSearchParams(location.search);
     const id = q.get("job");
     const tplId = q.get("template");
-    w.__templates = TEMPLATES.map((t) => ({ id: t.id, palettes: t.palettes.map((p) => p.id) }));
+    w.__templates = TEMPLATES.map((t) => ({ id: t.id, variantOf: t.variantOf, palettes: t.palettes.map((p) => p.id) }));
     if (id) {
       fetch("/api/job/" + id)
         .then((r) => r.json())

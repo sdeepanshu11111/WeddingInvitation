@@ -97,15 +97,24 @@ export function PhoneStudio(props: Props) {
 
   const seen = useRef(new Set<StepId>());
   useEffect(() => {
-    if (seen.current.has(step)) return;
+    if (seen.current.has(step) || (step !== "more" && !steps.some((s) => s.id === step))) return; // not a step of this design: about to change
     seen.current.add(step);
     track("studio_step_viewed", { template_id: tpl.id, step });
-  }, [step, tpl.id]);
+  }, [step, steps, tpl.id]);
 
   /* ---------- the screen: what the keyboard and the browser's bars leave ---------- */
   useEffect(() => {
     const vv = window.visualViewport;
+    let least = Infinity; // the shortest the screen got while typing: the keyboard is up
     const fit = () => {
+      if (vv && vv.scale > 1.01) return; // pinched to read something: not the keyboard
+      const h = vv?.height ?? window.innerHeight;
+      if (!root.current?.classList.contains("typing")) least = Infinity;
+      else if (h > least + 120) {
+        // Android's Back closes the keyboard but leaves the box focused, so no blur says so.
+        least = Infinity;
+        (document.activeElement as HTMLElement | null)?.blur?.();
+      } else least = Math.min(least, h);
       root.current?.style.setProperty("--ps-h", Math.round(vv?.height ?? window.innerHeight) + "px");
       root.current?.style.setProperty("--ps-top", Math.round(vv?.offsetTop ?? 0) + "px");
     };
@@ -124,8 +133,8 @@ export function PhoneStudio(props: Props) {
   const showScene = useCallback(
     (key: string) => {
       const i = sceneForField(key, main.scenes);
+      setPlaying(false); // also with no clear scene: words must not move on while they are typed
       if (i < 0) return;
-      setPlaying(false);
       seek(main.slots[i].start + main.scenes[i].duration * AT);
     },
     [main, seek, setPlaying],
@@ -157,7 +166,10 @@ export function PhoneStudio(props: Props) {
     setTyping(false);
     (document.activeElement as HTMLElement | null)?.blur?.();
     const s = steps.find((x) => x.id === id);
-    if (id === "design") setPlaying(true);
+    if (id === "design") {
+      if (T >= main.total - 50) seek(0); // it had ended
+      setPlaying(true);
+    }
     else if (id === "events" && showEvent(fn)) return;
     else if (s?.fields[0]) showScene(s.fields[0].key);
   };
@@ -188,7 +200,7 @@ export function PhoneStudio(props: Props) {
     if (el.matches(TYPES)) {
       setTyping(true);
       setHint(false);
-    }
+    } else leave.current = setTimeout(() => setTyping(false), 250); // a date, a switch, a button: no keyboard any more
   };
   // Wait a moment: the next box may be about to take over, and a tap must land before the page moves back.
   const onBlur = () => {
@@ -233,6 +245,16 @@ export function PhoneStudio(props: Props) {
   }, [zoom, typedValue, T, artW]);
   const top = zoom ? Math.max(box.h - artH - 8, Math.min(8, box.h / 2 - spot * artH)) : (box.h - artH) / 2;
 
+  // The box being typed in stays in sight when the keyboard has taken its place (iPhones do not do it inside a fixed page).
+  useLayoutEffect(() => {
+    const el = document.activeElement as HTMLElement | null;
+    const pane = typing ? el?.closest<HTMLElement>(".ps-scroll") : null;
+    if (!el || !pane) return;
+    const a = (el.closest(".ps-f") ?? el).getBoundingClientRect(), b = el.getBoundingClientRect(), p = pane.getBoundingClientRect();
+    if (b.bottom > p.bottom - 8) pane.scrollTop += b.bottom - p.bottom + 8;
+    else if (a.top < p.top) pane.scrollTop -= p.top - Math.min(a.top, b.top) + 4;
+  }, [typing, focusKey, box.h]);
+
   /* ---------- touching the invitation: words open their box, a swipe changes the scene ---------- */
   const down = useRef<{ x: number; y: number } | null>(null);
   const openField = (key: string) => {
@@ -260,9 +282,10 @@ export function PhoneStudio(props: Props) {
   const onTap = (e: React.MouseEvent) => {
     if (!down.current) return;
     down.current = null;
-    if (full || typing) return typing ? undefined : togglePlay();
+    if (full) return togglePlay();
     const key = art.current ? fieldAt(art.current, e.clientX, e.clientY, project.data, (k) => sceneForField(k, main.scenes) === active) : null;
     if (key && openField(key)) return;
+    if (typing) return (document.activeElement as HTMLElement | null)?.blur?.(); // done typing
     // Words that are not a field as typed (a date is written out): the step this scene belongs to.
     const ev = main.scenes[active].id.match(/^event-(\d+)$/);
     if (key === "" && ev && steps.some((x) => x.id === "events")) {
@@ -317,7 +340,15 @@ export function PhoneStudio(props: Props) {
     const s = steps.find((x) => x.id === id);
     if (!s || !s.fields.length) return id === "design";
     if (id === "photo") return s.fields.some((f) => (Array.isArray(project.data[f.key]) ? project.data[f.key].length : project.data[f.key]));
-    return s.fields.some((f) => !untouched(f.key, project.data[f.key], tpl.defaults));
+    const own = (f: (typeof s.fields)[number]) => !untouched(f.key, project.data[f.key], tpl.defaults);
+    if (id === "names" || id === "venue") {
+      // One of two names typed still leaves a stranger on the invitation, and so does a new hall at the example's address.
+      const facts = s.fields.filter((f) => tpl.defaults[f.key]);
+      const filled = facts.filter((f) => String(project.data[f.key] ?? "").trim());
+      return facts.every(own) && filled.length >= (id === "names" && !s.fields.some((f) => /one name/i.test(f.hint ?? "")) ? facts.length : 1);
+    }
+    if (id === "date") return own(s.fields.find((f) => f.type === "date") ?? s.fields[0]);
+    return s.fields.some(own);
   };
   const examples = steps.filter((s) => s.id !== "design" && s.id !== "photo" && !isDone(s.id));
   const parents = extras.find((e) => e.fields.some((f) => /parents$/i.test(f.key)));
@@ -540,7 +571,12 @@ export function PhoneStudio(props: Props) {
         {step !== "more" ? (
           // Pressing the button must not close the keyboard first: the page would move and the tap would miss.
           <div className="ps-go" onPointerDown={(e) => typing && e.preventDefault()}>
-            <button className="btn primary" onClick={() => (last ? getLink() : go(after!.id))}>
+            <button className="btn primary" onClick={() => {
+              if (!last) return go(after!.id);
+              (document.activeElement as HTMLElement | null)?.blur?.(); // or the dialog opens behind the keyboard
+              setTyping(false);
+              getLink();
+            }}>
               {last ? linkLabel : step === "photo" ? "Next" : step === "design" ? "Use this design" : "Next: " + after!.next} →
             </button>
             {last && !typing ? (
@@ -615,7 +651,8 @@ function* words(root: Element): Generator<{ node: Text; rect: DOMRect }> {
 function whereIs(art: Element, text: string): number | null {
   const want = squash(text.split("\n")[0]);
   if (!want) return null;
-  const all = art.getBoundingClientRect();
+  // The drawing itself, not its box: the box has its new size at once, the drawing (Stage) a moment later.
+  const all = (art.querySelector(".stage-surface") ?? art).getBoundingClientRect();
   let best: { y: number; n: number } | null = null;
   for (const { node, rect } of words(art)) {
     const s = squash(node.data);

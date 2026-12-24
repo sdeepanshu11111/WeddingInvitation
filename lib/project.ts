@@ -25,9 +25,10 @@ export function defaultProject(templateId: string, prev?: Project): Project {
     const was = getTemplate(prev.templateId).defaults;
     // The same goes for its sample people: they showed up in the next design as if the couple had typed them.
     const ex = (k: string) => was[k] != null && JSON.stringify(prev.data[k]) === JSON.stringify(was[k]);
-    const couple = ["brideName", "groomName", "nameA", "nameB"].filter((k) => k in was);
-    const nobody = couple.length > 0 && couple.every(ex); // both names: one real name can equal a sample
-    const sample = (k: string) => ex(k) && (couple.includes(k) ? nobody : /parents$|^hosts$|^hashtag$/i.test(k));
+    // Each name on its own: with only one typed, the other sample would otherwise arrive as a real person. A time counts as an
+    // example only while its date is one: 7 pm may well be theirs.
+    const sample = (k: string) =>
+      ex(k) && (/^(brideName|groomName|nameA|nameB)$|parents$|^hosts$|^hashtag$/i.test(k) || (k === "weddingTime" && isSampleValue("weddingDate", prev.data.weddingDate, was)));
     const media = new Set(fields.filter((f) => f.type === "image" || f.type === "gallery" || f.type === "video").map((f) => f.key));
     for (const [k, v] of Object.entries(prev.data)) {
       if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "" && !isSampleValue(k, v, was) && !sample(k)) carried[k] = v;
@@ -39,7 +40,8 @@ export function defaultProject(templateId: string, prev?: Project): Project {
     };
     for (const [k, from] of Object.entries(alias)) {
       if (!keys.has(k) || carried[k]) continue;
-      const src = from.find((f) => prev.data[f] && !sample(f));
+      // The second choice is for a design with one name only; never the same person twice.
+      const src = from.find((f, i) => (i === 0 || !(from[0] in was)) && prev.data[f] && !sample(f));
       if (src) carried[k] = prev.data[src];
     }
     // Uploaded photos follow the couple: fill empty image slots in order, galleries get them all.

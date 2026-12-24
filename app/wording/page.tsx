@@ -12,10 +12,9 @@ import { WORDING } from "@/lib/wording";
 /* /wording: every wording guide (lib/wording.ts). */
 
 export const metadata: Metadata = pageMeta(
-  "Wedding invitation wording in Hindi, Tamil, Telugu, Marathi and more · " + BRAND,
+  "Indian wedding invitation wording in 9 languages · " + BRAND,
   "Sample wedding, haldi and reception invitation lines in English, Hindi, Tamil, Telugu, Malayalam, Kannada, Marathi, Bengali and Punjabi, with their meaning in English.",
   "/wording",
-  { noindex: true }, // SEO rollback 2026-11-18 (lib/seo.ts)
 );
 
 export default function WordingIndex() {

@@ -364,7 +364,7 @@
   .cmp-row > span { padding: 14px 12px; font-size: 15px; }
   .cmp-row > span:first-child { padding-left: 20px; font-size: 15px; }
   .cmp-head > span { font-size: 13px; }
-  .foot-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; }
+  .foot-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr; gap: 32px; }
   .foot-brand { grid-column: auto; }
 }
 
@@ -544,8 +544,24 @@
 .wording-lang span { color: var(--ink-soft); font-size: 18px; }
 .wording-list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 14px; }
 .wording-list li { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
-.wording-text { margin: 6px 0 0; font-size: 19px; line-height: 1.7; color: var(--text); }
+.wording-text { white-space: pre-line; margin: 6px 0 0; font-size: 19px; line-height: 1.7; color: var(--text); }
 .wording-meaning { margin: 6px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+.wording-group { margin-top: 40px; }
+.wording-group h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.wording-note { margin: 8px 0 0; color: var(--ink-soft); line-height: 1.6; }
+.wording-group .wording-list { margin-top: 16px; }
+.copy-text { min-height: 40px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--line-2); border-radius: 99px; background: #fff; color: var(--accent); font: 600 14px/1 var(--ui); cursor: pointer; }
+.copy-text:hover { border-color: var(--accent); }
+.all-designs { display: flex; width: fit-content; margin: 22px auto 0; }
+/* The reading part of a function's or a state's page. */
+.land-read { max-width: 720px; margin-inline: auto; }
+.land-read h2 { margin: 0 0 14px; font-size: 30px; line-height: 1.15; }
+.land-read h3 { margin: 32px 0 8px; font-family: var(--display); font-size: 22px; line-height: 1.25; color: var(--text); }
+.land-read > p, .land-read section > p, .land-read li { color: var(--ink-soft); font-size: 16.5px; line-height: 1.65; }
+.land-read section > p { margin: 0 0 12px; }
+.land-read li { margin: 6px 0; }
+.land-read ul, .land-read ol { margin: 8px 0 14px; padding-left: 22px; }
+.land-read a { color: var(--accent); text-underline-offset: 2px; }
 .wording-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 @media (min-width: 861px) { .wording h1 { font-size: 48px; } }
 

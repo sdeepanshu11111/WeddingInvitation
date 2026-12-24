@@ -22,7 +22,7 @@ export function sceneForField(key: string, scenes: SceneLike[]): number {
   if (/caption/.test(k)) return first(/spread|photo/);
   // Before names: "venueName" and "weddingDate" are about the place and day, not the couple.
   // ^nikah: the scene id "nikah" (Nikah details), not the photo scene labelled "Nikah Mubarak".
-  if (/venue|address|city|dress|map/.test(k)) return first(/venue|details|muhurtham|^nikah\b|ceremony/);
+  if (/venue|address|city|dress|map/.test(k)) return first(/venue|details|muhurtham|^nikah\b|ceremony/, /\bdate\b/); // the film trailer has one card for both
   if (/date|time|muhurtham/.test(k)) return first(/\bdate\b|muhurtham|^nikah\b|ceremony|portrait|details/);
   if (/^(year|local)$/.test(k)) return first(k === "local" ? /^names\b/ : /^title\b/);
   if (k === "list") return first(/^names\b/);
@@ -32,7 +32,8 @@ export function sceneForField(key: string, scenes: SceneLike[]): number {
   if (/^inviteline$/.test(k)) return first(/\bnames?\b|couple/);
   if (/parents/.test(k)) return first(/^families\b/, /\bnames?\b|couple/, /hosts|blessing/);
   // ^title: Sangeet Night writes the names on its title card ("Sangeet Night"), it has no names scene.
-  if (/name|groom|bride|joiner/.test(k)) return first(/\bnames?\b|couple/, /^title\b/);
+  // The film trailer writes them over its clip; Polaroid and Blush Botanical open with them.
+  if (/name|groom|bride|joiner/.test(k)) return first(/\bnames?\b|couple/, /^title\b/, /hero clip/, /opening$/);
   if (/host|blessing|famil|compliment/.test(k)) return k.includes("compliment") ? first(/close|fateh/) : first(/hosts|blessing|famil/);
   if (/closing|rsvp|hashtag|endcard|smallprint/.test(k)) {
     const i = first(/close|fateh|\bend\b/);

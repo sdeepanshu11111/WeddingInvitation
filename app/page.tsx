@@ -24,8 +24,8 @@ import { recentLinkCount } from "@/lib/server/links";
 const HOST = SITE_URL.replace(/^https?:\/\//, "");
 
 export const metadata: Metadata = pageMeta(
-  BRAND + " · Animated wedding invitation website",
-  "Turn your wedding invitation into an animated website with your names, dates, photos and music. Preview it free, then send one link on WhatsApp.",
+  "Indian wedding invitation website with RSVP · " + BRAND,
+  "Make an animated wedding invitation on its own web page: your names, functions, photos and music. Guests open one WhatsApp link, RSVP and get directions. Free to make.",
   "/",
 );
 
@@ -74,6 +74,7 @@ export default async function Home() {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: BRAND,
+      alternateName: "Mangalam by " + BRAND, // as the logo reads
       url: SITE_URL,
       logo: SITE_URL + "/brand/mangalam-logo.png",
       ...(LEGAL.email ? { email: LEGAL.email } : {}),

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { GuideBlock } from "@/lib/guides";
+import { CopyText } from "./CopyText";
 
 /** Text with [label](/path) links (lib/guides.ts) → text and next/link elements. Internal paths only. */
 export function Inline({ text }: { text: string }) {
@@ -54,6 +55,7 @@ export function Block({ b }: { b: GuideBlock }) {
       <figure className="guide-sample">
         {b.label ? <figcaption>{b.label}</figcaption> : null}
         <p>{b.sample}</p>
+        <CopyText text={b.sample} />
       </figure>
     );
   return (

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { functionPath } from "@/lib/landing";
+import { functionPath, statePath } from "@/lib/landing";
 import { CATEGORIES } from "@/lib/catalog";
 import { LEGAL, LEGAL_PAGES, OPERATOR } from "@/lib/legal";
+import { REGIONS } from "@/lib/regions";
 import { Logo } from "./SiteHeader";
 
 export function SiteFooter() {
@@ -21,6 +22,20 @@ export function SiteFooter() {
               {c.label}
             </Link>
           ))}
+        </div>
+        <div>
+          <span className="mono-label">By language</span>
+          {REGIONS.map((r) => (
+            <Link key={r.id} href={statePath(r.id)} prefetch={false}>
+              {r.language}
+            </Link>
+          ))}
+          <Link href="/wording/hindi" prefetch={false}>
+            Hindi card matter
+          </Link>
+          <Link href="/wording/english" prefetch={false}>
+            English wording
+          </Link>
         </div>
         <div>
           <span className="mono-label">Product</span>

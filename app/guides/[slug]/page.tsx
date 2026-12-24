@@ -5,14 +5,19 @@ import { AdSense } from "@/components/AdSense";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { Block } from "@/components/site/GuideText";
+import { JsonLd, breadcrumbLd } from "@/components/JsonLd";
 import { BRAND } from "@/lib/brand";
 import { GUIDES, guideBySlug } from "@/lib/guides";
 import { pageMeta } from "@/lib/seo";
+import { SITE_URL } from "@/lib/site";
 
 /* /guides/<slug>: one wedding guide (lib/guides.ts). Static, built at deploy. */
 
 export const dynamicParams = false;
 export const generateStaticParams = () => GUIDES.map((g) => ({ slug: g.slug }));
+
+/** "3 December 2026" as 2026-12-03, whatever the build machine's time zone. */
+const isoDay = (d: string) => new Date(d + " UTC").toISOString().slice(0, 10);
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const g = guideBySlug(params.slug);
@@ -26,6 +31,22 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
   const related = g.related.map(guideBySlug).filter((x): x is NonNullable<typeof x> => !!x);
   return (
     <div className="site legal">
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            headline: g.title,
+            description: g.description,
+            dateModified: isoDay(g.updated),
+            inLanguage: "en-IN",
+            mainEntityOfPage: SITE_URL + "/guides/" + g.slug,
+            author: { "@type": "Organization", name: BRAND, url: SITE_URL + "/about" },
+            publisher: { "@type": "Organization", name: BRAND, url: SITE_URL },
+          },
+          breadcrumbLd(SITE_URL, [["Home", "/"], ["Guides", "/guides"], [g.title, "/guides/" + g.slug]]),
+        ]}
+      />
       <AdSense />
       <SiteHeader />
       <main className="legal-body guide">

@@ -23,11 +23,10 @@ const FUNCTION_SLUG: Record<CategoryId, string> = {
   "new-year": "new-year",
 };
 
-// The function pages are back in search and the site links to them (2026-12-24): one step of undoing the 18 Nov SEO
-// rollback (lib/seo.ts), on its own so its effect can be seen. The state pages (/wedding-invitations/<state>) are still
-// noindex and linked as /templates?state=; they are the next step.
+// Both kinds are in search and are what the site links to (function pages since 2026-12-24, state pages the same week;
+// lib/seo.ts). /templates?category= and ?state= still work and name these as their official address.
 export const functionPath = (c: CategoryId) => functionPagePath(c);
-export const statePath = (regionId: string) => "/templates?state=" + regionId;
+export const statePath = (regionId: string) => "/wedding-invitations/" + regionId;
 export const functionPagePath = (c: CategoryId) => "/invitations/" + FUNCTION_SLUG[c];
 export const categoryForSlug = (slug: string) => CATEGORIES.find((c) => FUNCTION_SLUG[c.id] === slug) ?? null;
 export const FUNCTION_SLUGS = CATEGORIES.map((c) => FUNCTION_SLUG[c.id]);
@@ -40,7 +39,7 @@ const IN_LANGUAGES = "It also comes in Hindi, Punjabi, Marathi, Bengali, Tamil, 
 
 const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: LandingFaq[] }> = {
   wedding: {
-    title: "Wedding invitation video templates for WhatsApp",
+    title: "Wedding invitation online: designs and WhatsApp messages",
     h: "An animated wedding invitation, on a page of its own",
     intro: [
       "Each design is a short film made for the wedding day: the couple's names, both families, the muhurat or ceremony time and the venue, with your photos and a song if you want one. Guests open it from one WhatsApp link, in their phone's browser, with no app to install.",
@@ -48,7 +47,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   "multi-event": {
-    title: "All-functions wedding invitation: haldi to reception in one link",
+    title: "One invitation for all wedding functions, haldi to reception",
     h: "Every function in one invitation",
     intro: [
       "Shaadi Utsav puts the whole wedding in one invitation: you list the functions (Haldi, Mehendi, Sangeet, the wedding, the reception or any other), each with its own date, time and venue, and each gets its own scene, followed by an overview of the programme.",
@@ -56,7 +55,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   engagement: {
-    title: "Engagement, Roka & Sagai invitation video templates",
+    title: "Engagement invitation online: sagai, roka, ring ceremony",
     h: "Engagement, Roka and Sagai invitations",
     intro: [
       "Two rings spin in and lock together, then the couple's names, the date, the time and the venue. It is short, so it also works as a WhatsApp Status. Rename the ceremony to Sagai, Roka, Ring Ceremony, Mangni or Nischayathartham: every line is yours to change.",
@@ -64,7 +63,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   haldi: {
-    title: "Haldi ceremony invitation video templates",
+    title: "Haldi invitation online: designs and messages to copy",
     h: "Haldi invitations in turmeric yellow",
     intro: [
       "Marigold garlands sway across the top while the bride's or groom's name, the date, the time and the venue come in, with a dress-code line if you want one (shades of yellow, usually).",
@@ -72,7 +71,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   mehendi: {
-    title: "Mehendi invitation video templates",
+    title: "Mehendi invitation online: designs and messages to copy",
     h: "Mehendi invitations with henna that draws itself",
     intro: [
       "Henna paisleys draw themselves inside a scalloped frame, with the names, the date, the time and the venue in henna green, rust, mint or fuchsia.",
@@ -80,7 +79,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   sangeet: {
-    title: "Sangeet night invitation video templates",
+    title: "Sangeet invitation online: designs and messages to copy",
     h: "Sangeet invitations with a party feel",
     intro: [
       "Spotlights sweep, neon titles light up and confetti falls, with the couple's names, the date, the venue and a line-up of who is performing.",
@@ -88,7 +87,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   reception: {
-    title: "Wedding reception invitation video templates",
+    title: "Wedding reception invitation online: designs and messages",
     h: "Reception invitations for the evening",
     intro: [
       "Fairy lights, gold art-deco fans and a programme of the night, on navy, black, wine or ivory. Nikah Mubarak also has an optional Walima scene, and Shubho Bibaho a Bou Bhat scene.",
@@ -96,7 +95,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     ],
   },
   "save-the-date": {
-    title: "Save the date video templates",
+    title: "Save the date for an Indian wedding: designs and messages",
     h: "Save the date, months ahead",
     intro: [
       "Short, modern designs to send before the invitations: drifting colour with large moving type, floral sprigs and script names, a scrapbook of your photos, or a film-trailer cut around your own video clip.",
@@ -119,8 +118,8 @@ export function functionCopy(c: CategoryId, priceFrom: number | null, label: str
   const lower = label.toLowerCase();
   const faqs: LandingFaq[] = [
     {
-      q: "How do I make a " + lower + " invitation video?",
-      a: "Choose a design, type the names, date, time and venue, and add photos or a song if you like. The preview plays as you type. Press Get link and you have a page to send on WhatsApp; it takes about two minutes.",
+      q: "How do I make " + (c === "multi-event" ? "one invitation for all our functions" : c === "save-the-date" ? "a save the date" : /^[aeiou]/.test(lower) ? "an " + lower + " invitation" : "a " + lower + " invitation") + " online?",
+      a: "Choose a design, type the names, date, time and venue, and add photos or a song if you like. The preview plays as you type. Press Get wedding link and you have a web page to send on WhatsApp; it takes about two minutes.",
     },
     {
       q: "How much does it cost?",
@@ -141,7 +140,7 @@ export function functionCopy(c: CategoryId, priceFrom: number | null, label: str
 /** A state page's text, from its region (language, rituals) and the price of its wedding designs. */
 export function stateCopy(r: Region, rituals: string, weddingFrom: number | null): FunctionCopy {
   return {
-    title: r.language + " wedding invitation video templates · " + r.label,
+    title: r.language + " wedding invitation · " + r.label,
     h: r.language + " wedding invitations, written in " + r.language,
     intro: [
       "Designs for families in " + r.label + ", written in " + r.language + ": the title, the honorifics before the names, the muhurat and venue headings and the invitation line are in " + r.language + ", and you can change every one of them. The names, parents, date and venue are whatever you type, in " + r.language + " or English.",
