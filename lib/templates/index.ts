@@ -28,6 +28,13 @@ import { rajwadaPalace } from "./rajwada-palace";
 import { floralRangoli } from "./floral-rangoli";
 import { lavenderGarden } from "./lavender-garden";
 import { kalyanaGopuram } from "./kalyana-gopuram";
+import { anandUtsav } from "./anand-utsav";
+import { bouBari } from "./bou-bari";
+import { chapelBells } from "./chapel-bells";
+import { kayalKalyanam } from "./kayal-kalyanam";
+import { paithaniWada } from "./paithani-wada";
+import { sagaiChandni } from "./sagai-chandni";
+import { sheeshMahal } from "./sheesh-mahal";
 import { shaadiYatra } from "./shaadi-yatra";
 import { haldiAangan } from "./haldi-aangan";
 import { mehendiBagh } from "./mehendi-bagh";
@@ -46,23 +53,23 @@ export const DESIGNS: TemplateDef[] = [
   kalyanaGopuram,
   noorENikah,
   shaadiYatra,
+  anandUtsav,
+  chapelBells,
+  bouBari,
+  paithaniWada,
+  kayalKalyanam,
+  sagaiChandni,
   royalMandala,
   rajwadaPalace,
   hindiShubhVivah,
   tamilThirumanam,
   teluguPelli,
-  keralaVivaham,
   kannadaMaduve,
-  shubhMangal,
-  shubhoBibaho,
-  anandKaraj,
   punjabiViah,
-  holyMatrimony,
-  sagaiRings,
   haldiAangan,
   mehendiBagh,
   sangeetManch,
-  receptionGala,
+  sheeshMahal,
   floralRangoli,
   blushBotanical,
   lavenderGarden,
@@ -79,11 +86,18 @@ export const DESIGNS: TemplateDef[] = [
   haldiMarigold,
   mehendiPaisley,
   sangeetNight,
+  keralaVivaham,
+  shubhMangal,
+  shubhoBibaho,
+  anandKaraj,
+  holyMatrimony,
+  sagaiRings,
+  receptionGala,
 ];
 
 /** Older designs with an illustrated successor. They stay in the gallery, at its end, and sent invites and language
     versions still use them; the home hero and /watch leave them out. */
-export const REPLACED = new Set(["shaadi-utsav", "south-kalyanam", "nikah-mubarak", "haldi-marigold", "mehendi-paisley", "sangeet-night"]);
+export const REPLACED = new Set(["shaadi-utsav", "south-kalyanam", "nikah-mubarak", "haldi-marigold", "mehendi-paisley", "sangeet-night", "kerala-vivaham", "shubh-mangal", "shubho-bibaho", "anand-karaj", "holy-matrimony", "sagai-rings", "reception-gala"]);
 
 /** Every template that can be opened: the designs, then their language versions (languages.tsx), which are listed
     only on their state's page (lib/regions.ts) and in the studio's language switch. Look ids up here; list DESIGNS. */

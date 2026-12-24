@@ -30,6 +30,11 @@ const MAIN: Record<string, string> = {
   "sangeet-night": "Sangeet",
   "reception-gala": "Reception",
   "holy-matrimony": "Holy Matrimony",
+  "anand-utsav": "Anand Karaj",
+  "chapel-bells": "Holy Matrimony",
+  "kayal-kalyanam": "Muhurtham",
+  "sagai-chandni": "Engagement",
+  "sheesh-mahal": "Reception",
   "new-year-party": "New Year's Eve party",
 };
 
@@ -139,7 +144,7 @@ export function inviteDetails(id: string, data: Record<string, any>, sample?: st
       address: oneLine(d.venueAddress) ?? (str(d.venueName) ? str(d.venueCity) : undefined),
     });
   }
-  if (d.showReception !== false && isDate(d.receptionDate) && templateId !== "reception-gala")
+  if (d.showReception !== false && isDate(d.receptionDate) && templateId !== "reception-gala" && templateId !== "sheesh-mahal")
     events.push({ name: str(d.receptionLabel) ?? "Reception", date: d.receptionDate, time: parseClock(d.receptionTime), venue: str(d.receptionVenue) });
   if (d.showWalima !== false && isDate(d.walimaDate))
     events.push({ name: "Walima", date: d.walimaDate, time: parseClock(d.walimaTime), venue: str(d.walimaVenue), address: oneLine(d.walimaAddress) });

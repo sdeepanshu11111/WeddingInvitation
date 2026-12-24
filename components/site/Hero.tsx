@@ -28,7 +28,7 @@ import { PlayGlyph } from "./TemplateCard";
 /** The hero's wedding designs, one per tradition, in the order they play. When the visitor's state is known
     (lib/regions.ts: ?state= from an ad, their earlier pick, the phone's language or the connection), that state's own
     design leads. The other functions list their own designs, the state's first (forRegion). */
-const HERO_IDS = ["sandhya-mahal", "kalyana-gopuram", "shaadi-yatra", "noor-e-nikah", "anand-karaj", "holy-matrimony"];
+const HERO_IDS = ["sandhya-mahal", "kalyana-gopuram", "shaadi-yatra", "noor-e-nikah", "anand-utsav", "chapel-bells"];
 const HERO_FNS: CategoryId[] = ["wedding", "new-year", "haldi", "mehendi", "sangeet", "engagement", "reception"];
 const HOLD_MS = 2600; // after a keystroke the preview stays on the names scene this long, then plays on
 /** Below this, "N invitations made" is not shown: a small number reads as a warning, not as proof. */

@@ -25,6 +25,8 @@ const ILLUSTRATED: Partial<Record<(typeof ORDER)[number], string>> = {
   haldi: "haldi-aangan",
   mehendi: "mehendi-bagh",
   sangeet: "sangeet-manch",
+  engagement: "sagai-chandni",
+  reception: "sheesh-mahal",
   wedding: "sandhya-mahal",
 };
 

@@ -10,7 +10,9 @@
    Inline links: [text](/path). Blocks: a string is a paragraph; { list } bullets; { steps } numbered; { sample } a
    wording example in a box; { tip } a highlighted note. */
 
+import { GUIDES_WEBSITE } from "./guides-website";
 import { WHATSAPP_MESSAGES } from "./guides-whatsapp-messages";
+import { PRICE_RANGE } from "./pricing";
 
 export type GuideBlock = string | { list: string[] } | { steps: string[] } | { sample: string; label?: string } | { tip: string };
 export type Guide = {
@@ -603,6 +605,8 @@ export const GUIDES: Guide[] = [
     related: ["what-to-write-on-a-wedding-invitation", "how-to-collect-rsvps", "digital-vs-printed-wedding-invitations"],
   },
   WHATSAPP_MESSAGES,
+  // Our price is never typed in a text: {{PRICE}} is filled in from lib/pricing.ts.
+  ...(JSON.parse(JSON.stringify(GUIDES_WEBSITE).replaceAll("{{PRICE}}", PRICE_RANGE)) as Guide[]),
 ];
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);

@@ -511,6 +511,11 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   - Five more on 2026-12-24: `kalyana-gopuram` (South Indian temple; `language` select, muhurtham range), `shaadi-yatra` (every function on one
     street; `events`, scenes `event-N`), `haldi-aangan`, `mehendi-bagh`, `sangeet-manch` (one name or two). The designs they replace are in
     `REPLACED` (`lib/templates/index.ts`): last in the gallery, left out of the hero and `/watch`, never deleted (sent invites, language versions).
+  - Seven more, same day: `anand-utsav` (Sikh: gurdwara across its sarovar, dawn to day; phulkari), `chapel-bells` (church by the sea, verse toggle),
+    `bou-bari` (Bengali rajbari, Bou Bhaat feast), `paithani-wada` (Marathi: antarpat, date woven in Paithani), `kayal-kalyanam` (Kerala backwaters,
+    Malayalam lines), `sagai-chandni` (engagement: ring box, hands, date in the ring), `sheesh-mahal` (reception: hall of mirrors, `schedule`). Native
+    lines are copied from the designs they replace, **not reviewed by a native speaker**. Every wedding community and function now has an illustrated
+    design; the 13 older ones are in `REPLACED`.
   - **Their drawing downloads on demand** (`lib/templates/art.ts`, `components/Drawn.tsx`): `lib/templates/<id>.tsx` = names, colours, fields
     (`drawnLater`), `lib/templates/art/<id>.tsx` = `build` + `backdrop`. In the registry they cost the home page ~94 KB of script. **Wait with
     `useArt(t)` / `<Drawn t>` before `buildTimeline()`** (it throws otherwise); the guest page suspends (`suspendForArt`), so its
