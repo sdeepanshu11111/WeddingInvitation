@@ -37,7 +37,7 @@ export const hindiShubhVivah = makeNativeWedding({
     groomParents: "सुपुत्र श्री राजेश शर्मा एवं श्रीमती सुनीता शर्मा",
     bride: "अनन्या",
     brideParents: "सुपुत्री श्री विकास वर्मा एवं श्रीमती रेखा वर्मा",
-    date: "2026-12-08",
+    date: "2027-12-07",
     time: "19:30",
     venueName: "Rambagh Palace",
     venueAddress: "Bhawani Singh Road\nJaipur",

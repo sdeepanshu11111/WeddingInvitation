@@ -107,14 +107,14 @@ On Vercel you get the editor, **Share** links (the invitation plays in the guest
 | `VIDEO_EXPORT` | you (optional) | `1`/`0` forces MP4 export on/off (default: off on Vercel, on elsewhere) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | you (Razorpay → Account & Settings → API Keys) | Turns on paid links: free links get a "Preview" watermark, removing it costs `LINK_PRICE_INR` |
 | `RAZORPAY_WEBHOOK_SECRET` | you (Razorpay → Webhooks) | Backup confirmation if the buyer closes the tab mid-payment. Webhook URL `<site>/api/pay/webhook`, event **order.paid**, same secret |
-| `LINK_PRICE_INR` | you (optional) | Price of a link without watermark, default `99` |
+| `LINK_PRICE_INR` | you (optional) | Price of a link without watermark, default `59` |
 | `MONGODB_URI` | you (MongoDB Atlas → Connect → Drivers) | Turns on the private database. Collection `links`: a record of every invite link (address, design, source, checkouts, payments, guest opens), listed on `/admin/links`. Collection `leads`, lead capture: WhatsApp number or email in the Share step, payers' contacts, `/admin/leads` |
 | `MONGODB_DB` | you (optional) | Database name for leads, default `invite_studio` |
 | `ADMIN_PASSWORD` | you | Password for `/admin` (every link, and the leads with phone numbers). Use a long random one (20+ characters). Without it `/admin` is a 404 everywhere except `npm run dev` |
 | `ADMIN_USER` | you (optional) | User name for `/admin`, default `admin`: set your own, a guessable name leaves only the password to find |
 | `LEADS` | you (optional) | `0` turns lead capture off even with a database |
 
-Paid links: the Share dialog offers **Free preview link** (watermarked) and **Without watermark · ₹99** (Razorpay Checkout: UPI, cards, netbanking). The server checks the Checkout signature, that the order was made for that link, and with Razorpay that the payment was captured, then writes `paid.json` and revalidates `/e/<name>`. Keys only ever live in Vercel env vars; changing them or the price needs a redeploy.
+Paid links: the Share dialog offers **Free preview link** (watermarked) and **Without watermark · ₹59** (Razorpay Checkout: UPI, cards, netbanking). The server checks the Checkout signature, that the order was made for that link, and with Razorpay that the payment was captured, then writes `paid.json` and revalidates `/e/<name>`. Keys only ever live in Vercel env vars; changing them or the price needs a redeploy.
 
 `vercel.json` pins functions to Mumbai (`bom1`); `.puppeteerrc.cjs` skips the Chrome download on Vercel builds.
 

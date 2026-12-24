@@ -14,7 +14,6 @@ export const receptionGala: TemplateDef = {
   tags: ["Reception", "Art deco", "Evening"],
   categories: ["reception"],
   communities: ["hindu", "muslim", "sikh", "christian", "modern"],
-  isNew: true,
   poster: "couple",
   fonts: { display: "var(--f-bodoni)", script: "var(--f-vibes)", body: "var(--f-inter)" },
   palettes: [
@@ -73,7 +72,7 @@ export const receptionGala: TemplateDef = {
     nameA: "Aarav",
     nameB: "Ananya",
     photo: null,
-    weddingDate: "2026-12-09",
+    weddingDate: "2027-12-08",
     weddingTime: "19:30",
     venueName: "Taj Lands End",
     venueAddress: "Bandstand, Bandra West\nMumbai",

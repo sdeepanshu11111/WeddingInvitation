@@ -711,3 +711,16 @@
   .price-grid:not(.one)::-webkit-scrollbar { display: none; }
   .price-grid:not(.one) > .price-card { flex: 0 0 84%; scroll-snap-align: center; }
 }
+
+/* ---- price upfront (2026-12-24): two cards, free and paid, and the small print under the buttons ---- */
+.price-big { margin-top: 10px; font-family: var(--display); font-size: 46px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--text); }
+.price-big small { font-family: var(--ui); font-size: 14px; font-weight: 600; letter-spacing: 0; color: var(--muted); }
+.price-card.best .price-big { color: var(--accent); }
+.site .price-grid.two { display: grid; overflow: visible; margin: 0 auto; padding: 0; }
+@media (max-width: 860px) {
+  .site .price-grid.two { grid-template-columns: minmax(0, 1fr); }
+  .site .price-grid.two .best { order: -1; } /* phones: the paid card first, it answers "what does it cost" */
+}
+@media (min-width: 861px) {
+  .site .price-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 880px; }
+}

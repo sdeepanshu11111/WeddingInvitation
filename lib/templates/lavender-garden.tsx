@@ -49,7 +49,6 @@ export const lavenderGarden: TemplateDef = {
   tags: ["Modern", "Pastel", "Floral"],
   categories: ["save-the-date", "wedding", "engagement"],
   communities: ["modern"],
-  isNew: true,
   poster: "names",
   fonts: { display: "var(--f-playfair)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -107,7 +106,7 @@ export const lavenderGarden: TemplateDef = {
     nameA: "Zara",
     nameB: "Kabir",
     photo: null,
-    weddingDate: "2027-03-06",
+    weddingDate: "2028-03-04",
     weddingTime: "17:00",
     venueName: "The Garden Courtyard",
     venueCity: "Goa",

@@ -6,6 +6,7 @@ import { Frame, Stage } from "@/components/Frame";
 import { useDemoTimeline, useNearViewport } from "@/components/LivePreview";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PRICE_RANGE } from "@/lib/pricing";
 import { PayIcons } from "@/components/PayIcons";
 import { momentGlyphs, momentKind } from "@/app/e/[slug]/Interactive";
 import { sceneForField } from "@/lib/fieldScene";
@@ -18,13 +19,14 @@ import { HeroReviews, SHOW_AVERAGE_FROM } from "./HeroReviews";
 import { MobileCta } from "./MobileCta";
 import { NamesForm, useStartNames } from "./NamesForm";
 import { useRegion } from "./StatePicker";
+import { PosterThumb } from "@/components/PosterThumb";
 import { TemplateCard } from "./TemplateCard";
 import { track, type Events } from "@/lib/analytics";
 
 /** The hero's wedding designs, one per tradition, in the order they play. When the visitor's state is known
     (lib/regions.ts: ?state= from an ad, their earlier pick, the phone's language or the connection), that state's own
     design leads. The other functions list their own designs, the state's first (forRegion). */
-const HERO_IDS = ["royal-mandala", "south-kalyanam", "nikah-mubarak", "anand-karaj", "rajwada-palace", "holy-matrimony"];
+const HERO_IDS = ["sandhya-mahal", "nikah-mubarak", "south-kalyanam", "anand-karaj", "royal-mandala", "holy-matrimony"];
 const HERO_FNS: CategoryId[] = ["wedding", "haldi", "mehendi", "sangeet", "engagement", "reception"];
 const HOLD_MS = 2600; // after a keystroke the preview stays on the names scene this long, then plays on
 
@@ -94,7 +96,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
   // draft to it. A function chip is a choice: the visitor said what they are inviting for.
   const create = chosen || fnPicked ? "/create?template=" + t.id : "/create";
   const fnLabel = (c: CategoryId) => CATEGORIES.find((x) => x.id === c)!.label;
-  const kicker = "Free preview · Send on WhatsApp"; // no price before the couple has their link (owner, 2026-11-23)
+  const kicker = PAYMENTS ? "Free to make · " + PRICE_RANGE + " without watermark" : "Free · Send on WhatsApp"; // the price upfront (owner, 2026-12-24)
 
   // Grid areas, so phones and desktop can order the same parts differently (site.css, .hero):
   // desktop = copy, function chips, names, button, designs on the left and the playing phone on the right;
@@ -193,7 +195,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
         {PAYMENTS ? (
           <div className="hero-trust">
             <p className="hero-price">
-              Free to make. <b>Watch your invite before you pay.</b>
+              Make it and watch it free. <b>{PRICE_RANGE} once</b> removes the watermark. No subscription.
             </p>
             <PayIcons size={15} />
           </div>
@@ -234,7 +236,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
                 }}
               >
                 <span className="pick-thumb">
-                  {x.thumb(x.palettes[0])}
+                  <PosterThumb t={x} />
                   {on ? <span className="pick-live">▶ Playing</span> : null}
                 </span>
                 <span className="pick-name">{x.name}</span>
@@ -252,7 +254,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
       <MobileCta
         href={create}
         label={typed ? "Continue with my invite →" : "Make my invitation →"}
-        note="Free preview"
+        note="Free to make"
         watch=".hero-cta, .final .cta-btn, .price-card .cta-btn, .price-card .ghost-btn, .sec-cta .cta-btn"
         spacer={false}
         onClick={() => track("home_cta_clicked", { section: "hero" })}

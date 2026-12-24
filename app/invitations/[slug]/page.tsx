@@ -32,8 +32,7 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   const c = categoryForSlug(params.slug);
   if (!c) return {};
   const copy = functionCopy(c.id, priceFrom(c.id), c.label);
-  // noindex: SEO rollback 2026-11-18 (lib/seo.ts)
-  return pageMeta(copy.title + " · " + BRAND, c.blurb + ". " + copy.intro[0].slice(0, 110).replace(/\s+\S*$/, "") + "…", functionPagePath(c.id), { noindex: true });
+  return pageMeta(copy.title + " · " + BRAND, c.blurb + ". " + copy.intro[0].slice(0, 110).replace(/\s+\S*$/, "") + "…", functionPagePath(c.id));
 }
 
 export default function FunctionPage({ params }: { params: { slug: string } }) {

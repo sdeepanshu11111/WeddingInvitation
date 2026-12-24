@@ -36,7 +36,7 @@ export const punjabiViah = makeNativeWedding({
     groomParents: "S/o S. Gurdev Singh & Sdn. Manjit Kaur",
     bride: "ਸਿਮਰਨ",
     brideParents: "D/o S. Balwinder Singh & Sdn. Jasleen Kaur",
-    date: "2026-12-13",
+    date: "2027-12-12",
     time: "11:00",
     venueName: "Grand Palace Banquets",
     venueAddress: "Ferozepur Road\nLudhiana",

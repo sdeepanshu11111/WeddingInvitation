@@ -193,7 +193,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   `public/ads.txt`. **Neither may reach `/e/`, `/render`, `/client-render` or `/admin`: don't move them to the root layout or
   link into `/e/` with `next/link`.**
 
-## Templates (26), in `lib/templates/`, registered in `index.ts`
+## Templates (27), in `lib/templates/`, registered in `index.ts`
 
 | id | Category | Community | Notes |
 |---|---|---|---|
@@ -212,6 +212,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 | shubh-mangal | wedding | hindu (Marathi) | Paithani zari border, `MorPankh` peacock feathers, kalash; चि. / चि. सौ. कां. toggle, शुभ मुहूर्त, स्वागत समारंभ, आपली उपस्थिती प्रार्थनीय, आग्रहाचे निमंत्रण |
 | shubho-bibaho | wedding | hindu (Bengali) | `--f-bengali` (Tiro Bangla); lal-paar border, prajapati butterfly, alpana, shankha-pola ring; শ্রীমান / কল্যাণীয়া, বৌভাত (`receptionLabel`), উপস্থিতি একান্ত কাম্য, বিনীত |
 | blush-botanical, cinematic-reel (video clip + montage), polaroid-memories (gallery), aurora-modern | save-the-date etc. | modern | the original 4 |
+| sandhya-mahal | wedding, save-the-date | hindu | 2026-12-24, the first **illustrated** design and `DESIGNS[0]` (the studio's default). One painted place (`Place`: sky, hills, palace, lake with its reflection) is the `backdrop` for every scene; opens through a dark arch (`ArchWalk`), windows light up over `T`, the couple from behind (`Couple`), the date in a rising moon. Colours per palette in `PAINT`; static stone is `React.memo`. Words sit in the sky (`Sky`), sized from `H`. The photo and families scenes exist only when filled in |
 | rajwada-palace | wedding | hindu | 2026-11-17, ₹149. Palace skyline drawn on (`Palace`), every scene in a jharokha arch (`Jharokha`, photo clipped with `clip-path: path()`), lanterns |
 | floral-rangoli | wedding, engagement, haldi, mehendi, reception | hindu, south-indian | 2026-11-17, ₹49. Petal rangoli drawn ring by ring (`Rangoli`); `title` names the function and `inviteDetails` uses it as the guest card's function name |
 | lavender-garden | save-the-date, wedding, engagement | modern | 2026-11-17, ₹29. Climbing flowering vines (`Vine`), typewriter love note, oval photo |
@@ -348,8 +349,28 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   are **noindex** (`pageMeta(..., { noindex: true })`); `functionPath` / `statePath` link to `/templates?category=` / `?state=` again
   (`functionPagePath` is the /invitations address); `/templates` has its 11 Nov titles. Open Graph preview tags stay (link cards only).
   Note when judging the drop: on 16 Nov Mixpanel also stopped counting automated browsers (`automated()` in lib/analytics.ts), which
-  lowers page views without fewer people. Bring the SEO pieces back one at a time, and set `SITE_URL=https://futureproof.co.in` in
-  Vercel before any canonical tag returns. The notes below describe the pages as built.
+  lowers page views without fewer people. Bring the SEO pieces back one at a time, and set `SITE_URL=https://www.futureproof.co.in` in
+  Vercel before any canonical tag returns (**www**: the bare domain 308-redirects to www, checked 2026-12-03; a canonical on the bare
+  domain would point every page at a redirect). The notes below describe the pages as built.
+- **AdSense review: "low value content"** (rejected 2026-11-23; owner: "do things so we can get approved"). Added real reading material
+  and crawl basics, without reversing the rest of the SEO rollback:
+  - **Guides** `/guides` + `/guides/<slug>` (8 practical articles in `lib/guides.ts`: timeline, what to write, English wording samples,
+    WhatsApp etiquette, digital vs printed, function invites, RSVPs, checklist; 500-950 words each). Rules at the top of that file: our own
+    words, no invented statistics/quotes/reviews, customs as "many families", product mentions only where true. Rendered by
+    `components/site/GuideText.tsx` (`[text](/path)` inline links) on the policy-page frame (`.legal-body.guide`, styles in globals.css).
+  - **`/about`** (`app/(legal)/about`): who runs it (lib/legal.ts), what it does, what we promise. Only true statements.
+  - **`app/robots.ts` and `app/sitemap.ts` are back**, listing only indexable pages (home, /templates, the 26 DESIGNS, guides, about,
+    policies); the noindex rollback pages and the 40 language versions stay out. Canonical tags and JSON-LD are still off.
+  - Header nav: "Guides"; phone menu: Wedding guides + About us; footer: Wedding guides, About us. New guides go in `lib/guides.ts`
+    (the sitemap and the index read it). Before requesting review again: submit the sitemap in Search Console and let traffic build.
+- **SEO stage 1 for AI search** (2026-12-03, owner: most organic visits come from ChatGPT; "do the SEO for maximum traffic"):
+  - `app/robots.ts` names the search and AI crawlers (Googlebot, Bingbot, OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot,
+    Google-Extended, ClaudeBot, Applebot...) with the same disallow list as `*` (a crawler matching a named group ignores `*`).
+  - `/llms.txt` is back (`app/llms.txt/route.ts`): indexable pages only (designs, guides, about, policies), with the price since 2026-12-24.
+  - Each guide has an `answer` ("Quick answer" box at the top of `/guides/<slug>`): what AI answers quote. It summarises the sections, never adds claims.
+  - IndexNow: key file `public/<32 hex>.txt`, `npm run indexnow` (scripts/indexnow.mjs) posts the live sitemap's URLs to Bing & co after a deploy.
+  - `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` env vars → ownership meta tags (root layout `metadata.verification`).
+  - Still off (stage 2, after `SITE_URL` is pinned to www): canonical tags, JSON-LD. Stage 3: un-noindex /wording, /invitations, /wedding-invitations one at a time.
 - **Search pages** (2026-11-17): `/invitations/<function>` and `/wedding-invitations/<state>` (static, `lib/landing.ts`: text + FAQ,
   `components/site/LandingAbout.tsx`, the design browser with `landing` so the page's state wins and the URL stays clean), wording
   guides `/wording` + `/wording/<language>` (`lib/wording.ts`, **not reviewed by native speakers**), `/llms.txt` for AI assistants,
@@ -361,7 +382,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Reviews from every couple** (2026-11-17): the owner sheet's rating box shows for unpaid invites too (it was clean invites only),
   and the `/admin/leads` follow-ups ask for a rating. The hero shows "N invitations made here in the last 30 days" from the link records
   (`recentLinkCount`, test links left out) once N ≥ 20; never a made-up number.
-- **Per-design prices** (SUPERSEDED for new links by the flat ₹99, see "Get wedding link" below; still how links made before
+- **Per-design prices** (SUPERSEDED for new links by the flat price, ₹59 since 2026-12-24, see "Get wedding link" below; still how links made before
   the flat price (no `flat` in share.json) are priced, the table is `LEGACY` now) (2026-11-14, owner: some designs free, paid ones ₹29-600; the floor went from ₹30 to ₹29 on 2026-11-16 when
   Haldi, Mehendi and Polaroid dropped from ₹49 to ₹29): `lib/pricing.ts` is the one table (`priceOf(id)`,
   0 = free; unlisted = `LINK_PRICE_INR`). Dependency-free, so the server reads it without the templates. The amount charged is
@@ -442,11 +463,11 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Watch again is always there at the end**: with the details card closed, `GuestDetails` shows "Event details" and "↻ Watch again".
 - **"Get wedding link" flow** (2026-11-23, owner: "remove these stoppers, mobile number mandatory, don't show price anywhere, 30 second
   watermark counter, then ask to pay 99rs for each template"):
-  - **Flat ₹99 per new link**: `priceOf()` = `FLAT_PRICE_INR` (99) for every design. `createLiveShare` writes `flat: true` into share.json,
-    and `priceForLink(templateId, share)` charges ₹99 only for those; links made before this release (no `flat`) keep their old price
+  - **Flat price per new link (₹59 since 2026-12-24, was ₹99)**: `priceOf()` = `FLAT_PRICE_INR` (59) for every design. `createLiveShare` writes `flat: true` into share.json,
+    and `priceForLink(templateId, share)` charges it for those; links made before this release (no `flat`) keep their old price
     (LEGACY table, FREE_UNTIL), and a republish keeps what the link had. No cut-off clock: it follows the deploy exactly. Verify + webhook pass `priceForLink(templateId, share)` to
     `markPaid` (they used `priceOf`). Always price a real link with `priceForLink`.
-  - **No price before the couple has their link**: no ₹ on the site (cards, template pages, hero, promo strip, home "How it's free" section,
+  - **No price before the couple has their link** (REVERSED 2026-12-24, see "₹59 upfront" below; this is how it was): no ₹ on the site (cards, template pages, hero, promo strip, home "How it's free" section,
     FAQ, landing copy) or in the studio. The ₹ shows only on the couple's own invite after the preview (pay sheet, owner bar) and on the
     legal pages (Terms 6, Refunds: Razorpay needs the price stated). The guest bar's pay button says "Remove".
   - **Studio**: every button says "Get wedding link"; no SampleCheck; `GetLink` (ShareDialog.tsx) creates the link at once, **no mobile
@@ -456,12 +477,25 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     for 30 s of playing time (`previewLeft`, counts only while playing and no sheet is open; kept per link in localStorage `fp.preview`, so a
     reload doesn't restart it; no storage = no preview). A pill under the story bar counts down ("No watermark for 24s"); the owner bar is
     hidden meanwhile. At 0 or when the invite ends first: watermark on, the invite pauses, the pay sheet opens ("Your free preview is over",
-    "Pay ₹99 · Remove watermark"). Events `free_preview_ended {reason}`, `owner_sheet_opened {trigger: "preview_end"}`. Guests always see
+    "Pay ₹59 · Remove watermark"). Events `free_preview_ended {reason}`, `owner_sheet_opened {trigger: "preview_end"}`. Guests always see
     the watermark until it is paid. Terms section 1 and Privacy section 5 describe it.
 - **The couple's pay sheet is focused** (2026-11-23, owner: "simpler so they easily pay, without distraction"): while the invite has the
   watermark the owner sheet shows one message, "Pay ₹N · Remove watermark", the payment logos, and "Not now" (no pack line since 2026-11-23);
   sharing, personal links, RSVP counts, rating and contact appear only after "Not now" (`more`) or once paid. Guests' end screen on free /
   unpaid invites has a clear "Make an invitation like this" button (`.end-make`); paid invites keep the quiet credit line.
+- **₹59 upfront** (2026-12-24, owner: "lets do the price 59rs", "show 59 rs upfront"): `FLAT_PRICE_INR` = 59 (`lib/pricing.ts`), the one
+  number to change. Unpaid links made before it cost at most that. The price is said on the hero, promo strip, header ("Price"),
+  the home pricing cards, `/templates`, template pages, FAQ, function pages, the studio's Get-link button, `/llms.txt` and the legal pages; always
+  through `PRICE_RANGE` / `priceOf`, never typed. `GuestBar` asks "Your invite? Remove the watermark" with the price: the one checkout
+  opened 12-24 Dec 2026 was on a phone without the owner key, minutes after the invite was made on a laptop in the same city.
+- **Who comes (Mixpanel export, 12-24 Dec 2026, bots and the owner left out)**: 49 site visitors, 42 of them from ChatGPT, 4 from Google. 21
+  opened the studio, 14 of those never edited a field, 7 made a link, no owner started a payment. So `/llms.txt`, `robots.ts` and the sitemap matter,
+  and pickers show real pictures (`components/PosterThumb.tsx`), not the abstract `thumb` swatch.
+- **Sample dates** are a year or so ahead (moved +364 days on 2026-12-24, same weekday). When you move them again: `isSampleValue()`
+  (`lib/inviteDetails.ts`) recognises samples one and two steps older, `withFreshSamples()` renews an untouched past one in a saved draft, and
+  `defaultProject()` no longer carries an untouched sample date or venue to the next design. Regenerate posters that show a date.
+- **Function pages are back in search** (2026-12-24): `/invitations/<function>` is indexable, in the sitemap and linked by `functionPath`. Next, about two
+  weeks later and on its own: `/wedding-invitations/<state>`, then `/wording`.
 - **No blue flash on taps** (2026-11-18): `html { -webkit-tap-highlight-color: transparent }` and `.guest-ui` blocks long-press selection and
   the iOS callout (hold = pause selected text and painted the invite blue); inputs stay selectable. Keep both in globals.css.
 - Seeded `rnd()` only. Particles, confetti and sparkles must be deterministic.
@@ -469,7 +503,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   No hand-drawn Khanda or Ganesha (too easy to get wrong); text glyphs like ੴ are used instead.
 
 ## Status & next ideas
-Done: 26 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),
+Done: 27 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),
 exports folder, CLI render, snapshot QA script, production build passes. Hosted on Vercel with live share links (`/e/<name>`),
 Razorpay paid links (watermark removal), Mixpanel analytics, share success screen (iPhone mockups of the guest journey,
 WhatsApp chat preview, Preview link / After payment toggle).

@@ -14,7 +14,6 @@ export const sangeetNight: TemplateDef = {
   tags: ["Sangeet", "Party", "Neon"],
   categories: ["sangeet"],
   communities: ["hindu", "sikh", "modern"],
-  isNew: true,
   poster: "title",
   fonts: { display: "var(--f-rozha)", script: "var(--f-vibes)", body: "var(--f-inter)" },
   palettes: [
@@ -77,7 +76,7 @@ export const sangeetNight: TemplateDef = {
     groomName: "Aarav",
     photo: null,
     highlights: "Family dance-off\nLive dhol\nDJ till late\nDinner & drinks",
-    weddingDate: "2026-12-07",
+    weddingDate: "2027-12-06",
     weddingTime: "19:30",
     venueName: "The Grand Ballroom",
     venueAddress: "ITC Rajputana\nJaipur",

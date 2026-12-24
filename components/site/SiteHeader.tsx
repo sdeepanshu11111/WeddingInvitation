@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PRICE_RANGE } from "@/lib/pricing";
 
 /** The Mangalam lockup (public/brand/mangalam-logo.png, 546×290, transparent). Its height comes from CSS. */
 export function Logo() {
@@ -55,7 +56,7 @@ export function SiteHeader() {
         <span className="promo-long">
           {PAYMENTS ? (
             <>
-              Make your invitation free with your own names, and <b>watch it before you pay</b>.
+              Make your invitation free with your own names. <b>{PRICE_RANGE} once</b> removes the watermark, any design.
             </>
           ) : (
             <>Create your invitation free and share it on WhatsApp in minutes.</>
@@ -64,7 +65,7 @@ export function SiteHeader() {
         <span className="promo-short">
           {PAYMENTS ? (
             <>
-              Make it free · <b>watch it before you pay</b>
+              Make it free · <b>{PRICE_RANGE} once</b> to remove the watermark
             </>
           ) : (
             <>Create free · share on WhatsApp</>
@@ -102,7 +103,8 @@ export function SiteHeader() {
             </div>
           </div>
           <Link href="/#how">How it works</Link>
-          <Link href="/#pricing">Free preview</Link>
+          {PAYMENTS ? <Link href="/#pricing">Price</Link> : null}
+          <Link href="/guides">Guides</Link>
           <Link href="/#faq">FAQ</Link>
         </nav>
         <div className="head-end">
@@ -128,9 +130,11 @@ export function SiteHeader() {
           </Link>
           <div className="m-sep" />
           <Link href="/#how">How it works</Link>
-          <Link href="/#pricing">Free preview</Link>
+          <Link href="/#pricing">{PAYMENTS ? "Price: " + PRICE_RANGE : "Free"}</Link>
+          <Link href="/guides">Wedding guides</Link>
           <Link href="/#faq">FAQ</Link>
           <Link href="/create">Open studio</Link>
+          <Link href="/about">About us</Link>
           <Link href="/contact">Contact</Link>
           <Link href="/templates" className="cta-btn block">
             Make my invitation →

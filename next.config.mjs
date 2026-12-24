@@ -23,7 +23,7 @@ const nextConfig = {
     NEXT_PUBLIC_SHARE_STORE: process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN ? "blob" : "disk",
     // Paid links (Razorpay). Only the on/off flag and the price reach the browser, never the keys.
     NEXT_PUBLIC_PAYMENTS: process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET ? "1" : "0",
-    NEXT_PUBLIC_LINK_PRICE_INR: process.env.LINK_PRICE_INR || "99",
+    NEXT_PUBLIC_LINK_PRICE_INR: process.env.LINK_PRICE_INR || "59",
     // Lead capture needs a private place for phone numbers and emails: MongoDB (MONGODB_URI), exports/leads.json locally.
     // On Vercel without MONGODB_URI it stays off, so the Get-link step asks for nothing.
     NEXT_PUBLIC_LEADS: process.env.LEADS === "0" ? "" : process.env.MONGODB_URI ? "mongo" : process.env.VERCEL ? "" : "disk",

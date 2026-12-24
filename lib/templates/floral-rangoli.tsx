@@ -66,7 +66,6 @@ export const floralRangoli: TemplateDef = {
   tags: ["Rangoli", "Festive", "Any function"],
   categories: ["wedding", "engagement", "haldi", "mehendi", "reception"],
   communities: ["hindu", "south-indian"],
-  isNew: true,
   poster: "title",
   fonts: { display: "var(--f-playfair)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -125,7 +124,7 @@ export const floralRangoli: TemplateDef = {
     nameA: "Ananya",
     nameB: "Rohan",
     hosts: "The Iyer & Kapoor families",
-    weddingDate: "2027-01-14",
+    weddingDate: "2028-01-13",
     weddingTime: "10:30",
     venueName: "Iyer Residence",
     venueAddress: "Koramangala, Bengaluru",

@@ -36,7 +36,7 @@ export const tamilThirumanam = makeNativeWedding({
     groomParents: "S/o Thiru. R. Venkatesan & Tmt. Meena",
     bride: "லட்சுமி",
     brideParents: "D/o Thiru. S. Raghavan & Tmt. Padma",
-    date: "2027-01-22",
+    date: "2028-01-21",
     time: "07:30",
     venueName: "Sri Kalyana Mahal",
     venueAddress: "12, North Usman Road, T. Nagar\nChennai",

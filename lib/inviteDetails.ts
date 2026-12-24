@@ -63,7 +63,33 @@ export function withoutSamplePhones<T extends Record<string, any>>(d: T): T {
  */
 const SAMPLE_KEYS = /date$|^venue|venue$|address$|^events$/i;
 export function sampleKeys(d: Record<string, any>, defaults: Record<string, any>): string[] {
-  return Object.keys(d).filter((k) => SAMPLE_KEYS.test(k) && d[k] != null && d[k] !== "" && JSON.stringify(d[k]) === JSON.stringify(defaults[k]));
+  return Object.keys(d).filter((k) => isSampleValue(k, d[k], defaults));
+}
+
+/** The sample dates were moved on by 364 days on 2026-12-24 (same weekday; most had passed), so a draft saved before
+    that still holds the older one. */
+const RETIRED_DAYS = 364;
+const older = (v: any): any =>
+  isDate(v)
+    ? new Date(Date.parse(v + "T00:00:00Z") - RETIRED_DAYS * 86400000).toISOString().slice(0, 10)
+    : Array.isArray(v)
+      ? v.map((e) => (isDate(e?.date) ? { ...e, date: older(e.date) } : e))
+      : v;
+
+/** True when a date / venue / events field still holds the template's own sample (today's, or the one before it). */
+export function isSampleValue(k: string, v: any, defaults: Record<string, any>): boolean {
+  if (!SAMPLE_KEYS.test(k) || v == null || v === "" || defaults[k] == null) return false;
+  const s = JSON.stringify(v);
+  // Twice: one design (its sample was already a year behind) moved on by two steps.
+  return [defaults[k], older(defaults[k]), older(older(defaults[k]))].some((x) => s === JSON.stringify(x));
+}
+
+/** A saved draft whose untouched sample date is over gets the design's current sample. A date still ahead is left
+    alone: it could be the couple's own, even if it equals an old sample. */
+export function withFreshSamples(d: Record<string, any>, defaults: Record<string, any>, today = new Date().toISOString().slice(0, 10)): Record<string, any> {
+  const over = (v: any): boolean => (Array.isArray(v) ? v.length > 0 && v.every((e) => isDate(e?.date) && e.date < today) : isDate(v) && v < today);
+  const stale = Object.keys(d).filter((k) => over(d[k]) && isSampleValue(k, d[k], defaults));
+  return stale.length ? { ...d, ...Object.fromEntries(stale.map((k) => [k, defaults[k]])) } : d;
 }
 
 /** The Indian mobile numbers in the text (the families already put them in their RSVP line), as 91XXXXXXXXXX, each

@@ -1,5 +1,6 @@
 import type { TemplateDef } from "../types";
 import { royalMandala } from "./royal-mandala";
+import { sandhyaMahal } from "./sandhya-mahal";
 import { shaadiUtsav } from "./shaadi-utsav";
 import { southKalyanam } from "./south-kalyanam";
 import { tamilThirumanam } from "./tamil-thirumanam";
@@ -34,6 +35,7 @@ import { LANGUAGE_VERSIONS } from "./languages";
  * DESIGNS: the designs themselves, for every list and count ("23 designs").
  */
 export const DESIGNS: TemplateDef[] = [
+  sandhyaMahal,
   royalMandala,
   rajwadaPalace,
   hindiShubhVivah,

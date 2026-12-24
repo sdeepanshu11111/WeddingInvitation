@@ -11,6 +11,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { BRAND } from "@/lib/brand";
 import { CATEGORIES, COMMUNITIES } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PRICE_RANGE } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
 import { DESIGNS } from "@/lib/templates";
@@ -168,7 +169,7 @@ export default async function Home() {
                     <div className="wa-art">
                       <span>The wedding of</span>
                       <b>Aarav &amp; Ananya</b>
-                      <small>Tuesday, 8 December 2026</small>
+                      <small>Tuesday, 7 December 2027</small>
                     </div>
                     <div className="t">Aarav &amp; Ananya</div>
                     <div className="d">Tap to open the invitation</div>
@@ -229,7 +230,7 @@ export default async function Home() {
                 </label>
                 <label>
                   <span>Date</span>
-                  <b>8 Dec 2026</b>
+                  <b>7 Dec 2027</b>
                 </label>
                 <label>
                   <span>Venue</span>
@@ -291,36 +292,54 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* ---------- pricing: no numbers before the couple has their link (owner, 2026-11-23); the price shows on the
-           pay sheet of their own invite, after a 30-second preview without the watermark ---------- */}
+      {/* ---------- pricing: said plainly, upfront (owner, 2026-12-24): free to make, one price for every design ---------- */}
       <section className="sec" id="pricing">
-        <SectionHead label="How it's free" center>
-          Free to make. <em>Watch it</em> before you pay.
+        <SectionHead label="Price" center>
+          Free to make. {PAYMENTS ? <em>{PRICE_RANGE} without the watermark.</em> : <em>Free to send.</em>}
         </SectionHead>
         <p className="sec-lead centered">
           {PAYMENTS
-            ? "Make your invitation with your own details and get your wedding link. Watch it without the watermark first; pay once, only if you love it."
+            ? "One price for every design. Watch your own invite without the watermark first, and pay only if you love it."
             : "Every design, your own details, one link for all your guests."}
         </p>
-        <div className="price-grid one">
-          <div className="price-card best">
-            <span className="kicker">Your wedding link</span>
+        <div className={"price-grid" + (PAYMENTS ? " two" : " one")}>
+          <div className={"price-card" + (PAYMENTS ? "" : " best")}>
+            <span className="kicker">Make it</span>
+            <div className="price-big">
+              ₹0 <small>free, no sign-up</small>
+            </div>
             <ul>
-              <li>Every design and colour palette</li>
+              <li>Every design and colour</li>
               <li>Names, dates, photos and music</li>
-              <li>One link for WhatsApp, for every guest</li>
-              {PAYMENTS ? <li>Watch it first without the watermark</li> : null}
-              {PAYMENTS ? <li>The watermark comes off the same link, one time</li> : null}
+              <li>Your own link for WhatsApp</li>
+              <li>RSVP, calendar and directions</li>
+              {PAYMENTS ? <li className="minus">Guests see a preview watermark</li> : null}
             </ul>
-            <CtaLink href="/templates" section="pricing" className="cta-btn block">
-              Get wedding link <Arrow />
+            <CtaLink href="/templates" section="pricing" className={PAYMENTS ? "ghost-btn block" : "cta-btn block"}>
+              Make it free <Arrow />
             </CtaLink>
-            {PAYMENTS ? (
+          </div>
+          {PAYMENTS ? (
+            <div className="price-card best">
+              <span className="kicker">Without the watermark</span>
+              <div className="price-big">
+                {PRICE_RANGE} <small>once, per invitation</small>
+              </div>
+              <ul>
+                <li>Everything in free</li>
+                <li>No watermark, for every guest</li>
+                <li>The same link turns clean in seconds</li>
+                <li>Edit it on the same device, it stays paid</li>
+                <li>No subscription</li>
+              </ul>
+              <CtaLink href="/templates" section="pricing" className="cta-btn block">
+                Choose my design <Arrow />
+              </CtaLink>
               <div className="price-pay">
                 <PayIcons size={18} />
               </div>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -334,7 +353,7 @@ export default async function Home() {
 
       {/* ---------- final call ---------- */}
       <section className="final">
-        <span className="kicker">Free preview · ready in minutes</span>
+        <span className="kicker">Free to make · ready in minutes</span>
         <h2>
           Your guests are waiting <em>for the invite.</em>
         </h2>

@@ -6,6 +6,7 @@ import { TemplateCard } from "@/components/site/TemplateCard";
 import { CATEGORIES, COMMUNITIES, countIn, filterTemplates, type Filter } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
 import { functionPath, statePath } from "@/lib/landing";
+import { PRICE_RANGE } from "@/lib/pricing";
 import { forRegion, regionById } from "@/lib/regions";
 import { DESIGNS, TEMPLATES } from "@/lib/templates";
 import { ritualList } from "@/lib/templates/languages";
@@ -84,10 +85,10 @@ export function TemplateBrowser({ initial, initialState = null, landing = false 
               : "Animated invitations for the wedding and every function around it. Tap a design to watch it with your names."}
         </p>
         <div className="facts">
-          <span>✓ Preview free</span>
+          <span>✓ Free to make</span>
           <span>✓ Phone and TV</span>
           <span>✓ Ready in minutes</span>
-          {PAYMENTS ? <span>✓ Watch it before you pay</span> : null}
+          {PAYMENTS ? <span>✓ Any design {PRICE_RANGE}, once</span> : null}
         </div>
         <StatePicker region={st.region} picked={st.picked} lead={st.lead} onPick={st.pick} />
       </section>

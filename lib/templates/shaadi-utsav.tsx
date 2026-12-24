@@ -37,7 +37,6 @@ export const shaadiUtsav: TemplateDef = {
   tags: ["All functions", "Toran", "Kalash"],
   categories: ["multi-event", "wedding"],
   communities: ["hindu"],
-  isNew: true,
   poster: "couple",
   fonts: { display: "var(--f-cinzel)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -104,10 +103,10 @@ export const shaadiUtsav: TemplateDef = {
     brideParents: "D/o Mr. & Mrs. Vikram Verma",
     photo: null,
     events: [
-      { name: "Haldi", date: "2026-12-07", time: "10:00", venue: "Sharma Residence, Jaipur" },
-      { name: "Mehendi & Sangeet", date: "2026-12-07", time: "18:30", venue: "The Lawns, Rambagh Palace" },
-      { name: "Wedding (Pheras)", date: "2026-12-08", time: "19:30", venue: "Rambagh Palace, Jaipur", note: "Baraat assembles at 6:30 PM" },
-      { name: "Reception", date: "2026-12-09", time: "20:00", venue: "Taj Ballroom, Jaipur" },
+      { name: "Haldi", date: "2027-12-06", time: "10:00", venue: "Sharma Residence, Jaipur" },
+      { name: "Mehendi & Sangeet", date: "2027-12-06", time: "18:30", venue: "The Lawns, Rambagh Palace" },
+      { name: "Wedding (Pheras)", date: "2027-12-07", time: "19:30", venue: "Rambagh Palace, Jaipur", note: "Baraat assembles at 6:30 PM" },
+      { name: "Reception", date: "2027-12-08", time: "20:00", venue: "Taj Ballroom, Jaipur" },
     ] satisfies EventItem[],
     blessing: "॥ श्री गणेशाय नमः ॥",
     localTitle: "शुभ विवाह",

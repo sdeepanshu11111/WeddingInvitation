@@ -9,6 +9,7 @@
     "start": "next start -p 4321",
     "render": "node scripts/render.mjs",
     "snapshot": "node scripts/snapshot.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

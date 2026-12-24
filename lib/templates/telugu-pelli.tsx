@@ -35,7 +35,7 @@ export const teluguPelli = makeNativeWedding({
     groomParents: "S/o Sri. K. Ramana Rao & Smt. Lalitha",
     bride: "శ్రావ్య",
     brideParents: "D/o Sri. P. Srinivas & Smt. Madhavi",
-    date: "2027-02-14",
+    date: "2028-02-13",
     time: "09:12",
     venueName: "Sri Venkateswara Kalyana Mandapam",
     venueAddress: "Road No. 12, Banjara Hills\nHyderabad",

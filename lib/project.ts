@@ -2,6 +2,7 @@ import type { Orientation, Project, Scene, TemplateDef, Theme } from "./types";
 import { getTemplate } from "./templates";
 import { layout } from "./anim";
 import { quizOf, quizScene } from "./quiz";
+import { isSampleValue } from "./inviteDetails";
 
 export { SIZES, FPS } from "./sizes";
 
@@ -19,9 +20,12 @@ export function defaultProject(templateId: string, prev?: Project): Project {
     const fields = t.groups.flatMap((g) => g.fields);
     const keys = new Set(fields.map((f) => f.key));
     const FACTS = new Set(["brideName", "groomName", "nameA", "nameB", "groomParents", "brideParents", "weddingDate", "weddingTime", "venueName", "venueAddress", "venueCity", "rsvpLine", "hashtag", "events", "hosts"]);
+    // The old design's untouched sample date or venue is not a fact: carried over, it would no longer equal the new
+    // design's sample, so guests would get a calendar button for a wedding nobody is having (sampleKeys).
+    const was = getTemplate(prev.templateId).defaults;
     const media = new Set(fields.filter((f) => f.type === "image" || f.type === "gallery" || f.type === "video").map((f) => f.key));
     for (const [k, v] of Object.entries(prev.data)) {
-      if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "") carried[k] = v;
+      if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "" && !isSampleValue(k, v, was)) carried[k] = v;
     }
     // Common aliases between templates
     const alias: Record<string, string[]> = {

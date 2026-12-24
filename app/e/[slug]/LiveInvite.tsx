@@ -1000,7 +1000,7 @@ function OwnerSheet({
           // one message, one button, the payment logos. The pack is one line; sharing, RSVP counts, personal links, the
           // rating and the contact box wait behind "Not now" (`more`) and come back once the invite is paid.
           <section className="os-pay simple">
-            <span className="os-kicker">Your free preview is over</span>
+            <span className="os-kicker">₹{price} once · no subscription</span>
             <h3>Send it without the watermark</h3>
             <p className="os-sub">
               Until then guests see &ldquo;{BRAND.toUpperCase()} · PREVIEW&rdquo; across it. Pay once and this same link turns clean for everyone in
@@ -1330,12 +1330,13 @@ function GuestBar({ title, name, watermark, price, onPaid }: { title: string; na
             ✦
           </span>
           <div className="gb-text">
-            <b>Remove watermark</b>
-            <span>{msg && !busy ? msg : "One-time · secure payment"}</span>
+            {/* Couples often make the invite on a laptop and open it on their phone, where this page takes them for a guest
+                (no owner key there), and that is where they try to pay: say whose button it is and what it costs. */}
+            <b>Your invite? Remove the watermark</b>
+            <span>{msg && !busy ? msg : "₹" + price + " once · UPI or card"}</span>
           </div>
           <button className="btn primary sm" onClick={pay} disabled={busy}>
-            {busy ? <span className="spin" aria-hidden /> : null}
-            Remove
+            {busy ? <span className="spin" aria-hidden /> : null}₹{price}
           </button>
         </div>
       ) : (

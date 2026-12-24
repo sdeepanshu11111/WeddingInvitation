@@ -121,7 +121,7 @@ function ScratchMoment({ theme, onAgain }: { theme: Theme; onAgain: () => void }
       <div className="gdemo-date" style={{ borderColor: theme.line }}>
         <span style={{ color: theme.soft }}>Tuesday</span>
         <b style={{ color: theme.accent }}>8</b>
-        <span style={{ color: theme.ink }}>December 2026</span>
+        <span style={{ color: theme.ink }}>December 2027</span>
       </div>
       {done ? (
         <button className="gdemo-again" onClick={onAgain}>

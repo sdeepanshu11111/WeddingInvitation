@@ -6,6 +6,11 @@
 export type TemplateCopy = { for: string; has: string; ask: string[] };
 
 export const TEMPLATE_COPY: Record<string, TemplateCopy> = {
+  "sandhya-mahal": {
+    for: "A palace wedding, or any Hindu wedding that should feel like one: an illustrated Rajasthani-style palace on a lake at dusk, with the bride in a red lehenga and the groom in a sherwani and safa watching it from the terrace.",
+    has: "The invite opens through a dark arch, the palace windows light up one by one and diyas float on the water. Then come the couple's names, your photo in an arch window if you add one, both sets of parents, the date inside a rising moon, the venue, and sky lanterns over the closing line. Four colours: dusk, moonlight, rani pink and morning.",
+    ask: ["royal palace wedding invitation video", "Rajasthani wedding invitation for WhatsApp", "illustrated Hindu wedding e-invite with couple"],
+  },
   "royal-mandala": {
     for: "A traditional Hindu wedding invitation in the style of a classic printed card: deep maroon or emerald, gold filigree corners and a mandala that draws itself behind the couple's names.",
     has: "A Devanagari blessing at the top, both families' names, the wedding date and time, the venue with its address, and a closing line. It plays as a short film and ends on a card with Add to calendar and Directions buttons for your guests.",

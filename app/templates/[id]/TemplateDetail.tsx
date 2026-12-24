@@ -14,6 +14,7 @@ import { CATEGORIES, COMMUNITIES } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
 import { sceneForField } from "@/lib/fieldScene";
 import { PAYMENTS } from "@/lib/features";
+import { PRICE_RANGE } from "@/lib/pricing";
 import { SIZES, type StartNames } from "@/lib/project";
 import { languageOptions, useChosenInView } from "@/components/LanguagePicker";
 import { REGIONS } from "@/lib/regions";
@@ -121,12 +122,12 @@ export function TemplateDetail({ id }: { id: string }) {
           <div className="price-row">
             <div>
               <b>Free</b>
-              <span>preview &amp; share link</span>
+              <span>to make, watch and share</span>
             </div>
             {PAYMENTS ? (
               <div>
-                <b>Watch it first</b>
-                <span>without the watermark, before you pay</span>
+                <b>{PRICE_RANGE} once</b>
+                <span>removes the watermark, for every guest</span>
               </div>
             ) : null}
           </div>
@@ -180,7 +181,7 @@ export function TemplateDetail({ id }: { id: string }) {
             <span className="step-n">3</span>
             <h3>Send</h3>
             <p>
-              Post the link on WhatsApp.{PAYMENTS ? " Watch it without the watermark first; remove it once, on the same link, when you love it." : ""}
+              Post the link on WhatsApp.{PAYMENTS ? " Watch it without the watermark first; " + PRICE_RANGE + " removes it for good, on the same link." : ""}
             </p>
           </article>
         </div>
@@ -200,7 +201,7 @@ export function TemplateDetail({ id }: { id: string }) {
         </div>
       </section>
       {/* Phones: the preview fills the first screen, so "Customize" waits at the bottom until the real button shows. */}
-      <MobileCta href={create} label="Customize this design →" note="Free preview" watch=".detail-ctas" />
+      <MobileCta href={create} label="Customize this design →" note="Free to make" watch=".detail-ctas" />
     </main>
   );
 }

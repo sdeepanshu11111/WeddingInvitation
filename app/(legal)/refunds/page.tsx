@@ -16,7 +16,7 @@ export default function Refunds() {
 
       <p>
         {BRAND} is free to use. The paid item is the <b>Premium plan</b>: a one-time payment ({PRICE_RANGE} per invitation link created from 23 November
-        2026; earlier links keep the price they had) that removes the watermark from one invitation link (see our Terms, section 6). A Wedding pack bought
+        2026; an earlier link costs what it did then, or less) that removes the watermark from one invitation link (see our Terms, section 6). A Wedding pack bought
         before 23 November 2026 covers all of one couple&rsquo;s links made on the same device. This page explains how cancellations, refunds and
         delivery work; for a pack, &ldquo;your link&rdquo; below means each link it covers.
       </p>

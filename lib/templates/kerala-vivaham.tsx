@@ -35,7 +35,7 @@ export const keralaVivaham = makeNativeWedding({
     groomParents: "S/o Sri. K. Madhavan Nair & Smt. Sreedevi",
     bride: "മീര",
     brideParents: "D/o Sri. P. Rajan Menon & Smt. Latha",
-    date: "2027-01-28",
+    date: "2028-01-27",
     time: "10:15",
     venueName: "Guruvayur Temple Kalyana Mandapam",
     venueAddress: "East Nada, Guruvayur\nThrissur",

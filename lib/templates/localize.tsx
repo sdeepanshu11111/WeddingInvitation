@@ -45,7 +45,6 @@ export function localize(base: TemplateDef, look: Look, kit: Kit, v: Version, sa
     tagline: v.ritual + " invitation in " + kit.label + ": " + look.what,
     tags: [kit.label, v.ritual, ...base.tags.filter((t) => t !== v.ritual)],
     communities: [...new Set([...kit.communities, ...base.communities])],
-    isNew: true,
     variantOf: base.id,
     ritual: v.ritual,
     lang: kit.code,

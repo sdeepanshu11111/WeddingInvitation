@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LEADS, PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
+import { PRICE_RANGE } from "@/lib/pricing";
 
 /** text: the answer as plain words, for search engines (FAQ structured data, faqJsonLd). Needed when `a` is not a string. */
 export type QA = { q: string; a: ReactNode; text?: string };
@@ -54,14 +55,14 @@ export function faqItems(): QA[] {
     });
   if (PAYMENTS)
     items.push({
-      q: "Is it free? And can I get a refund?",
+      q: "What does it cost? And can I get a refund?",
       text:
-        "Making your invitation and getting your wedding link is free. You watch it without the watermark first; after that the watermark comes on, and a one-time payment removes it from that link, instantly, at the same address your guests already have. If you pay and the watermark stays, we fix it or refund you.",
+        "Making your invitation and getting your wedding link is free. You watch it without the watermark first; after that the watermark comes on, and " + PRICE_RANGE + ", paid once, removes it from that link, instantly, at the same address your guests already have. Every design costs the same, and there is no subscription. If you pay and the watermark stays, we fix it or refund you.",
       a: (
         <>
           Making your invitation and getting your wedding link is free. You watch it without the watermark first; after that the watermark comes on,
-          and a one-time payment removes it from that link, instantly, at the same address your guests already have. If you pay and the watermark
-          stays, we fix it or refund you. Details in our <Link href="/refunds">refund policy</Link>.
+          and <b>{PRICE_RANGE}, paid once</b>, removes it from that link, instantly, at the same address your guests already have. Every design costs
+          the same, and there is no subscription. If you pay and the watermark stays, we fix it or refund you. Details in our <Link href="/refunds">refund policy</Link>.
         </>
       ),
     });

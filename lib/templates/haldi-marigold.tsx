@@ -16,7 +16,6 @@ export const haldiMarigold: TemplateDef = {
   tags: ["Haldi", "Bright", "Marigold"],
   categories: ["haldi"],
   communities: ["hindu"],
-  isNew: true,
   poster: "open",
   fonts: { display: "var(--f-rozha)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -81,7 +80,7 @@ export const haldiMarigold: TemplateDef = {
     kicker: "You're invited to the",
     title: "Haldi",
     localTitle: "हल्दी रस्म",
-    weddingDate: "2026-12-07",
+    weddingDate: "2027-12-06",
     weddingTime: "10:00",
     venueName: "Sharma Residence",
     venueAddress: "C-12, Vaishali Nagar\nJaipur",

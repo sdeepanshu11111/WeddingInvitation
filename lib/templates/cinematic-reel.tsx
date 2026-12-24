@@ -71,7 +71,7 @@ export const cinematicReel: TemplateDef = {
     heroVideo: null,
     clipStart: "0",
     montage: [],
-    weddingDate: "2026-09-12",
+    weddingDate: "2027-09-11",
     weddingTime: "17:00",
     venueName: "Casa del Mar",
     venueCity: "Tulum, Mexico",

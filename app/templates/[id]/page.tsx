@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { BRAND } from "@/lib/brand";
 import { pageMeta } from "@/lib/seo";
 import { PAYMENTS } from "@/lib/features";
-import { priceOf } from "@/lib/pricing";
+import { PRICE_RANGE, priceOf } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
 import { TEMPLATE_COPY } from "@/lib/templateCopy";
 import { TEMPLATES } from "@/lib/templates";
@@ -56,7 +56,7 @@ export default function TemplatePage({ params }: { params: { id: string } }) {
           <p>
             You fill in your own names, dates and photos, watch it play, and get one link to send on WhatsApp. It opens in any phone&rsquo;s
             browser, with no app to install.{" "}
-            {PAYMENTS ? "Making it and getting the link is free; you watch it without the watermark before you decide to remove it." : ""}
+            {PAYMENTS ? "Making it and getting the link is free. Removing the watermark costs " + PRICE_RANGE + ", once, and you watch the invitation without it before you decide." : ""}
           </p>
           <h3>People use it for</h3>
           <ul>

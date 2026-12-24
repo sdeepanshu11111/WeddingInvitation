@@ -22,9 +22,10 @@ const FUNCTION_SLUG: Record<CategoryId, string> = {
   "save-the-date": "save-the-date",
 };
 
-// SEO rollback (2026-11-18, lib/seo.ts): the site links to the /templates views again, as before 17 Nov. The pages
-// /invitations/<slug> and /wedding-invitations/<state> still exist (noindex) for anyone who has their address.
-export const functionPath = (c: CategoryId) => "/templates?category=" + c;
+// The function pages are back in search and the site links to them (2026-12-24): one step of undoing the 18 Nov SEO
+// rollback (lib/seo.ts), on its own so its effect can be seen. The state pages (/wedding-invitations/<state>) are still
+// noindex and linked as /templates?state=; they are the next step.
+export const functionPath = (c: CategoryId) => functionPagePath(c);
 export const statePath = (regionId: string) => "/templates?state=" + regionId;
 export const functionPagePath = (c: CategoryId) => "/invitations/" + FUNCTION_SLUG[c];
 export const categoryForSlug = (slug: string) => CATEGORIES.find((c) => FUNCTION_SLUG[c.id] === slug) ?? null;
@@ -103,7 +104,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
   },
 };
 
-/** Questions every function page answers; `priceFrom` null = payments off (no price is named since 2026-11-23). */
+/** Questions every function page answers; `priceFrom` null = payments off. */
 export function functionCopy(c: CategoryId, priceFrom: number | null, label: string): FunctionCopy {
   const base = FUNCTION_COPY[c];
   const lower = label.toLowerCase();
@@ -117,7 +118,7 @@ export function functionCopy(c: CategoryId, priceFrom: number | null, label: str
       a:
         priceFrom === null
           ? "Making the invitation and its link is free."
-          : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link is a one-time payment, and the same link turns clean for every guest.",
+          : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link costs ₹" + priceFrom + ", once, and the same link turns clean for every guest. There is no subscription.",
     },
     {
       q: "Do guests need an app?",
@@ -147,7 +148,7 @@ export function stateCopy(r: Region, rituals: string, weddingFrom: number | null
         a:
           weddingFrom === null
             ? "Making the invitation and its link is free."
-            : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link is a one-time payment, and the same link turns clean for every guest.",
+            : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link costs ₹" + weddingFrom + ", once, and the same link turns clean for every guest. There is no subscription.",
       },
       {
         q: "Is there " + r.language + " wording I can copy?",

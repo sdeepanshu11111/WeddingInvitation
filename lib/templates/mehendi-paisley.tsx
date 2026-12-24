@@ -14,7 +14,6 @@ export const mehendiPaisley: TemplateDef = {
   tags: ["Mehendi", "Henna", "Green"],
   categories: ["mehendi"],
   communities: ["hindu", "muslim"],
-  isNew: true,
   poster: "open",
   fonts: { display: "var(--f-marcellus)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -74,7 +73,7 @@ export const mehendiPaisley: TemplateDef = {
     kicker: "Join us for the",
     title: "Mehendi",
     localTitle: "मेहंदी की रस्म",
-    weddingDate: "2026-12-07",
+    weddingDate: "2027-12-06",
     weddingTime: "16:00",
     venueName: "The Courtyard",
     venueAddress: "Samode Haveli\nJaipur",

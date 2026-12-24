@@ -76,7 +76,8 @@ export default function Terms() {
       <ul>
         <li>
           Premium is paid once per invitation link: {PRICE_RANGE} for every link created from 23 November 2026, whatever the design. A link created
-          before then keeps the price its design had when the link was made. The price is shown on your invitation before you pay. That is the full
+          before then costs what its design cost when the link was made, and never more than {PRICE_RANGE}. The price is shown on our website and on
+          your invitation before you pay. That is the full
           price: we are not registered for GST, so no GST is added. There is no subscription and nothing renews automatically. The price may change for
           future purchases.
         </li>

@@ -19,6 +19,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: BRAND + " · Wedding invitation pages",
   description: "Animated invitations for Indian weddings and every function, each with its own page. Preview free with your names and share one link on WhatsApp.",
+  // Search Console / Bing Webmaster Tools ownership tags (2026-12-03): set the token each one hands out ("HTML tag"
+  // method, only the content value) as GOOGLE_SITE_VERIFICATION / BING_SITE_VERIFICATION in Vercel; unset = no tag.
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : null),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : null),
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

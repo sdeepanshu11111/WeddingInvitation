@@ -60,7 +60,6 @@ export function makeNativeWedding(c: NativeWedding): TemplateDef {
     tags: c.tags,
     categories: ["wedding"],
     communities: c.communities ?? ["south-indian", "hindu"],
-    isNew: true,
     poster: "names",
     fonts: { display: "var(--f-cinzel)", script: c.font, body: "var(--f-cormorant)" },
     palettes: c.palettes,

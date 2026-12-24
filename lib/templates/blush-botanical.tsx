@@ -70,7 +70,7 @@ export const blushBotanical: TemplateDef = {
     brideName: "Sophia",
     groomName: "Daniel",
     kicker: "We're getting married",
-    weddingDate: "2026-06-20",
+    weddingDate: "2027-06-19",
     weddingTime: "16:00",
     venueName: "Villa Serena",
     venueAddress: "Lake Como\nItaly",

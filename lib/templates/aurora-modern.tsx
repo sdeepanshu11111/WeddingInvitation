@@ -68,7 +68,7 @@ export const auroraModern: TemplateDef = {
     nameA: "Maya",
     nameB: "Leo",
     statement: "We said yes.",
-    weddingDate: "2026-11-21",
+    weddingDate: "2027-11-20",
     weddingTime: "18:30",
     venueName: "The Glasshouse",
     venueCity: "Mumbai",

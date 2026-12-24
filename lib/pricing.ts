@@ -1,10 +1,10 @@
 /* What it costs to remove the watermark from an invite (rupees, one time).
 
-   Since 2026-11-23 (owner: "ask him to pay 99rs for each template", no price shown anywhere before the couple has
-   made their link) every NEW link costs FLAT_PRICE_INR, whatever the design: priceOf() answers that. A link knows it is
-   new by `flat: true` in its share.json, written by the server code of that release (lib/server/share.ts), so no clock
-   decides it. Older links keep the price their design had when they were made (the old per-design table, LEGACY,
-   below), because the studio showed the couple that price. Always price a real link with priceForLink(templateId, share).
+   One price for every design: FLAT_PRICE_INR, ₹59 since 2026-12-24 (owner; it was ₹99 from 23 Nov), and the site says so
+   upfront (owner, same day: "show 59 rs upfront"; between 23 Nov and then no price was shown before the couple had their
+   link). A link made since 23 Nov knows it is flat-priced by `flat: true` in its share.json (lib/server/share.ts), so an
+   unpaid ₹99 link now costs ₹59 too. Links older than that keep their design's price of the time (LEGACY, below), but
+   never more than today's. Always price a real link with priceForLink(templateId, share).
 
    Prices live here, in one dependency-free file, so the server (orders, the invite page) can read them without loading
    the templates. Changing a price never touches links that are already paid: a payment records how many rupees it
@@ -13,8 +13,8 @@
 import { LINK_PRICE_INR, PAYMENTS } from "./features";
 import { baseOf } from "./variants";
 
-/** Every link made from FLAT_FROM on costs this, whatever the design (owner, 2026-11-23). */
-export const FLAT_PRICE_INR = 99;
+/** What removing the watermark costs, whatever the design. The one number to change for a new price. */
+export const FLAT_PRICE_INR = 59;
 
 /** What a link made today costs to clear of the watermark: FLAT_PRICE_INR, or 0 when payments are off. */
 export function priceOf(_templateId?: string): number {
@@ -22,7 +22,6 @@ export function priceOf(_templateId?: string): number {
 }
 
 const PRICE_FLOOR = 9;
-const PRICE_CEILING = 600;
 
 /** The per-design prices before the flat price (₹9 to ₹399; unlisted = LINK_PRICE_INR). Only links without `flat` use it. */
 const LEGACY: Record<string, number> = {
@@ -58,7 +57,7 @@ const LEGACY: Record<string, number> = {
 function legacyPriceOf(templateId: string): number {
   if (!PAYMENTS) return 0;
   const p = LEGACY[templateId] ?? LEGACY[baseOf(templateId)] ?? LINK_PRICE_INR;
-  return p <= 0 ? 0 : Math.min(PRICE_CEILING, Math.max(PRICE_FLOOR, Math.round(p)));
+  return p <= 0 ? 0 : Math.min(FLAT_PRICE_INR, Math.max(PRICE_FLOOR, Math.round(p)));
 }
 
 /* Links made while a design was free stay free: its couple sent it out without a watermark, and it must not grow one.
@@ -72,7 +71,7 @@ const FREE_UNTIL: Record<string, number> = {
 };
 
 /** What THIS link costs: FLAT_PRICE_INR for a link made by the flat-price release (`flat` in its share.json); an older
-    one costs its design's price then, or 0 when it was made while its design was free (FREE_UNTIL). Use this, not
+    one costs its design's price then (at most FLAT_PRICE_INR), or 0 when it was made while its design was free (FREE_UNTIL). Use this, not
     priceOf, wherever a real link is priced: its invite page, its order and its payment. */
 export function priceForLink(templateId: string, link: { createdAt: number; flat?: boolean }): number {
   if (link.flat) return priceOf(templateId);
@@ -80,7 +79,7 @@ export function priceForLink(templateId: string, link: { createdAt: number; flat
   return until && link.createdAt < until ? 0 : legacyPriceOf(templateId);
 }
 
-/** What a link costs now, for the policy pages ("₹99"). */
+/** What a link costs now, as the site and the policy pages say it ("₹59"). */
 export const PRICE_MIN = PAYMENTS ? FLAT_PRICE_INR : LINK_PRICE_INR;
 export const PRICE_RANGE = "₹" + PRICE_MIN;
 

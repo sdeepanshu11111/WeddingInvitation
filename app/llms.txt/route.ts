@@ -1,0 +1,56 @@
+import { BRAND } from "@/lib/brand";
+import { CATEGORIES } from "@/lib/catalog";
+import { PAYMENTS } from "@/lib/features";
+import { GUIDES } from "@/lib/guides";
+import { functionPagePath } from "@/lib/landing";
+import { PRICE_RANGE } from "@/lib/pricing";
+import { SITE_URL } from "@/lib/site";
+import { DESIGNS } from "@/lib/templates";
+
+/* /llms.txt: what the site is, in plain words, for AI assistants (ChatGPT, Perplexity, Gemini, Claude…) that answer
+   questions like "where can I make an animated Tamil wedding invitation to send on WhatsApp". The llms.txt convention:
+   a title, a one-line summary, then sections of links. Built at deploy from the same data as the pages, so the lists stay true.
+
+   Back 2026-12-03 (it was removed in the 18 Nov SEO rollback). Links only to indexable pages (the ones in app/sitemap.ts),
+   not to the noindex /wedding-invitations and /wording pages. The price is stated on
+   purpose (owner, 2026-12-24): most visitors arrive from ChatGPT, and "what does it cost" is what they ask it. */
+
+export const dynamic = "force-static";
+
+export function GET() {
+  const lines = [
+    "# " + BRAND,
+    "",
+    "> Animated wedding and function invitations for Indian families, each on its own web page that guests open from one WhatsApp link (no app). Make one free in the browser in a few minutes, with no sign-up" +
+      (PAYMENTS ? "; removing the preview watermark costs " + PRICE_RANGE + ", once per invitation." : "."),
+    "",
+    "- " + DESIGNS.length + " designs: Hindu, South Indian, Marathi, Bengali, Muslim (Nikah, Walima), Sikh (Anand Karaj), Christian (church) and modern.",
+    "- Versions written in Hindi, Tamil, Telugu, Malayalam, Kannada, Punjabi, Marathi and Bengali.",
+    "- Every function: engagement, haldi, mehendi, sangeet, wedding, reception, save the date, or all of them in one invitation.",
+    "- Guests can add each function to their calendar, open directions to the venue and RSVP on WhatsApp from the end of the invitation.",
+    "- Plays upright on phones and widescreen on TVs; music and the couple's photos and video can be added.",
+    ...(PAYMENTS ? ["- Price: free to make, watch and share with a watermark. " + PRICE_RANGE + " (INR, one time, any design) removes the watermark from that invitation for every guest. UPI, cards or net banking through Razorpay. No subscription."] : []),
+    "",
+    "## Start",
+    "- [Make an invitation](" + SITE_URL + "/create): the studio, free, no sign-up",
+    "- [All designs](" + SITE_URL + "/templates)",
+    "",
+    "## Designs by function",
+    ...CATEGORIES.map((c) => "- [" + c.label + " invitations](" + SITE_URL + functionPagePath(c.id) + "): " + c.blurb),
+    "",
+    "## Designs",
+    ...DESIGNS.map((t) => "- [" + t.name + "](" + SITE_URL + "/templates/" + t.id + "): " + t.tagline),
+    "",
+    "## Guides for Indian wedding invitations",
+    ...GUIDES.map((g) => "- [" + g.title + "](" + SITE_URL + "/guides/" + g.slug + "): " + g.description),
+    "",
+    "## About and policies",
+    "- [About " + BRAND + "](" + SITE_URL + "/about)",
+    "- [Terms](" + SITE_URL + "/terms)",
+    "- [Refunds](" + SITE_URL + "/refunds)",
+    "- [Privacy](" + SITE_URL + "/privacy)",
+    "- [Contact](" + SITE_URL + "/contact)",
+    "",
+  ];
+  return new Response(lines.join("\n"), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}

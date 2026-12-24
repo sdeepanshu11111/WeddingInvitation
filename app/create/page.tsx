@@ -11,10 +11,13 @@ import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
 import { SIZES, buildTimeline, defaultProject, idbGet, idbSet, withNames } from "@/lib/project";
+import { withFreshSamples } from "@/lib/inviteDetails";
+import { PRICE_RANGE } from "@/lib/pricing";
 import { takeStart } from "@/lib/start";
 import { DESIGNS, TEMPLATES, getTemplate } from "@/lib/templates";
 import { sceneForField } from "@/lib/fieldScene";
-import { VIDEO_EXPORT } from "@/lib/features";
+import { PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
+import { PosterThumb } from "@/components/PosterThumb";
 import { LegalLinks } from "@/components/LegalLinks";
 import { LanguagePicker, languageOptions } from "@/components/LanguagePicker";
 import { PalettePicker } from "@/components/PalettePicker";
@@ -59,7 +62,7 @@ export default function Editor() {
     if (q.toString()) window.history.replaceState(null, "", window.location.pathname); // a reload keeps the user's later edits
     idbGet<Project>("project")
       .then((p) => {
-        let proj = p && TEMPLATES.some((t) => t.id === p.templateId) ? p : defaultProject(want?.id ?? TEMPLATES[0].id);
+        let proj = p && TEMPLATES.some((t) => t.id === p.templateId) ? { ...p, data: withFreshSamples(p.data, getTemplate(p.templateId).defaults) } : defaultProject(want?.id ?? TEMPLATES[0].id);
         if (want) {
           if (want.id !== proj.templateId) {
             proj = defaultProject(want.id, proj);
@@ -394,7 +397,9 @@ export default function Editor() {
         <div className="tpl">
           {DESIGNS.filter((t) => cat === "all" || t.categories.includes(cat)).map((t) => (
             <button key={t.id} className={"tpl-card" + (t.id === baseOf(project.templateId) ? " on" : "")} onClick={() => chooseTemplate(t.id, "sidebar")}>
-              <div className="tpl-thumb">{t.thumb(t.palettes[0])}</div>
+              <div className="tpl-thumb">
+                <PosterThumb t={t} />
+              </div>
               <div>
                 <div className="tpl-name">
                   {t.name}
@@ -534,6 +539,11 @@ export default function Editor() {
           <button className="btn primary" onClick={openShare}>
             Get wedding link →
           </button>
+          {PAYMENTS ? (
+            <p className="get-price">
+              The link is free. <b>{PRICE_RANGE} once</b> removes the watermark, if you love it.
+            </p>
+          ) : null}
           <AgreeNote creating />
         </div>
       </aside>

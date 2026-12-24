@@ -35,7 +35,7 @@ export const kannadaMaduve = makeNativeWedding({
     groomParents: "S/o Sri. H. Ramesh Gowda & Smt. Shanthamma",
     bride: "ಅನನ್ಯ",
     brideParents: "D/o Sri. K. Suresh Rao & Smt. Vidya",
-    date: "2027-02-07",
+    date: "2028-02-06",
     time: "10:45",
     venueName: "Sri Krishna Kalyana Mantapa",
     venueAddress: "5th Block, Jayanagar\nBengaluru",

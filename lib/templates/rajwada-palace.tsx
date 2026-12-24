@@ -93,7 +93,6 @@ export const rajwadaPalace: TemplateDef = {
   tags: ["Palace", "Rajasthani", "Royal"],
   categories: ["wedding"],
   communities: ["hindu"],
-  isNew: true,
   poster: "names",
   fonts: { display: "var(--f-cinzel)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -152,7 +151,7 @@ export const rajwadaPalace: TemplateDef = {
     brideName: "Meera",
     brideParents: "Daughter of Mr & Mrs Shekhawat",
     photo: null,
-    weddingDate: "2027-02-11",
+    weddingDate: "2028-02-10",
     weddingTime: "19:30",
     venueName: "City Palace",
     venueAddress: "Udaipur, Rajasthan",

@@ -81,7 +81,7 @@ export const royalMandala: TemplateDef = {
     headerDeva: "॥ शुभ विवाह ॥",
     kicker: "Together with their families",
     hostLine: "Mr. & Mrs. Rajesh Sharma\nMr. & Mrs. Vikram Verma",
-    weddingDate: "2026-12-09",
+    weddingDate: "2027-12-08",
     weddingTime: "19:30",
     venueName: "The Leela Palace",
     venueAddress: "Diplomatic Enclave, Chanakyapuri\nNew Delhi",

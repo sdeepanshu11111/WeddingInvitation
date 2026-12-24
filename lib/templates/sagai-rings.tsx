@@ -14,7 +14,6 @@ export const sagaiRings: TemplateDef = {
   tags: ["Engagement", "Roka", "Rose gold"],
   categories: ["engagement"],
   communities: ["hindu", "sikh", "christian", "modern"],
-  isNew: true,
   poster: "rings",
   fonts: { display: "var(--f-playfair)", script: "var(--f-vibes)", body: "var(--f-cormorant)" },
   palettes: [
@@ -73,7 +72,7 @@ export const sagaiRings: TemplateDef = {
     nameA: "Riya",
     nameB: "Kabir",
     photo: null,
-    weddingDate: "2026-10-25",
+    weddingDate: "2027-10-24",
     weddingTime: "18:00",
     venueName: "The Leela Ambience",
     venueAddress: "Gurugram",

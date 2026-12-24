@@ -74,7 +74,7 @@ export const polaroidMemories: TemplateDef = {
     caption1: "the day we met",
     caption2: "the proposal",
     caption3: "forever starts now",
-    weddingDate: "2026-02-14",
+    weddingDate: "2028-02-12",
     weddingTime: "11:00",
     venueName: "The Old Granary",
     venueCity: "Goa",
