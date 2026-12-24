@@ -14,6 +14,8 @@ import { CATEGORIES, COMMUNITIES } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
 import { sceneForField } from "@/lib/fieldScene";
 import { PAYMENTS } from "@/lib/features";
+import { PriceTag } from "@/components/PriceTag";
+import { occasionOf } from "@/lib/occasion";
 import { PRICE_RANGE } from "@/lib/pricing";
 import { SIZES, type StartNames } from "@/lib/project";
 import { languageOptions, useChosenInView } from "@/components/LanguagePicker";
@@ -102,10 +104,10 @@ export function TemplateDetail({ id }: { id: string }) {
         <div className="detail-copy">
           <div className="try-card">
             <div className="try-head">
-              <b>See it with your names</b>
+              <b>See it with your {occasionOf(t.id) ? "name" : "names"}</b>
               <span>They appear in the preview as you type</span>
             </div>
-            <NamesForm names={names} set={set} id="detail" />
+            <NamesForm names={names} set={set} id="detail" occasion={occasionOf(t.id)} />
           </div>
 
           <div className="detail-ctas">
@@ -126,7 +128,9 @@ export function TemplateDetail({ id }: { id: string }) {
             </div>
             {PAYMENTS ? (
               <div>
-                <b>{PRICE_RANGE} once</b>
+                <b>
+                  <PriceTag /> once
+                </b>
                 <span>removes the watermark, for every guest</span>
               </div>
             ) : null}

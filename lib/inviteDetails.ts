@@ -13,6 +13,7 @@ export type InviteDetails = { events: InviteEvent[]; rsvp: RsvpContactFound | nu
 /** The main function's name when it isn't a "Wedding". New templates add theirs here. */
 const MAIN: Record<string, string> = {
   "nikah-mubarak": "Nikah",
+  "noor-e-nikah": "Nikah",
   "anand-karaj": "Anand Karaj",
   "south-kalyanam": "Muhurtham",
   "tamil-thirumanam": "Muhurtham",
@@ -25,6 +26,7 @@ const MAIN: Record<string, string> = {
   "sangeet-night": "Sangeet",
   "reception-gala": "Reception",
   "holy-matrimony": "Holy Matrimony",
+  "new-year-party": "New Year's Eve party",
 };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
@@ -79,6 +81,7 @@ const older = (v: any): any =>
 /** True when a date / venue / events field still holds the template's own sample (today's, or the one before it). */
 export function isSampleValue(k: string, v: any, defaults: Record<string, any>): boolean {
   if (!SAMPLE_KEYS.test(k) || v == null || v === "" || defaults[k] == null) return false;
+  if (isDate(v) && v.endsWith("-12-31")) return false; // a New Year's Eve party really is on the 31st
   const s = JSON.stringify(v);
   // Twice: one design (its sample was already a year behind) moved on by two steps.
   return [defaults[k], older(defaults[k]), older(older(defaults[k]))].some((x) => s === JSON.stringify(x));

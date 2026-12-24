@@ -9,6 +9,7 @@ export const CATEGORIES: { id: CategoryId; label: string; local: string; blurb: 
   { id: "sangeet", label: "Sangeet", local: "संगीत", blurb: "Music, dance and performances" },
   { id: "reception", label: "Reception", local: "रिसेप्शन", blurb: "Reception, walima, dinner" },
   { id: "save-the-date", label: "Save the Date", local: "तारीख याद रखें", blurb: "Short teaser sent months ahead" },
+  { id: "new-year", label: "New Year", local: "नया साल", blurb: "New Year wishes, party invites and resolutions" },
 ];
 
 export const COMMUNITIES: { id: CommunityId; label: string }[] = [

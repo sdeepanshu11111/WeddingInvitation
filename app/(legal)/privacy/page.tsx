@@ -178,7 +178,7 @@ export default function Privacy() {
       <h2>5. Cookies and your choices</h2>
       <p>
         We use your browser&rsquo;s storage to autosave the invitation you are editing, to remember the invitation links you made on that
-        device (a random key, so your invitation page shows you its owner options), to remember the state you picked for designs (and, in a
+        device (a random key, so your invitation page shows you its owner options), to remember the state you picked and the designs you saved (and, in a
         cookie, the approximate state your connection comes from; see section 2) and to keep the anonymous analytics ID
         {LEADS ? ", the WhatsApp number or email you last entered, so you don't have to type it again (it also fills in the payment form)," : ""} and how much of the
         watermark-free preview of each of your links you have watched. Google Analytics, and

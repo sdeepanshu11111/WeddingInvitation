@@ -193,7 +193,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   `public/ads.txt`. **Neither may reach `/e/`, `/render`, `/client-render` or `/admin`: don't move them to the root layout or
   link into `/e/` with `next/link`.**
 
-## Templates (27), in `lib/templates/`, registered in `index.ts`
+## Templates, in `lib/templates/`, registered in `index.ts`
 
 | id | Category | Community | Notes |
 |---|---|---|---|
@@ -496,6 +496,21 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   `defaultProject()` no longer carries an untouched sample date or venue to the next design. Regenerate posters that show a date.
 - **Function pages are back in search** (2026-12-24): `/invitations/<function>` is indexable, in the sitemap and linked by `functionPath`. Next, about two
   weeks later and on its own: `/wedding-invitations/<state>`, then `/wording`.
+- **Illustrated designs** (from 2026-12-24, owner: "upgrade our all template like that"): `components/illustrated.tsx` holds the parts they
+  share (`Dome`, `Chhatri`, `cusp`, `Stars`, `CoupleFromBehind` with a `Look`, `SkyWords`, `nameSize`). A redesign is always a NEW id that takes
+  the old design's place in the gallery: sent invites render with today's code, so an existing template's look, and this kit's, must not
+  change. Nikah: `noor-e-nikah` (the Arabic is imported from nikah-mubarak.tsx; the couple can be switched off).
+- **New Year** (2026-12-24): category `new-year`, `lib/templates/new-year.tsx` (`new-year-wishes`, `new-year-party`, `new-year-resolutions`).
+  Not a wedding, so guest page, preview card, studio button and WhatsApp text take their words from `lib/occasion.ts` (`occasionOf`; null =
+  the usual words). `newYearSeason()` (24 Dec 2026 to 7 Jan 2027, IST) turns on the home section, the hero chip and the price label,
+  and turns them off by itself.
+- **"~~₹99~~ ₹59 · New Year price"** (`components/PriceTag.tsx`, `WAS_PRICE_INR`): the struck price is what links really cost until 24 Dec
+  2026. The owner asked for "599 to 59"; ₹599 was never charged, and a made-up "was" price is misleading advertising (and a
+  Razorpay risk), so never show one. No countdown either: ₹59 stays after the season.
+- **`/watch`** (2026-12-24, `app/watch/Feed.tsx`, noindex): the designs full screen, one per swipe, playing with the visitor's names; tap = next
+  scene, double tap or ♥ = save (`lib/saved.ts`, `fp.saved`, this device only), "Ask my partner" sends `/watch?pick=<ids>` (ids only, never
+  names). Only the slide on screen renders live. Linked from the hero, `/templates` and the phone menu. Events `feed_*`.
+- **Screenshots of dark gradients: use PNG.** Headless Chrome sometimes drops SVG gradients when it captures JPEG (seen 2026-12-24); the page is fine.
 - **No blue flash on taps** (2026-11-18): `html { -webkit-tap-highlight-color: transparent }` and `.guest-ui` blocks long-press selection and
   the iOS callout (hold = pause selected text and painted the invite blue); inputs stay selectable. Keep both in globals.css.
 - Seeded `rnd()` only. Particles, confetti and sparkles must be deterministic.

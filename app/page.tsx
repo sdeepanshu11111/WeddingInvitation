@@ -11,6 +11,8 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { BRAND } from "@/lib/brand";
 import { CATEGORIES, COMMUNITIES } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PriceTag } from "@/components/PriceTag";
+import { NewYearSection } from "@/components/site/NewYear";
 import { PRICE_RANGE } from "@/lib/pricing";
 import { SITE_URL } from "@/lib/site";
 import { pageMeta } from "@/lib/seo";
@@ -93,7 +95,7 @@ export default async function Home() {
           <span>animated designs</span>
         </div>
         <div>
-          <b>{CATEGORIES.length}</b>
+          <b>{CATEGORIES.filter((c) => c.id !== "new-year").length}</b>
           <span>
             functions<span className="desk-txt">, haldi to reception</span>
           </span>
@@ -109,6 +111,8 @@ export default async function Home() {
           <span>link for every guest</span>
         </div>
       </section>
+
+      <NewYearSection />
 
       {/* ---------- the designs, playing, by function, right after the hero ---------- */}
       <section className="sec" id="templates">
@@ -323,7 +327,7 @@ export default async function Home() {
             <div className="price-card best">
               <span className="kicker">Without the watermark</span>
               <div className="price-big">
-                {PRICE_RANGE} <small>once, per invitation</small>
+                <PriceTag label /> <small>once, per invitation</small>
               </div>
               <ul>
                 <li>Everything in free</li>

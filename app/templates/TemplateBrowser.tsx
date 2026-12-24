@@ -2,7 +2,7 @@
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { StatePicker, useRegion } from "@/components/site/StatePicker";
-import { TemplateCard } from "@/components/site/TemplateCard";
+import { PlayGlyph, TemplateCard } from "@/components/site/TemplateCard";
 import { CATEGORIES, COMMUNITIES, countIn, filterTemplates, type Filter } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
 import { functionPath, statePath } from "@/lib/landing";
@@ -90,6 +90,9 @@ export function TemplateBrowser({ initial, initialState = null, landing = false 
           <span>✓ Ready in minutes</span>
           {PAYMENTS ? <span>✓ Any design {PRICE_RANGE}, once</span> : null}
         </div>
+        <Link href={"/watch" + (f.category === "all" ? "" : "?fn=" + f.category)} className="watch-in wide">
+          <PlayGlyph size={11} /> Watch them full screen, one swipe each
+        </Link>
         <StatePicker region={st.region} picked={st.picked} lead={st.lead} onPick={st.pick} />
       </section>
 

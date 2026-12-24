@@ -29,14 +29,14 @@ export function useGreeting(): string {
 }
 
 /** The couple's sheet: a link that greets one guest by name, to send on WhatsApp or copy. */
-export function PersonalLink({ name, title, link }: { name: string; title: string; link: string }) {
+export function PersonalLink({ name, title, link, text }: { name: string; title: string; link: string; text: string }) {
   const [who, setWho] = useState("");
   const [copied, setCopied] = useState(false);
   const clean = who.replace(/\s+/g, " ").trim().slice(0, 40);
   const url = clean ? link + "?to=" + encodeURIComponent(clean) : "";
   const whatsapp = () => {
     track("invite_personalised", { invite_id: inviteId(name), channel: "whatsapp" });
-    window.open("https://wa.me/?text=" + encodeURIComponent("Dear " + clean + ", " + title + " - you're invited!\n" + url), "_blank", "noopener");
+    window.open("https://wa.me/?text=" + encodeURIComponent("Dear " + clean + ", " + text + "\n" + url), "_blank", "noopener");
   };
   const copy = async () => {
     track("invite_personalised", { invite_id: inviteId(name), channel: "copy" });
@@ -221,7 +221,8 @@ const rememberBlessing = (name: string) => {
 
 /** "Send blessings" at the end of the invite: a shower of petals, and one more on the invite's count (shown from 3, so
     a lone number never looks sad). The couple's own taps are not counted (`counts` false), but they see the count. */
-export function Blessings({ name, counts }: { name: string; counts: boolean }) {
+/** words: the button before and after a tap, and what is counted ("blessings so far"). */
+export function Blessings({ name, counts, words = ["🌸 Send blessings", "🌸 Blessings sent", "blessings so far"] }: { name: string; counts: boolean; words?: [string, string, string] }) {
   const [total, setTotal] = useState<number | null>(null);
   const [done, setDone] = useState(false);
   const [burst, setBurst] = useState(0);
@@ -245,8 +246,8 @@ export function Blessings({ name, counts }: { name: string; counts: boolean }) {
   return (
     <>
       <button className={"bless-btn" + (done ? " done" : "")} onClick={bless}>
-        🌸 {done ? "Blessings sent" : "Send blessings"}
-        {total !== null && total >= 3 ? <small>{total} blessings so far</small> : null}
+        {done ? words[1] : words[0]}
+        {total !== null && total >= 3 ? <small>{total} {words[2]}</small> : null}
       </button>
       {burst ? <Petals key={burst} /> : null}
     </>
@@ -345,7 +346,7 @@ export function useCountdown(date?: string, time?: string): string {
 /* ---------------- tap moment ---------------- */
 
 /** What guests shower on the couple, by function. Plain emoji and dots: nothing religious is drawn. */
-export type MomentKind = "flowers" | "roses" | "haldi" | "henna" | "party" | "sparklers" | "rings" | "love";
+export type MomentKind = "flowers" | "roses" | "haldi" | "henna" | "party" | "sparklers" | "rings" | "love" | "crackers";
 const MOMENT: Record<MomentKind, { prompt: string; glyphs: string[] }> = {
   flowers: { prompt: "Tap to shower flowers on the couple", glyphs: ["🌸", "🌼", "🌺", "🏵️"] },
   roses: { prompt: "Tap to shower roses on the couple", glyphs: ["🌹", "🥀", "✨", "🌸"] },
@@ -354,6 +355,7 @@ const MOMENT: Record<MomentKind, { prompt: string; glyphs: string[] }> = {
   party: { prompt: "Tap to start the party!", glyphs: ["🎉", "🎶", "✨", "💃"] },
   sparklers: { prompt: "Tap to light the sparklers", glyphs: ["✨", "🎇", "🌟", "💫"] },
   rings: { prompt: "Tap to cheer for the rings", glyphs: ["💍", "✨", "💖", "🥂"] },
+  crackers: { prompt: "Tap to light a cracker!", glyphs: ["🎆", "✨", "🎇", "🎉"] },
   love: { prompt: "Tap to send some love", glyphs: ["💕", "💖", "✨", "🌸"] },
 };
 
@@ -361,6 +363,7 @@ const MOMENT: Record<MomentKind, { prompt: string; glyphs: string[] }> = {
     first category and community. */
 export function momentKind(fn: string, categories: string[], communities: string[]): MomentKind {
   const f = fn.toLowerCase();
+  if (categories[0] === "new-year") return "crackers";
   if (/haldi|holud|maiyan|nalangu|pasupu|halad|arishina/.test(f)) return "haldi";
   if (/mehendi|mehndi|mylanchi|gorintaku|madarangi/.test(f)) return "henna";
   if (/sangeet|jaago|party|cocktail/.test(f)) return "party";

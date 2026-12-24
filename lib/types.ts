@@ -80,7 +80,7 @@ export type Scene = {
  * ------------------------------------------------------------------ */
 export type CategoryId =
   | "wedding" | "multi-event" | "engagement" | "haldi" | "mehendi"
-  | "sangeet" | "reception" | "save-the-date";
+  | "sangeet" | "reception" | "save-the-date" | "new-year";
 
 export type CommunityId = "hindu" | "south-indian" | "muslim" | "sikh" | "christian" | "modern";
 

@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site";
 import { LiveInvite } from "./LiveInvite";
 import { BRAND } from "@/lib/brand";
 import { ShareButtons } from "./ShareButtons";
+import { occasionOf } from "@/lib/occasion";
 
 /* Public page for a shared invitation. Server-rendered, so the Open Graph tags
    are in the HTML and WhatsApp/Telegram show a preview card.
@@ -33,12 +34,14 @@ const absFor = (s: { origin?: string }) => (p: string) => (process.env.SITE_URL 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const s = await getShare(params.slug);
   if (!s) return { title: "Invitation not found" };
-  const base = { title: s.title, description: DESCRIPTION, robots: { index: false, follow: false } };
+  const project = s.kind === "live" ? await getLiveProject(s.token) : null;
+  const about = (project && occasionOf(project.templateId)?.about) ?? DESCRIPTION;
+  const base = { title: s.title, description: about, robots: { index: false, follow: false } };
   const abs = absFor(s.kind === "live" ? s : {});
   if (s.kind === "live") {
     // Versioned, so the card can never be a copy cached before this share existed (see ./card/route.tsx).
     const images = [{ url: abs("/e/" + s.token + "/card?v=" + (s.updatedAt ?? s.createdAt)), width: 1200, height: 630, alt: s.title }];
-    return { ...base, openGraph: { title: s.title, description: DESCRIPTION, type: "website", images }, twitter: { card: "summary_large_image", images } };
+    return { ...base, openGraph: { title: s.title, description: about, type: "website", images }, twitter: { card: "summary_large_image", images } };
   }
   const video = abs("/api/share/" + s.token + "/video");
   return { ...base, openGraph: { title: s.title, description: DESCRIPTION, type: "video.other", videos: [{ url: video, type: "video/mp4" }] } };

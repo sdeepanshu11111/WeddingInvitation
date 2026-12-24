@@ -6,6 +6,7 @@ import { getTemplate } from "@/lib/templates";
 import { LEADS, PAYMENTS, SHARE_STORE } from "@/lib/features";
 import { normalizePhone, savedPhone } from "@/lib/contact";
 import { inviteId, track, visitorOrigin } from "@/lib/analytics";
+import { occasionOf } from "@/lib/occasion";
 import { priceOf } from "@/lib/pricing";
 import { MEDIA_TYPES, allSrcs, mapDataUrls } from "@/lib/media";
 import { sampleKeys, withoutSamplePhones } from "@/lib/inviteDetails";
@@ -23,7 +24,7 @@ export type ShareResult = { url: string; lanUrl: string | null; card?: string | 
  * the first Deepak & Sonia get 1-deepak-sonia, the next 2-deepak-sonia ("Harpreet Singh & Simran Kaur" →
  * harpreet-simran). The server takes the next free number itself if this one is taken (POST auto: true).
  */
-const HONORIFICS = new Set(["dr", "mr", "mrs", "ms", "miss", "shri", "sri", "smt", "chi", "sow", "er", "capt", "lt"]);
+const HONORIFICS = new Set(["the", "dr", "mr", "mrs", "ms", "miss", "shri", "sri", "smt", "chi", "sow", "er", "capt", "lt"]);
 const autoBase = (title: string) => {
   const firsts = title
     .split("&")
@@ -258,7 +259,7 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
         ) : (
           <div className="gl-done">
             <DrawnCheck />
-            <h3>{stage.updated ? "Your invite is updated! 🎉" : "Your wedding link is ready! 🎉"}</h3>
+            <h3>{stage.updated ? "Your invite is updated! 🎉" : (occasionOf(project.templateId)?.ready ?? "Your wedding link is ready!") + " 🎉"}</h3>
             <p className="gl-sub">
               {stage.updated ? <>Same link as before: everyone who has it now sees this version. </> : null}
               {stay ? (

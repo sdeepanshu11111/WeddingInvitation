@@ -28,7 +28,7 @@ export function SiteFooter() {
           <Link href="/guides">Wedding guides</Link>
           <Link href="/wording">Invitation wording</Link>
           <Link href="/#how">How it works</Link>
-          <Link href="/#pricing">Free preview</Link>
+          <Link href="/#pricing">Price</Link>
           <Link href="/#faq">FAQ</Link>
           <Link href="/create">Open studio</Link>
         </div>

@@ -20,6 +20,7 @@ const FUNCTION_SLUG: Record<CategoryId, string> = {
   sangeet: "sangeet",
   reception: "reception",
   "save-the-date": "save-the-date",
+  "new-year": "new-year",
 };
 
 // The function pages are back in search and the site links to them (2026-12-24): one step of undoing the 18 Nov SEO
@@ -100,6 +101,14 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     intro: [
       "Short, modern designs to send before the invitations: drifting colour with large moving type, floral sprigs and script names, a scrapbook of your photos, or a film-trailer cut around your own video clip.",
       "They suit any community, and every line can be changed, so the same design works for an anniversary or a relaxed wedding invitation too.",
+    ],
+  },
+  "new-year": {
+    title: "New Year 2027 wishes, party invites & resolutions with your name",
+    h: "New Year wishes that play like a film",
+    intro: [
+      "Three animated designs for the new year. Midnight Wishes counts down 3, 2, 1, rolls the year over and sets off fireworks before your family's greeting. Rooftop Countdown invites friends to your New Year's Eve party, with the date, the venue and the dress code. My Resolutions writes your list in a diary at sunrise, then shows the honest version.",
+      "Type your name, change any line, add a photo or a song, and send one link on WhatsApp. It opens in the phone's browser, with no app. Party guests can add the evening to their calendar, open directions and, if you add a number, RSVP on WhatsApp.",
     ],
   },
 };

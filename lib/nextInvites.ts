@@ -36,6 +36,7 @@ export type NextInvite = { id: string; template: TemplateDef; label: string; pri
 export function nextInvites(templateId: string, data: Record<string, any>): NextInvite[] {
   const t = getTemplate(templateId);
   const current = t.categories[0] === "multi-event" ? "wedding" : t.categories[0];
+  if (current === "new-year") return []; // a greeting: there is no wedding to invite for
   const lang = languageFor(t, data);
   const region = lang ? REGIONS.find((r) => r.language.toLowerCase() === lang) : undefined;
   return ORDER.filter((fn) => fn !== current).map((fn) => {

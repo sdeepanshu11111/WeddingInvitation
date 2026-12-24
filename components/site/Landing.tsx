@@ -6,6 +6,8 @@ import { Frame, Stage } from "@/components/Frame";
 import { useDemoTimeline, useNearViewport } from "@/components/LivePreview";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PriceTag, useSeason } from "@/components/PriceTag";
+import { occasionOf } from "@/lib/occasion";
 import { PRICE_RANGE } from "@/lib/pricing";
 import { PayIcons } from "@/components/PayIcons";
 import { momentGlyphs, momentKind } from "@/app/e/[slug]/Interactive";
@@ -20,14 +22,14 @@ import { MobileCta } from "./MobileCta";
 import { NamesForm, useStartNames } from "./NamesForm";
 import { useRegion } from "./StatePicker";
 import { PosterThumb } from "@/components/PosterThumb";
-import { TemplateCard } from "./TemplateCard";
+import { PlayGlyph, TemplateCard } from "./TemplateCard";
 import { track, type Events } from "@/lib/analytics";
 
 /** The hero's wedding designs, one per tradition, in the order they play. When the visitor's state is known
     (lib/regions.ts: ?state= from an ad, their earlier pick, the phone's language or the connection), that state's own
     design leads. The other functions list their own designs, the state's first (forRegion). */
-const HERO_IDS = ["sandhya-mahal", "nikah-mubarak", "south-kalyanam", "anand-karaj", "royal-mandala", "holy-matrimony"];
-const HERO_FNS: CategoryId[] = ["wedding", "haldi", "mehendi", "sangeet", "engagement", "reception"];
+const HERO_IDS = ["sandhya-mahal", "noor-e-nikah", "south-kalyanam", "anand-karaj", "royal-mandala", "holy-matrimony"];
+const HERO_FNS: CategoryId[] = ["wedding", "new-year", "haldi", "mehendi", "sangeet", "engagement", "reception"];
 const HOLD_MS = 2600; // after a keystroke the preview stays on the names scene this long, then plays on
 
 /** Below this, "N invitations made" is not shown: a small number reads as a warning, not as proof. */
@@ -44,7 +46,8 @@ const SHOW_MADE_FROM = 20;
  */
 export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: number }) {
   const { region, picked } = useRegion();
-  const fns = useMemo(() => HERO_FNS.filter((c) => countIn(DESIGNS, c) > 0), []);
+  const season = useSeason(); // the New Year chip is there only in its season (lib/occasion.ts)
+  const fns = useMemo(() => HERO_FNS.filter((c) => countIn(DESIGNS, c) > 0 && (c !== "new-year" || season)), [season]);
   const [fn, setFn] = useState<CategoryId>("wedding");
   const [fnPicked, setFnPicked] = useState(false);
   const list = useMemo(() => {
@@ -166,8 +169,8 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
 
       <div className="try-card">
         <div className="try-head">
-          <b>{typed ? "That's your invite" : "Try it with your names"}</b>
-          <span>{typed ? "Playing now, with your names" : "Free · watch them appear"}</span>
+          <b>{typed ? "That's your invite" : occasionOf(t.id) ? "Try it with your name" : "Try it with your names"}</b>
+          <span>{typed ? "Playing now, with your " + (occasionOf(t.id) ? "name" : "names") : "Free · watch them appear"}</span>
         </div>
         <NamesForm
           names={names}
@@ -180,12 +183,16 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
             }
           }}
           id="hero"
+          occasion={occasionOf(t.id)}
         />
       </div>
 
       <div className="hero-go">
         <Link href={create} className="cta-btn lg block hero-cta" onClick={() => track("home_cta_clicked", { section: "hero" })}>
           {typed ? "Continue with my invite" : "Make my invitation"} <Arrow />
+        </Link>
+        <Link href={"/watch" + (fnPicked ? "?fn=" + fn : "")} className="watch-in" onClick={() => track("home_cta_clicked", { section: "watch" })}>
+          <PlayGlyph size={11} /> {typed ? "Swipe all designs with our names" : "Swipe through all the designs"}
         </Link>
         <ul className="ticks-row">
           <li>Free preview</li>
@@ -195,7 +202,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
         {PAYMENTS ? (
           <div className="hero-trust">
             <p className="hero-price">
-              Make it and watch it free. <b>{PRICE_RANGE} once</b> removes the watermark. No subscription.
+              Make it and watch it free. <b><PriceTag /> once</b> removes the watermark. No subscription.
             </p>
             <PayIcons size={15} />
           </div>

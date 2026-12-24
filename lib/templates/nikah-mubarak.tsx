@@ -7,13 +7,13 @@ import { Crescent, Lantern, Mehrab, StarLattice } from "@/components/indian";
 
 /* Nikah Mubarak — emerald & gold, Islamic geometry, mehrab arch, lanterns. */
 
-const BISMILLAH = "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
-const BISMILLAH_EN = "In the name of Allah, the Most Gracious, the Most Merciful";
+export const BISMILLAH = "بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
+export const BISMILLAH_EN = "In the name of Allah, the Most Gracious, the Most Merciful";
 // The wedding dua of the Prophet ﷺ (Abu Dawud 2130)
-const DUA = "بَارَكَ ٱللَّٰهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ";
-const DUA_EN = "May Allah bless you both, shower His blessings upon you, and unite you in goodness";
+export const DUA = "بَارَكَ ٱللَّٰهُ لَكُمَا وَبَارَكَ عَلَيْكُمَا وَجَمَعَ بَيْنَكُمَا فِي خَيْرٍ";
+export const DUA_EN = "May Allah bless you both, shower His blessings upon you, and unite you in goodness";
 
-function Arabic({ t, start, size, color, children }: { t: number; start: number; size: number; color: string; children: string }) {
+export function Arabic({ t, start, size, color, children }: { t: number; start: number; size: number; color: string; children: string }) {
   return (
     <Reveal>
       <span dir="rtl" lang="ar" style={{ display: "block", fontFamily: "var(--f-arabic)", fontSize: size, color, lineHeight: 1.9, ...maskUp(t, { start, dur: 1500 }) }}>

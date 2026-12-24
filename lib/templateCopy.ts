@@ -6,6 +6,21 @@
 export type TemplateCopy = { for: string; has: string; ask: string[] };
 
 export const TEMPLATE_COPY: Record<string, TemplateCopy> = {
+  "new-year-wishes": {
+    for: "New Year wishes from you or your whole family, to send on WhatsApp at midnight instead of a forwarded picture.",
+    has: "It counts down 3, 2, 1, the year rolls over and fireworks go up over a city by the sea. Then come your wishes, a photo from the year if you add one, and a family watching the sky above your name, with a line in Hindi or any language you type.",
+    ask: ["New Year 2027 wishes with name for WhatsApp", "animated happy new year greeting with family name", "नए साल की शुभकामनाएँ with photo and name"],
+  },
+  "new-year-party": {
+    for: "A New Year's Eve party invitation for friends, a housing society or an office: at home, on a rooftop or at a club.",
+    has: "Friends dance under string lights above the city, a clock runs to midnight with the date and start time, and there is room for the venue, the dress code and dinner details. Guests can add it to their calendar, open directions and RSVP on WhatsApp if you add a number.",
+    ask: ["New Year's Eve party invitation for WhatsApp", "31st December party invite with date and venue", "society New Year party invitation online"],
+  },
+  "new-year-resolutions": {
+    for: "Sharing your New Year resolutions with friends, seriously or for a laugh.",
+    has: "A diary opens at sunrise and up to six resolutions write themselves in and get ticked. A second page then shows what will really happen; leave it empty to skip it.",
+    ask: ["New Year resolutions 2027 list to share", "funny new year resolution card with name", "new year goals animated post for WhatsApp status"],
+  },
   "sandhya-mahal": {
     for: "A palace wedding, or any Hindu wedding that should feel like one: an illustrated Rajasthani-style palace on a lake at dusk, with the bride in a red lehenga and the groom in a sherwani and safa watching it from the terrace.",
     has: "The invite opens through a dark arch, the palace windows light up one by one and diyas float on the water. Then come the couple's names, your photo in an arch window if you add one, both sets of parents, the date inside a rising moon, the venue, and sky lanterns over the closing line. Four colours: dusk, moonlight, rani pink and morning.",
@@ -70,6 +85,11 @@ export const TEMPLATE_COPY: Record<string, TemplateCopy> = {
     for: "A modern pastel invitation: flowering vines climb the sides of the frame, a short love note types itself out and your photo sits in an oval.",
     has: "Your names, a note in your own words, a photo, the date and time, the venue and city, and a closing line. It suits a save-the-date, an engagement or a light wedding invitation of any community.",
     ask: ["pastel save the date video", "modern floral wedding invitation video", "lavender wedding e-invite for WhatsApp"],
+  },
+  "noor-e-nikah": {
+    for: "A Nikah invitation set in an illustrated Mughal garden by moonlight: a marble pavilion at the end of a long pool, cypress trees, garden lamps and hanging lanterns.",
+    has: "It opens with the Bismillah in Arabic as the camera comes down from the night sky, then both families, the couple under an arch of flowers, your photo in a mehrab if you add one, the Nikah date inside a glowing lantern, the venue, an optional Walima and the wedding dua at the end. The couple are drawn from behind with the bride fully covered, and you can switch the figures off. Four colours: emerald night, midnight blue, rose dusk and ivory morning.",
+    ask: ["Nikah invitation video for WhatsApp", "Muslim wedding invitation with Bismillah online", "Nikah and Walima e-invite with names"],
   },
   "nikah-mubarak": {
     for: "A Muslim wedding invitation that opens with Bismillah in Arabic and the wedding dua, with a mehrab arch, a star lattice and hanging lanterns.",

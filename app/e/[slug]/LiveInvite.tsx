@@ -19,6 +19,9 @@ import { rsvpSetup, quickMessage, waLink } from "@/lib/rsvp";
 import { QUIZ_ASK, QUIZ_ID, QUIZ_REVEAL, quizOf } from "@/lib/quiz";
 import { nextInvites } from "@/lib/nextInvites";
 import { GuestDetails } from "./GuestDetails";
+import { PriceTag } from "@/components/PriceTag";
+import { occasionOf } from "@/lib/occasion";
+import { FLAT_PRICE_INR } from "@/lib/pricing";
 import { Blessings, Envelope, OPEN_MS, PersonalLink, QuizAsk, SceneActions, ScratchCard, TapMoment, momentKind, useCountdown, useGreeting, type SceneAction } from "./Interactive";
 import { RsvpSheet, RsvpSummary } from "./Rsvp";
 
@@ -236,6 +239,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
   const envelope = false && guestOn(project, "envelope");
   const watched = useRef(false);
   const [paidHere, setPaidHere] = useState(false); // paid on this page: drop the watermark now, no reload needed
+  const occasion = occasionOf(project.templateId); // words of its own when it is not for a wedding (lib/occasion.ts)
   const [ownerKey, setOwnerKey] = useState<string | null>(null); // set: the couple who made this link
   const [previewLeft, setPreviewLeft] = useState(0); // seconds of the couple's watermark-free preview still to run (PREVIEW_S)
   const previewing = previewLeft > 0;
@@ -756,12 +760,12 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
       {phase === "ended" ? (
         <div className="end-shade">
           <GuestDetails project={project} title={title} name={name} onReplay={toggle} onRsvp={() => setRsvpOpen(true)} />
-          {name && guestOn(project, "blessings") ? <Blessings name={name} counts={!ownerKey} /> : null}
+          {name && guestOn(project, "blessings") ? <Blessings name={name} counts={!ownerKey} words={occasion?.bless} /> : null}
           {/* Unpaid links (they already carry our name) and free designs: guests planning a function of their own
               find the maker. Paid links stay clean. The utm tags attribute the visit (lib/analytics keeps them); no invite details go along. */}
           {(marked || free) && !ownerKey ? (
             <a className="end-make" href={"/templates/" + project.templateId + "?utm_source=invite&utm_medium=guest_page"} onClick={() => track("guest_action_clicked", { action: "make_own" })}>
-              <b>Make an invitation like this</b>
+              <b>{occasion ? "Make one like this" : "Make an invitation like this"}</b>
               <span>Free preview · ready in 2 minutes</span>
             </a>
           ) : null}
@@ -802,7 +806,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
             </div>
           ) : null}
           <div className="cover-in" style={{ position: "relative", fontFamily: "var(--f-cinzel)", fontSize: 12, letterSpacing: "0.38em", color: theme.accent }}>
-            YOU&apos;RE INVITED
+            {occasion?.cover ?? "YOU'RE INVITED"}
           </div>
           <h1 className="cover-in d1" style={{ position: "relative", margin: 0, fontFamily: "var(--f-vibes)", fontWeight: 400, fontSize: "clamp(44px, 13vw, 92px)", lineHeight: 1.1, color: ink }}>
             {title}
@@ -840,7 +844,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
               disabled={phase === "opening"}
             >
               <span className="open-fill" aria-hidden />
-              <span style={{ position: "relative" }}>{phase === "opening" ? "Opening…" : "Open invitation"}</span>
+              <span style={{ position: "relative" }}>{phase === "opening" ? "Opening…" : occasion?.open ?? "Open invitation"}</span>
             </button>
           )}
           {music ? (
@@ -856,7 +860,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
         <div className={"owner-note" + (welcome ? " welcome" : "")}>
           {previewing ? (
             <>
-              <b>{welcome ? "🎉 Your wedding link is ready!" : "Your invite"}</b> Watch it without the watermark for {previewLeft} seconds.
+              <b>{welcome ? "🎉 " + (occasion?.ready ?? "Your wedding link is ready!") : "Your invite"}</b> Watch it without the watermark for {previewLeft} seconds.
             </>
           ) : welcome ? (
             <>
@@ -876,6 +880,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
             <OwnerBar
               title={title}
               name={name}
+              project={project}
               watermark={marked}
               price={price}
               onOpen={() => {
@@ -889,7 +894,7 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
           ) : null}
         </>
       ) : (
-        <GuestBar title={title} name={name} watermark={marked} price={price} onPaid={() => setPaidHere(true)} />
+        <GuestBar title={title} name={name} project={project} watermark={marked} price={price} onPaid={() => setPaidHere(true)} />
       )}
     </main>
   );
@@ -897,15 +902,15 @@ export function LiveInvite({ project, title, name, watermark = false, price = 0,
 
 /** The link guests should get: this page's own address, without anything after it. */
 const inviteUrl = (name: string) => window.location.origin + "/e/" + name;
-const inviteText = (title: string) => title + " - you're invited!";
+const inviteText = (title: string, templateId: string) => occasionOf(templateId)?.invite(title) ?? title + " - you're invited!";
 
-function shareOnWhatsApp(title: string, name: string) {
+function shareOnWhatsApp(title: string, name: string, templateId: string) {
   track("invite_shared", { channel: "whatsapp", invite_id: inviteId(name) });
-  window.open("https://wa.me/?text=" + encodeURIComponent(inviteText(title) + "\n" + inviteUrl(name)), "_blank", "noopener");
+  window.open("https://wa.me/?text=" + encodeURIComponent(inviteText(title, templateId) + "\n" + inviteUrl(name)), "_blank", "noopener");
 }
 
 /** The couple's bar at the bottom: the one next step (remove the watermark, or share) and WhatsApp. Opens the sheet. */
-function OwnerBar({ title, name, watermark, price, onOpen }: { title: string; name: string; watermark: boolean; price: number; onOpen: () => void }) {
+function OwnerBar({ title, name, project, watermark, price, onOpen }: { title: string; name: string; project: Project; watermark: boolean; price: number; onOpen: () => void }) {
   return (
     <div className="guest-bar owner-bar">
       <button className="gb-pay ob-main" onClick={onOpen}>
@@ -918,7 +923,7 @@ function OwnerBar({ title, name, watermark, price, onOpen }: { title: string; na
         </span>
         <span className="btn primary sm">{watermark ? "₹" + price : "Share"}</span>
       </button>
-      <button className="gb-wa" onClick={() => shareOnWhatsApp(title, name)} aria-label="Send on WhatsApp" title="Send on WhatsApp">
+      <button className="gb-wa" onClick={() => shareOnWhatsApp(title, name, project.templateId)} aria-label="Send on WhatsApp" title="Send on WhatsApp">
         <WhatsAppIcon size={26} />
       </button>
     </div>
@@ -1000,7 +1005,7 @@ function OwnerSheet({
           // one message, one button, the payment logos. The pack is one line; sharing, RSVP counts, personal links, the
           // rating and the contact box wait behind "Not now" (`more`) and come back once the invite is paid.
           <section className="os-pay simple">
-            <span className="os-kicker">₹{price} once · no subscription</span>
+            <span className="os-kicker">{price === FLAT_PRICE_INR ? <PriceTag /> : "₹" + price} once · no subscription</span>
             <h3>Send it without the watermark</h3>
             <p className="os-sub">
               Until then guests see &ldquo;{BRAND.toUpperCase()} · PREVIEW&rdquo; across it. Pay once and this same link turns clean for everyone in
@@ -1054,14 +1059,14 @@ function OwnerSheet({
             <button onClick={copy}>{copied ? "✓ Copied" : "Copy"}</button>
           </div>
           <div className="os-share-row">
-            <button className="btn wa" onClick={() => shareOnWhatsApp(title, name)}>
+            <button className="btn wa" onClick={() => shareOnWhatsApp(title, name, project.templateId)}>
               <WhatsAppIcon size={20} /> Send on WhatsApp
             </button>
             {canShare ? (
               <button
                 className="btn"
                 onClick={() =>
-                  navigator.share({ title, text: inviteText(title), url: link }).then(() => track("invite_shared", { channel: "native_share", invite_id: inviteId(name) }), () => {})
+                  navigator.share({ title, text: inviteText(title, project.templateId), url: link }).then(() => track("invite_shared", { channel: "native_share", invite_id: inviteId(name) }), () => {})
                 }
               >
                 More apps
@@ -1071,7 +1076,7 @@ function OwnerSheet({
         </section>
 
         {rsvpSetup(project)?.mode === "form" ? <RsvpSummary name={name} ownerKey={ownerKey} /> : null}
-        <PersonalLink name={name} title={title} link={link} />
+        <PersonalLink name={name} title={title} link={link} text={inviteText(title, project.templateId)} />
 
         {!watermark ? <OwnerNext project={project} packed={packed} /> : null}
         {/* Every couple, paid or not (since 2026-11-17: only clean invites could, and those were 4 of 65 links). The review
@@ -1302,13 +1307,13 @@ function OwnerContact({ name, ownerKey, watermark }: { name: string; ownerKey: s
  * Always-on actions at the bottom of the invite: share on WhatsApp, and on a free
  * (watermarked) link, remove the watermark. Paying refreshes this same link for everyone.
  */
-function GuestBar({ title, name, watermark, price, onPaid }: { title: string; name?: string; watermark: boolean; price: number; onPaid: () => void }) {
+function GuestBar({ title, name, project, watermark, price, onPaid }: { title: string; name?: string; project: Project; watermark: boolean; price: number; onPaid: () => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const busy = msg === "Opening payment...";
   const whatsapp = () => {
     const url = window.location.href.split("#")[0];
     track("invite_shared", { channel: "whatsapp" });
-    window.open("https://wa.me/?text=" + encodeURIComponent(title + " - you're invited!\n" + url), "_blank", "noopener");
+    window.open("https://wa.me/?text=" + encodeURIComponent(inviteText(title, project.templateId) + "\n" + url), "_blank", "noopener");
   };
   const pay = async () => {
     if (!name) return;

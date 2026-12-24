@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { CATEGORIES } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
+import { PriceTag } from "@/components/PriceTag";
 import { PRICE_RANGE } from "@/lib/pricing";
 
 /** The Mangalam lockup (public/brand/mangalam-logo.png, 546×290, transparent). Its height comes from CSS. */
@@ -56,7 +57,7 @@ export function SiteHeader() {
         <span className="promo-long">
           {PAYMENTS ? (
             <>
-              Make your invitation free with your own names. <b>{PRICE_RANGE} once</b> removes the watermark, any design.
+              <b><PriceTag label /></b> removes the watermark, once, on any design. Making your invite is free.
             </>
           ) : (
             <>Create your invitation free and share it on WhatsApp in minutes.</>
@@ -65,7 +66,7 @@ export function SiteHeader() {
         <span className="promo-short">
           {PAYMENTS ? (
             <>
-              Make it free · <b>{PRICE_RANGE} once</b> to remove the watermark
+              Free to make · <b><PriceTag label /></b> without watermark
             </>
           ) : (
             <>Create free · share on WhatsApp</>
@@ -127,6 +128,9 @@ export function SiteHeader() {
           ))}
           <Link href="/templates" className="m-cat">
             All designs →
+          </Link>
+          <Link href="/watch" className="m-cat">
+            Swipe through them, full screen →
           </Link>
           <div className="m-sep" />
           <Link href="/#how">How it works</Link>

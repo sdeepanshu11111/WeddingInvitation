@@ -84,7 +84,7 @@ export type Events = {
   /** A guest answered the couple's quiz. */
   quiz_answered: { correct: boolean };
   /** Home page: a call to action was tapped; `section` says which part of the page it was in. */
-  home_cta_clicked: { section: "hero" | "designs" | "guest_demo" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
+  home_cta_clicked: { section: "hero" | "watch" | "designs" | "guest_demo" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
   /** Home hero: the visitor started typing their names (once per page view; the names are never sent). */
   hero_names_typed: {};
   /** Home hero: a design card was picked, or a function chip ("What are you inviting for?"). */
@@ -92,6 +92,13 @@ export type Events = {
   hero_function_picked: { function: string };
   /** Home hero: the playing invite was tapped (flowers shower over it), once per page view. */
   hero_phone_tapped: { template_id: string };
+  /** /watch, the swipe view of the designs (app/watch): opened (is_shortlist: from a "which one?" link someone sent), a
+      design stayed on screen for over a second (position = how many so far), hearted, sent, and "Use this". */
+  feed_opened: { function: string; is_shortlist: boolean };
+  feed_design_watched: { template_id: string; position: number };
+  feed_design_saved: { template_id: string; count: number };
+  feed_shared: { count: number };
+  feed_design_chosen: { template_id: string; position: number };
   /** Home page: the visitor tried a step of the "What your guests will do" demo (components/site/GuestDemo.tsx). */
   home_demo_step: { step: "open" | "scratch" | "shower" | "quiz" | "rsvp" };
   /** The scratch-to-reveal date card on a guest's invite was cleared by the guest (completed) or dissolved by itself. */

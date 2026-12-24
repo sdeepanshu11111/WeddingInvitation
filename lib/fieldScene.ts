@@ -24,6 +24,11 @@ export function sceneForField(key: string, scenes: SceneLike[]): number {
   // ^nikah: the scene id "nikah" (Nikah details), not the photo scene labelled "Nikah Mubarak".
   if (/venue|address|city|dress|map/.test(k)) return first(/venue|details|muhurtham|^nikah\b|ceremony/);
   if (/date|time|muhurtham/.test(k)) return first(/\bdate\b|muhurtham|^nikah\b|ceremony|portrait|details/);
+  if (/^(year|local)$/.test(k)) return first(k === "local" ? /^names\b/ : /^title\b/);
+  if (k === "list") return first(/^names\b/);
+  if (/^honest/.test(k)) return first(/^honest\b/);
+  if (k === "message") return first(/^message\b/);
+  if (k === "caption") return first(/photo/);
   if (/^inviteline$/.test(k)) return first(/\bnames?\b|couple/);
   if (/parents/.test(k)) return first(/^families\b/, /\bnames?\b|couple/, /hosts|blessing/);
   // ^title: Sangeet Night writes the names on its title card ("Sangeet Night"), it has no names scene.

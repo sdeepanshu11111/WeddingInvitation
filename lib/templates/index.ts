@@ -10,6 +10,7 @@ import { kannadaMaduve } from "./kannada-maduve";
 import { hindiShubhVivah } from "./hindi-shubh-vivah";
 import { punjabiViah } from "./punjabi-viah";
 import { nikahMubarak } from "./nikah-mubarak";
+import { noorENikah } from "./noor-e-nikah";
 import { anandKaraj } from "./anand-karaj";
 import { sagaiRings } from "./sagai-rings";
 import { haldiMarigold } from "./haldi-marigold";
@@ -26,6 +27,7 @@ import { auroraModern } from "./aurora-modern";
 import { rajwadaPalace } from "./rajwada-palace";
 import { floralRangoli } from "./floral-rangoli";
 import { lavenderGarden } from "./lavender-garden";
+import { newYearParty, newYearResolutions, newYearWishes } from "./new-year";
 import { LANGUAGE_VERSIONS } from "./languages";
 
 /**
@@ -36,6 +38,7 @@ import { LANGUAGE_VERSIONS } from "./languages";
  */
 export const DESIGNS: TemplateDef[] = [
   sandhyaMahal,
+  noorENikah,
   royalMandala,
   rajwadaPalace,
   hindiShubhVivah,
@@ -62,6 +65,9 @@ export const DESIGNS: TemplateDef[] = [
   cinematicReel,
   polaroidMemories,
   auroraModern,
+  newYearWishes,
+  newYearParty,
+  newYearResolutions,
 ];
 
 /** Every template that can be opened: the designs, then their language versions (languages.tsx), which are listed

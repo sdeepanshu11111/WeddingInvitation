@@ -15,6 +15,9 @@ import { baseOf } from "./variants";
 
 /** What removing the watermark costs, whatever the design. The one number to change for a new price. */
 export const FLAT_PRICE_INR = 59;
+/** What it cost right before (23 Nov to 24 Dec 2026): the struck-through price in components/PriceTag.tsx. Only ever a
+    price that was really charged. */
+export const WAS_PRICE_INR = 99;
 
 /** What a link made today costs to clear of the watermark: FLAT_PRICE_INR, or 0 when payments are off. */
 export function priceOf(_templateId?: string): number {

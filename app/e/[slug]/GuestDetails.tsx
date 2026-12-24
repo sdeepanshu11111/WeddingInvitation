@@ -60,7 +60,7 @@ export function GuestDetails({ project, title, name, onReplay, onRsvp }: { proje
     return (
       <div className="gd-mini" onClick={(e) => e.stopPropagation()}>
         <button className="gd-pill" onClick={() => setSmall(false)}>
-          <CalIcon /> Event details{rsvp ? " & RSVP" : ""}
+          <CalIcon /> {events.length || rsvp ? "Event details" + (rsvp ? " & RSVP" : "") : "Show card"}
         </button>
         <button className="gd-pill" onClick={onReplay}>
           ↻ Watch again

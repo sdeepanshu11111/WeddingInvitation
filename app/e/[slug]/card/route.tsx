@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import { ImageResponse } from "next/og";
-import { getShare, shareFile, type Card } from "@/lib/server/share";
+import { getShare, shareFile, type Card, getLiveProject } from "@/lib/server/share";
+import { occasionOf } from "@/lib/occasion";
 
 /* Link-preview card (WhatsApp, Telegram, iMessage...) for a share, drawn with
    next/og, so it needs no headless Chrome and runs on Vercel.
@@ -57,7 +58,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
   // so names in Indian scripts fall back to a plain heading rather than render wrongly.
   const title = s.title;
   const heading = /^[\u0000-\u024F\u2000-\u206F]+$/.test(title) ? title : "Wedding Invitation";
-  const kicker = "YOU'RE INVITED";
+  const kicker = occasionOf((await getLiveProject(s.token))?.templateId ?? "")?.cover ?? "YOU'RE INVITED";
   const pic = await photo(s.token, s.card?.photo);
   const [script, caps] = await Promise.all([googleFont("Great Vibes", heading), googleFont("Cinzel", kicker + (c.date ?? ""))]);
   const fonts = [

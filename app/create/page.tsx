@@ -12,7 +12,8 @@ import { CATEGORIES, countIn } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
 import { SIZES, buildTimeline, defaultProject, idbGet, idbSet, withNames } from "@/lib/project";
 import { withFreshSamples } from "@/lib/inviteDetails";
-import { PRICE_RANGE } from "@/lib/pricing";
+import { PriceTag } from "@/components/PriceTag";
+import { occasionOf } from "@/lib/occasion";
 import { takeStart } from "@/lib/start";
 import { DESIGNS, TEMPLATES, getTemplate } from "@/lib/templates";
 import { sceneForField } from "@/lib/fieldScene";
@@ -259,6 +260,7 @@ export default function Editor() {
   }
 
   const tpl = main.template;
+  const linkLabel = occasionOf(tpl.id)?.link ?? "Get wedding link";
   // Colours sit right under the preview: on the canvas on desktop, at the top of the Design panel on phones.
   const palNow = tpl.palettes.find((p) => p.id === project.paletteId) ?? tpl.palettes[0];
   const colours = <PalettePicker palettes={tpl.palettes} value={palNow.id} onChange={(id) => update({ paletteId: id })} />;
@@ -306,7 +308,7 @@ export default function Editor() {
           </li>
           <li>
             <button onClick={openShare}>
-              <b>03</b> Get wedding link
+              <b>03</b> {linkLabel}
             </button>
           </li>
         </ol>
@@ -330,7 +332,7 @@ export default function Editor() {
         {VIDEO_EXPORT ? (
           <>
             <button className="btn desk-only" onClick={openShare} title="A link that plays the invitation in your guests' browser">
-              Get wedding link
+              {linkLabel}
             </button>
             <button className="btn primary desk-only" onClick={openExport}>
               Export MP4
@@ -338,7 +340,7 @@ export default function Editor() {
           </>
         ) : (
           <button className="btn primary desk-only" onClick={openShare} title="A link that plays the invitation in your guests' browser">
-            Get wedding link
+            {linkLabel}
           </button>
         )}
         <div className="more mob-only">
@@ -537,11 +539,11 @@ export default function Editor() {
         {/* The end of the form, on every screen: one tap makes the link (components/editor/ShareDialog.tsx, GetLink). */}
         <div className="next-cta get-cta">
           <button className="btn primary" onClick={openShare}>
-            Get wedding link →
+            {linkLabel} →
           </button>
           {PAYMENTS ? (
             <p className="get-price">
-              The link is free. <b>{PRICE_RANGE} once</b> removes the watermark, if you love it.
+              The link is free. <b><PriceTag /> once</b> removes the watermark, if you love it.
             </p>
           ) : null}
           <AgreeNote creating />
