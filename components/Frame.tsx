@@ -104,8 +104,10 @@ export function Stage({ W, H, children, pad = 0 }: { W: number; H: number; child
     const el = box.current;
     if (!el) return;
     const fit = () => {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) setK(Math.max(0.05, Math.min((r.width - pad * 2) / W, (r.height - pad * 2) / H)));
+      // The laid-out size, not getBoundingClientRect: that one includes a parent's transform, so a player mounted in a
+      // card that was still growing (home hero) stayed at the smaller scale.
+      const cs = getComputedStyle(el), w = parseFloat(cs.width), h = parseFloat(cs.height);
+      if (w > 0 && h > 0) setK(Math.max(0.05, Math.min((w - pad * 2) / W, (h - pad * 2) / H)));
     };
     fit();
     const ro = new ResizeObserver(fit);

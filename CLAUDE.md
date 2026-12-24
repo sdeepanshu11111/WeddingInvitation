@@ -54,15 +54,14 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   (`--accent #a01d38`) reserved for actions and the chosen state, gold `--gilt` only as ornament. Fraunces `--display` headlines with the
   accent words in `<em>`, Inter Tight `--ui`, `.kicker` labels, pill CTAs (`.cta-btn`, `.ghost-btn`, min 48px tall). Don't name a site class
   `.center` / `.lead`-style generic names without checking `globals.css` (the studio's `.center` and admin's `li.lead` collided once).
-  `/` (`app/page.tsx`): the hero (`Hero` in `components/site/Landing.tsx`) lets visitors **type their names and watch them in a real playing
-  template** (it opens on the names scene, `sceneForField("brideName")`, and holds there while typing; the design's `thumb()` art fills
-  the phone until the script loads; phones show the phone and the name boxes side by side so both stay above the keyboard;
-  "Pick a design" cards use each template's `thumb()` art, the playing one ringed, plus a "More designs" card), headline "Wedding invites
-  your guests can play with." (2026-11-17 conversion redesign: kicker with "from ₹PRICE_MIN", a one-line lead on phones too, **"What are
-  you inviting for?" function chips** that switch the playing phone and the design row to that function (`HERO_FNS`; picking one counts
-  as a choice, so the button carries `?template=`), **tap the playing phone** to shower flowers over it (`PhoneTap`, glyphs by function via
-  `momentKind`/`momentGlyphs`), payment icons under the button, and events `hero_function_picked`, `hero_names_typed`,
-  `hero_design_picked`, `hero_phone_tapped`, `home_cta_clicked {section:"hero"}` (also from the pinned MobileCta)), then a one-row proof strip, the playing designs with function tabs ("Which function are you inviting for?",
+  `/` (`app/page.tsx`): the hero (`components/site/Hero.tsx`, rebuilt 2026-12-24, owner: "best possible ux"): **the invitation is the
+  hero**. One large playing design in the middle (`Deck`, a circular row: swipe, arrows on desktop, the next designs showing on both
+  sides), the function chips above it (`HERO_FNS`; a pick counts as a choice, so the button carries `?template=`), then one line
+  with both names and **one** button. It starts at the names scene and holds there while typing. While a name box has a phone's
+  keyboard open the section shrinks to the design + the boxes (`.hero.typing`, `--seen` from `visualViewport`), so the names are seen
+  appearing. Tap the playing design to shower flowers (`PhoneTap`). Keep the button above the fold at 360x640. Events
+  `hero_function_picked`, `hero_names_typed`, `hero_design_picked`, `hero_phone_tapped`, `home_cta_clicked {section:"hero"}` (also from
+  the pinned MobileCta). Headline "Wedding invites your guests can play with." After it: a one-row proof strip, the playing designs with function tabs ("Which function are you inviting for?",
   `Showcase`; cards open `/templates/<id>`), **"Try it yourself"** (`components/site/GuestDemo.tsx`, 2026-11-17: a phone the visitor plays
   with: envelope, scratch, shower, quiz, RSVP; the real `Interactive.tsx` components in a demo that sends nothing, mounted near the
   viewport, labelled "Example"), "One link. Know who's coming." (WhatsApp chat + an RSVP counts card marked example), how it works,
@@ -267,8 +266,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   another state's language (`LOCAL`). A **guessed** one (phone language, else cookie `fp_geo`) only reorders, never hides: Indian
   mobile IPs often resolve to a hub city. `middleware.ts` sets `fp_geo` from Vercel's `x-vercel-ip-country-region` on `/` and
   `/templates…`, and its matcher runs only while the cookie is missing (`-` = no Indian state); everything else it matches is still
-  the admin gate. The home hero leads with the state's first design; the picks row is keyed by position (a scroll-snap row re-snaps when
-  buttons move). Language names use the phone's own fonts (no `--f-*` family: no download). `/privacy` section 2 describes it.
+  the admin gate. The home hero leads with the state's first design. Language names use the phone's own fonts (no `--f-*` family: no download). `/privacy` section 2 describes it.
   No region yet for Gujarat, Odisha, Assam or the North East: they need a design in their language first.
 - **Reviews: real ones only** (2026-11-17, owner asked for reviews in the hero; `lib/server/reviews.ts`). **Never write, seed or
   "sample" a review** (invented reviews are an unfair trade practice under India's consumer protection rules, and the copy rule above).
@@ -391,7 +389,8 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   paid link to a dearer design brings the watermark back for the difference only. Free designs: no watermark, no pay UI, and
   their guests see "Make your own invitation". The invite page gets `price` (rupees due) and `free` as props. Never print
   `LINK_PRICE_INR` in UI: use `priceOf`, `PRICE_MIN`, `PRICE_RANGE`, `FREE_COUNT`. A new template needs a line in `pricing.ts`.
-- **`Stage` measures before paint** (`components/Frame.tsx`, layout effect, hidden until measured). It used to draw at scale 0.3
+- **`Stage` measures before paint** (`components/Frame.tsx`, layout effect, hidden until measured), by layout size (`getComputedStyle`),
+  not `getBoundingClientRect`: inside a scaled card that returns the shrunken size and the invite stays too small. It used to draw at scale 0.3
   and jump a frame later: the flicker on every player mount.
 - **Template pages carry real text**: `lib/templateCopy.ts` (who it is for, what is on it, search phrases) is rendered on the
   server on `/templates/<id>` with schema.org Product JSON-LD (name, price). A new template needs an entry; keep claims true.
@@ -423,7 +422,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   Never mount `<Analytics />` bare: it would send invite addresses with the couple's names.
 - `app/robots.ts` must not disallow `/e/`: a blocked crawler never sees the page's noindex tag. Site pages get their canonical and
   preview tags from `pageMeta()` (`lib/seo.ts`); new site pages go into `app/sitemap.ts`.
-- The home hero's button carries `?template=` only after the visitor chose a design or typed (`chosen` in `Landing.tsx`); otherwise it
+- The home hero's button carries `?template=` only after the visitor chose a design or typed (`chosen` in `Hero.tsx`); otherwise it
   would switch a returning visitor's saved draft to whatever design was auto-playing.
 - Embedded browsers (e.g. the Claude desktop browser pane) **silently block downloads**, which is why exports are auto-copied to `exports/`.
 - Dev hot-reload during a render could hang the queue. Hence the timeouts, the watchdog, and `__seek` rejecting when the render page unmounts.
@@ -446,13 +445,13 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     `node scripts/posters.mjs` (dev server running); `LazyPreview` mounts the live preview only once a card is played. **Re-run the
     script after changing a design's look, first palette, sample text, a new template, or lib/demo.ts.** A missing poster falls back to
     the live preview.
-  - **Sample photo** (lib/demo.ts): an illustrated couple (safa + sherwani, lehenga + dupatta) on a golden-hour sky with marigolds.
+  - **Sample photos** (`demoPhoto()` in lib/demo.ts, since 2026-12-24): illustrated couples in `public/sample/*.webp`, picked by the design's
+    tradition, drawn by `scripts/sample-photos.mjs`. They are examples only: never stored in a project or shown on a sent invite.
   - **Distinct first palettes**: designs open in different colours (emerald Royal Mandala, kesar Shubh Vivah, peacock Shaadi Utsav,
     kasavu Kalyanam, manjal Thirumanam, pattu Pelli, navilu Maduve, sarson Punjabi Viah, sage Holy Matrimony) so the gallery isn't all maroon.
   - **Home hero starts on its poster**: the first paint is `/posters/<id>.webp` (high priority); the live `HeroPlayer` mounts once the
     page has loaded and the phone is idle (`requestIdleCallback`, 2.5 s cap), or at once on typing, a chip or a design card.
-  - Desktop hero phone is sticky at the top of its column; phone pricing cards swipe; the tap prompt is centred with margins (its
-    pop-in animation overrides `transform`).
+  - Phone pricing cards swipe; the tap prompt is centred with margins (its pop-in animation overrides `transform`).
 - **The invite opens by itself** (2026-11-23, owner: the envelope still felt old-fashioned, "it should be auto"): the **envelope is off for
   every invite** (`envelope = false` in LiveInvite, no studio switch, not in the home demo); the cover shows the names and date and opens
   after `AUTO_OPEN_MS` (3.2 s; a fill across "Open invitation" counts down; a tap opens it at once; paused while the couple's sheet is open),

@@ -375,7 +375,8 @@ function Playing({ t, names, edited, paletteId, paused, skip }: { t: TemplateDef
   }, []);
   const namesAt = useMemo(() => {
     const i = Math.max(0, sceneForField("brideName", tl.scenes));
-    return { from: tl.slots[i].start + 500, hold: tl.slots[i].start + tl.scenes[i].duration * 0.72 };
+    const hold = tl.slots[i].start + tl.scenes[i].duration * 0.6; // the poster shows the same moment
+    return { from: hold, hold };
   }, [tl]);
   const clock = useRef(namesAt.from);
   const [T, setT] = useState(namesAt.from);
