@@ -109,6 +109,8 @@ export type TemplateDef = {
   defaults: Record<string, any>;
   /** Scenes may change with orientation, so it is a function. */
   build: (data: Record<string, any>, orientation: Orientation, theme: Theme) => Scene[];
+  /** Set for designs whose drawing downloads on demand (lib/templates/art.ts): `build` works only once it is ready. */
+  art?: { ready: () => boolean; load: () => Promise<void> };
   /** Optional full-bleed background painted under every scene. */
   backdrop?: (c: Omit<SceneCtx, "t" | "d" | "p"> & { T: number; total: number }) => ReactNode;
 };

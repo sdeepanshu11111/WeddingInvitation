@@ -1,15 +1,10 @@
 "use client";
 import React from "react";
+import { cusp, f1, rnd } from "@/lib/draw";
 
 /* Parts shared by the illustrated designs (Sandhya Mahal, Noor-e-Nikah): domes, arches, stars, the couple from behind and
    the area their words sit in. Plain SVG, pure functions of `t`; what does not move is memoised. A change here changes
    invites already sent with those designs. */
-
-export const rnd = (i: number, k: number, seed = 1) => {
-  const x = Math.sin(i * 127.1 + k * 311.7 + seed * 74.7) * 43758.5453;
-  return x - Math.floor(x);
-};
-export const f1 = (n: number) => n.toFixed(1);
 
 /** The colours a dome or pavilion needs. */
 export type Stone = { lit: string; stone: string; shade: string; trim: string; glow: string };
@@ -33,12 +28,6 @@ export function Dome({ x, y, r, id, p }: { x: number; y: number; r: number; id: 
     </g>
   );
 }
-
-/** A cusped arch opening: x is its centre, y its foot. */
-export const cusp = (x: number, y: number, w: number, h: number) => {
-  const l = x - w / 2, r = x + w / 2, s = y - h * 0.62;
-  return "M" + f1(l) + " " + f1(y) + "V" + f1(s) + "Q" + f1(l + w * 0.02) + " " + f1(s - h * 0.13) + " " + f1(l + w * 0.17) + " " + f1(s - h * 0.14) + "Q" + f1(l + w * 0.2) + " " + f1(s - h * 0.26) + " " + f1(x - w * 0.12) + " " + f1(s - h * 0.26) + "Q" + f1(x - w * 0.06) + " " + f1(s - h * 0.33) + " " + f1(x) + " " + f1(y - h) + "Q" + f1(x + w * 0.06) + " " + f1(s - h * 0.33) + " " + f1(x + w * 0.12) + " " + f1(s - h * 0.26) + "Q" + f1(r - w * 0.2) + " " + f1(s - h * 0.26) + " " + f1(r - w * 0.17) + " " + f1(s - h * 0.14) + "Q" + f1(r - w * 0.02) + " " + f1(s - h * 0.13) + " " + f1(r) + " " + f1(s) + "V" + f1(y) + "Z";
-};
 
 /** A chhatri: a small dome on four pillars with an eave; the evening shows through it. */
 export function Chhatri({ x, y, w, id, p }: { x: number; y: number; w: number; id: string; p: Stone }) {
@@ -220,6 +209,3 @@ export function SkyWords({ v, H, children, gap = 0 }: { v: boolean; H: number; c
     </div>
   );
 }
-
-/** A name's size, so a long one still fits on its line. */
-export const nameSize = (names: string[], max: number, width: number) => Math.min(max, Math.floor(width / (Math.max(4, ...names.map((n) => String(n ?? "").length)) * 0.6)));

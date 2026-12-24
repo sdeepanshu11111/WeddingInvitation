@@ -27,6 +27,11 @@ import { auroraModern } from "./aurora-modern";
 import { rajwadaPalace } from "./rajwada-palace";
 import { floralRangoli } from "./floral-rangoli";
 import { lavenderGarden } from "./lavender-garden";
+import { kalyanaGopuram } from "./kalyana-gopuram";
+import { shaadiYatra } from "./shaadi-yatra";
+import { haldiAangan } from "./haldi-aangan";
+import { mehendiBagh } from "./mehendi-bagh";
+import { sangeetManch } from "./sangeet-manch";
 import { newYearParty, newYearResolutions, newYearWishes } from "./new-year";
 import { LANGUAGE_VERSIONS } from "./languages";
 
@@ -38,26 +43,25 @@ import { LANGUAGE_VERSIONS } from "./languages";
  */
 export const DESIGNS: TemplateDef[] = [
   sandhyaMahal,
+  kalyanaGopuram,
   noorENikah,
+  shaadiYatra,
   royalMandala,
   rajwadaPalace,
   hindiShubhVivah,
-  shaadiUtsav,
-  southKalyanam,
   tamilThirumanam,
   teluguPelli,
   keralaVivaham,
   kannadaMaduve,
   shubhMangal,
   shubhoBibaho,
-  nikahMubarak,
   anandKaraj,
   punjabiViah,
   holyMatrimony,
   sagaiRings,
-  haldiMarigold,
-  mehendiPaisley,
-  sangeetNight,
+  haldiAangan,
+  mehendiBagh,
+  sangeetManch,
   receptionGala,
   floralRangoli,
   blushBotanical,
@@ -68,7 +72,18 @@ export const DESIGNS: TemplateDef[] = [
   newYearWishes,
   newYearParty,
   newYearResolutions,
+  // Replaced by an illustrated design (REPLACED, below), so last.
+  shaadiUtsav,
+  southKalyanam,
+  nikahMubarak,
+  haldiMarigold,
+  mehendiPaisley,
+  sangeetNight,
 ];
+
+/** Older designs with an illustrated successor. They stay in the gallery, at its end, and sent invites and language
+    versions still use them; the home hero and /watch leave them out. */
+export const REPLACED = new Set(["shaadi-utsav", "south-kalyanam", "nikah-mubarak", "haldi-marigold", "mehendi-paisley", "sangeet-night"]);
 
 /** Every template that can be opened: the designs, then their language versions (languages.tsx), which are listed
     only on their state's page (lib/regions.ts) and in the studio's language switch. Look ids up here; list DESIGNS. */

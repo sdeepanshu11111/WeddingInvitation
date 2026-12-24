@@ -1,7 +1,9 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { suspendForArt } from "@/components/Drawn";
 import { Frame, Stage } from "@/components/Frame";
 import { SIZES, buildTimeline, inviteDate } from "@/lib/project";
+import { getTemplate } from "@/lib/templates";
 import { guestOn, type Orientation, type Project } from "@/lib/types";
 import { sceneForField } from "@/lib/fieldScene";
 import { LEADS } from "@/lib/features";
@@ -186,7 +188,20 @@ export function Watermark() {
 
 /** price: rupees still due to remove the watermark (the design's price, or the difference after an upgrade).
     free: a free design (no watermark, nothing to pay): its guests get the "Make your own invitation" link. */
-export function LiveInvite({ project, title, name, watermark = false, price = 0, free = false }: { project: Project; title: string; name?: string; watermark?: boolean; price?: number; free?: boolean }) {
+type InviteProps = { project: Project; title: string; name?: string; watermark?: boolean; price?: number; free?: boolean };
+
+/** Suspends until the design's drawing is loaded (lib/templates/art.ts): the server waits for it, so the cover is in the
+    HTML, and the browser keeps showing that cover until its own copy has arrived. */
+export function LiveInvite(props: InviteProps) {
+  return (
+    <Suspense fallback={null}>
+      <Invite {...props} />
+    </Suspense>
+  );
+}
+
+function Invite({ project, title, name, watermark = false, price = 0, free = false }: InviteProps) {
+  suspendForArt(getTemplate(project.templateId));
   const [phase, setPhase] = useState<Phase>("cover");
   const [leaving, setLeaving] = useState(false); // the cover is fading into the invite (after the envelope opened)
   const [o, setO] = useState<Orientation>(project.orientation);

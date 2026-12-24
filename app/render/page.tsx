@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Frame } from "@/components/Frame";
+import { useArt } from "@/components/Drawn";
 import { buildTimeline, defaultProject } from "@/lib/project";
 import { TEMPLATES, getTemplate } from "@/lib/templates";
 import { withDemoMedia } from "@/lib/demo";
@@ -46,7 +47,8 @@ export default function RenderPage() {
     w.__setProject = (p: Project) => setProject(p);
   }, []);
 
-  const tl = useMemo(() => (project ? buildTimeline(project) : null), [project]);
+  const drawn = useArt(project ? getTemplate(project.templateId) : null);
+  const tl = useMemo(() => (project && drawn ? buildTimeline(project) : null), [project, drawn]);
   useEffect(() => {
     (window as any).__project = project; // lets scripts turn a template preview into an export job
   }, [project]);

@@ -10,6 +10,8 @@ import { GuestExperience, QuizPanel, RsvpPanel } from "@/components/editor/Guest
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
+import { useArt } from "@/components/Drawn";
+import { loadArt } from "@/lib/templates/art";
 import { SIZES, buildTimeline, defaultProject, idbGet, idbSet, withNames } from "@/lib/project";
 import { withFreshSamples } from "@/lib/inviteDetails";
 import { PriceTag } from "@/components/PriceTag";
@@ -107,15 +109,17 @@ export default function Editor() {
   }, []);
 
   /* ---------- timelines (one per visible orientation) ---------- */
-  const tlV = useMemo(() => (project ? buildTimeline({ ...project, orientation: "vertical" }) : null), [project]);
-  const tlH = useMemo(() => (project ? buildTimeline({ ...project, orientation: "horizontal" }) : null), [project]);
+  const drawn = useArt(project ? getTemplate(project.templateId) : null);
+  const tlV = useMemo(() => (project && drawn ? buildTimeline({ ...project, orientation: "vertical" }) : null), [project, drawn]);
+  const tlH = useMemo(() => (project && drawn ? buildTimeline({ ...project, orientation: "horizontal" }) : null), [project, drawn]);
   const main = project ? (project.orientation === "vertical" ? tlV : tlH) : null;
+  const loaded = !!main;
   const total = main?.total ?? 1;
   const speed = project?.speed ?? 1;
 
   /* ---------- playback clock ---------- */
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !loaded) return; // the drawing is still on its way: there is no length to play yet
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
@@ -133,7 +137,7 @@ export default function Editor() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, total]);
+  }, [playing, speed, total, loaded]);
 
   /* ---------- music sync ---------- */
   const music = project?.music;
@@ -207,13 +211,22 @@ export default function Editor() {
     if (v !== "both") update({ orientation: v });
   };
 
+  const wanted = useRef("");
   const chooseTemplate = (id: string, source: "sidebar" | "gallery" | "language") => {
+    wanted.current = id;
     if (!project || id === project.templateId) return;
     track("template_selected", { template_id: id, source });
-    setPageProps({ template_id: id });
-    setProject(defaultProject(id, project));
-    setT(0);
-    setPlaying(true);
+    // The current design stays on screen until the new one's drawing is here (lib/templates/art.ts).
+    loadArt(getTemplate(id)).then(
+      () => {
+        if (wanted.current !== id) return; // another design was picked meanwhile
+        setPageProps({ template_id: id });
+        setProject((p) => (p ? defaultProject(id, p) : p));
+        setT(0);
+        setPlaying(true);
+      },
+      () => say("This design did not load. Check your connection and try again."),
+    );
   };
 
   const getLink = () => {

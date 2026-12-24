@@ -3,6 +3,7 @@ import Link from "next/link";
 import { functionPath, statePath } from "@/lib/landing";
 import React, { useEffect, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
+import { Drawn } from "@/components/Drawn";
 import { useDemoTimeline } from "@/components/LivePreview";
 import { PalettePicker } from "@/components/PalettePicker";
 import { PayIcons } from "@/components/PayIcons";
@@ -71,7 +72,7 @@ export function TemplateDetail({ id }: { id: string }) {
 
         <div className={"player " + o}>
           <div className="player-box" style={{ background: "linear-gradient(160deg, " + p.bg + ", " + p.bg2 + ")" }}>
-            {mounted ? <Player key={t.id + o + pal} t={t} orientation={o} paletteId={pal} names={names} edited={edited} /> : null}
+            {mounted ? <Drawn t={t}><Player key={t.id + o + pal} t={t} orientation={o} paletteId={pal} names={names} edited={edited} /></Drawn> : null}
           </div>
           <div className="player-opts">
             <span className="opt-label">

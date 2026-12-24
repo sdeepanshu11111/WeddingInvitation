@@ -2,6 +2,7 @@
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { momentGlyphs, momentKind } from "@/app/e/[slug]/Interactive";
+import { Drawn } from "@/components/Drawn";
 import { Frame, Stage } from "@/components/Frame";
 import { useDemoTimeline } from "@/components/LivePreview";
 import { PayIcons } from "@/components/PayIcons";
@@ -15,7 +16,8 @@ import { SIZES, type StartNames } from "@/lib/project";
 import { forRegion } from "@/lib/regions";
 import type { ReviewSummary } from "@/lib/server/reviews";
 import { NAME_MAX } from "@/lib/start";
-import { DESIGNS, TEMPLATES } from "@/lib/templates";
+import { loadArt } from "@/lib/templates/art";
+import { DESIGNS, REPLACED, TEMPLATES } from "@/lib/templates";
 import type { CategoryId, TemplateDef } from "@/lib/types";
 import { HeroReviews, SHOW_AVERAGE_FROM } from "./HeroReviews";
 import { MobileCta } from "./MobileCta";
@@ -26,7 +28,7 @@ import { PlayGlyph } from "./TemplateCard";
 /** The hero's wedding designs, one per tradition, in the order they play. When the visitor's state is known
     (lib/regions.ts: ?state= from an ad, their earlier pick, the phone's language or the connection), that state's own
     design leads. The other functions list their own designs, the state's first (forRegion). */
-const HERO_IDS = ["sandhya-mahal", "noor-e-nikah", "south-kalyanam", "anand-karaj", "royal-mandala", "holy-matrimony"];
+const HERO_IDS = ["sandhya-mahal", "kalyana-gopuram", "shaadi-yatra", "noor-e-nikah", "anand-karaj", "holy-matrimony"];
 const HERO_FNS: CategoryId[] = ["wedding", "new-year", "haldi", "mehendi", "sangeet", "engagement", "reception"];
 const HOLD_MS = 2600; // after a keystroke the preview stays on the names scene this long, then plays on
 /** Below this, "N invitations made" is not shown: a small number reads as a warning, not as proof. */
@@ -55,7 +57,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
       return ids.map((id) => TEMPLATES.find((t) => t.id === id)).filter(Boolean) as TemplateDef[];
     }
     const { own, rest } = forRegion(
-      TEMPLATES.filter((t) => t.categories.includes(fn)),
+      TEMPLATES.filter((t) => t.categories.includes(fn) && !REPLACED.has(t.id)),
       region,
       picked,
     );
@@ -91,6 +93,12 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
   useEffect(() => {
     if (edited || chosen || fnPicked) setLive(true);
   }, [edited, chosen, fnPicked]);
+
+  // Once the hero is live, the next design's drawing comes ahead of the swipe.
+  const next = list[(idx + 1) % list.length];
+  useEffect(() => {
+    if (live) loadArt(next).catch(() => {});
+  }, [live, next]);
 
   const move = (d: number) => {
     if (!d) return;
@@ -317,7 +325,11 @@ function Deck({ list, at, idx, live, names, edited, fn, onMove, onEnd }: { list:
             aria-hidden={!on}
           >
             {Math.abs(d) <= 2 ? <img src={"/posters/" + t.id + ".webp"} alt={on ? t.name + " invitation" : ""} decoding="async" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} {...(i === 0 ? { fetchpriority: "high" } : null)} /> : null}
-            {on && live ? <HeroPlayer key={t.id} t={t} names={names} edited={edited} running={seen && !dragging} onEnd={onEnd} /> : null}
+            {on && live ? (
+              <Drawn t={t}>
+                <HeroPlayer key={t.id} t={t} names={names} edited={edited} running={seen && !dragging} onEnd={onEnd} />
+              </Drawn>
+            ) : null}
             {on && live ? <PhoneTap t={t} fn={fn} skip={moved} /> : null}
           </div>
         );

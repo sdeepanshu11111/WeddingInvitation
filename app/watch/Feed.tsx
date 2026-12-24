@@ -2,6 +2,7 @@
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
+import { useArt } from "@/components/Drawn";
 import { useDemoTimeline } from "@/components/LivePreview";
 import { NamesForm, useStartNames } from "@/components/site/NamesForm";
 import { templateKind } from "@/components/site/TemplateCard";
@@ -13,7 +14,7 @@ import { sceneForField } from "@/lib/fieldScene";
 import type { StartNames } from "@/lib/project";
 import { forRegion } from "@/lib/regions";
 import { savedDesigns, shortlistPath, toggleSaved } from "@/lib/saved";
-import { DESIGNS, TEMPLATES } from "@/lib/templates";
+import { DESIGNS, REPLACED, TEMPLATES } from "@/lib/templates";
 import type { CategoryId, TemplateDef } from "@/lib/types";
 
 /* /watch: the designs full screen, one per swipe, each playing with the visitor's own names (2026-12-24). Why: visitors
@@ -91,7 +92,7 @@ export function Feed() {
 
   const list = useMemo(() => {
     if (mode.kind === "pick") return mode.ids.map((id) => TEMPLATES.find((t) => t.id === id)!);
-    const base = TEMPLATES.filter((t) => (fn === "all" ? season || t.categories[0] !== "new-year" : t.categories.includes(fn)));
+    const base = TEMPLATES.filter((t) => !REPLACED.has(t.id) && (fn === "all" ? season || t.categories[0] !== "new-year" : t.categories.includes(fn)));
     const { own, rest } = forRegion(base, region, picked);
     return fn === "all" ? mixed([...own, ...rest]) : [...own, ...rest];
   }, [mode, fn, region, picked, season]);
@@ -340,11 +341,12 @@ function Slide({ t, on, near, paused, names, edited, paletteId, saved, onSave, c
     }
     last.current = { at: now, id: setTimeout(() => skip.current(x < r.width * 0.3 ? -1 : 1), 300) }; // wait: it may be a double tap
   };
+  const drawn = useArt(near ? t : null); // the next slides' drawings come while this one is watched
   return (
     <section className="feed-slide" aria-label={t.name}>
       <div className="feed-art" style={{ background: "linear-gradient(180deg, " + p.bg2 + ", " + p.bg + ")" }}>
         {near ? <img src={"/posters/" + t.id + ".webp"} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} /> : null}
-        {on ? <Playing key={paletteId} t={t} names={names} edited={edited} paletteId={paletteId} paused={paused} skip={skip} /> : null}
+        {on && drawn ? <Playing key={paletteId} t={t} names={names} edited={edited} paletteId={paletteId} paused={paused} skip={skip} /> : null}
         <div className="feed-tap" onClick={tap} />
         {heart ? (
           <span key={heart.id} className="feed-heart" style={{ left: heart.x, top: heart.y }} aria-hidden>

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Frame } from "@/components/Frame";
+import { useArt } from "@/components/Drawn";
 import { buildTimeline, defaultProject } from "@/lib/project";
 import { getTemplate } from "@/lib/templates";
 import { withDemoMedia } from "@/lib/demo";
@@ -35,7 +36,8 @@ export default function ClientRenderPage() {
     (window as any).__setProject = (p: Project) => setProject(p);
   }, []);
 
-  const tl = useMemo(() => (project ? buildTimeline(project) : null), [project]);
+  const drawn = useArt(project ? getTemplate(project.templateId) : null);
+  const tl = useMemo(() => (project && drawn ? buildTimeline(project) : null), [project, drawn]);
 
   // Same frame-settle rule as /render: two rAFs, then wait for seeking <video>s.
   useEffect(() => {

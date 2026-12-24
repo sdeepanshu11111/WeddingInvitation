@@ -20,12 +20,20 @@ const DESIGN: Record<Exclude<(typeof ORDER)[number], "wedding">, LocalizedId> = 
   reception: "reception-gala",
 };
 
+/** For invites in Hindi or in no state's language: the illustrated designs, whose titles are already in Hindi and English. */
+const ILLUSTRATED: Partial<Record<(typeof ORDER)[number], string>> = {
+  haldi: "haldi-aangan",
+  mehendi: "mehendi-bagh",
+  sangeet: "sangeet-manch",
+  wedding: "sandhya-mahal",
+};
+
 /** The language of the couple's invite: a language version's own, south-kalyanam's header language, or the state
     whose wedding design it is (punjabi-viah → Punjabi). Null for designs that belong to no state (English versions). */
 function languageFor(t: TemplateDef, data: Record<string, any>): Language | null {
   const own = languageOf(t.id);
   if (own) return own;
-  if (t.id === "south-kalyanam") return (LANGUAGES as readonly string[]).includes(data?.language) ? (data.language as Language) : "tamil";
+  if (t.id === "south-kalyanam" || t.id === "kalyana-gopuram") return (LANGUAGES as readonly string[]).includes(data?.language) ? (data.language as Language) : "tamil";
   const region = REGIONS.find((r) => r.designs[0] === t.id) ?? REGIONS.find((r) => r.designs.includes(t.id));
   return region ? (region.language.toLowerCase() as Language) : null;
 }
@@ -40,7 +48,8 @@ export function nextInvites(templateId: string, data: Record<string, any>): Next
   const lang = languageFor(t, data);
   const region = lang ? REGIONS.find((r) => r.language.toLowerCase() === lang) : undefined;
   return ORDER.filter((fn) => fn !== current).map((fn) => {
-    const id = fn === "wedding" ? region?.designs[0] ?? "royal-mandala" : lang ? variantId(DESIGN[fn], lang) : DESIGN[fn];
+    const drawn = !lang || lang === "hindi" ? ILLUSTRATED[fn] : undefined;
+    const id = drawn ? drawn : fn === "wedding" ? region?.designs[0] ?? "royal-mandala" : lang ? variantId(DESIGN[fn], lang) : DESIGN[fn];
     const template = getTemplate(id);
     const label = template.ritual ?? CATEGORIES.find((c) => c.id === fn)?.label ?? fn;
     return { id, template, label, price: priceOf(id) };

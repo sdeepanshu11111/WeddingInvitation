@@ -35,20 +35,20 @@ const HALDI = "haldi-marigold", MEHENDI = "mehendi-paisley", SANGEET = "sangeet-
 // Each state: its weddings first, then its own functions in its own words, most important first (in Bengal the Gaye
 // Holud and the Bou Bhat matter more than a sangeet; in Punjab the Jaago takes the sangeet design). At least 5 each.
 export const REGIONS: Region[] = [
-  { id: "north-india", label: "North India", language: "Hindi", native: "हिन्दी", lang: "hi", states: ["DL", "UP", "BR", "RJ", "MP", "HR", "UK", "UT", "HP", "JH", "CT", "CG"], designs: ["sandhya-mahal", "hindi-shubh-vivah", "royal-mandala", "rajwada-palace", "shaadi-utsav", ...rituals("hindi", [HALDI, MEHENDI, SANGEET, RECEPTION, ENGAGEMENT]), "punjabi-viah"] },
+  { id: "north-india", label: "North India", language: "Hindi", native: "हिन्दी", lang: "hi", states: ["DL", "UP", "BR", "RJ", "MP", "HR", "UK", "UT", "HP", "JH", "CT", "CG"], designs: ["sandhya-mahal", "hindi-shubh-vivah", "royal-mandala", "shaadi-yatra", "haldi-aangan", "mehendi-bagh", "sangeet-manch", "rajwada-palace", "shaadi-utsav", ...rituals("hindi", [HALDI, MEHENDI, SANGEET, RECEPTION, ENGAGEMENT]), "punjabi-viah"] },
   { id: "punjab", label: "Punjab", language: "Punjabi", native: "ਪੰਜਾਬੀ", lang: "pa", states: ["PB", "CH"], designs: ["punjabi-viah", "anand-karaj", ...rituals("punjabi", [SANGEET, HALDI, MEHENDI, ENGAGEMENT, RECEPTION])] },
   { id: "maharashtra", label: "Maharashtra", language: "Marathi", native: "मराठी", lang: "mr", states: ["MH"], designs: ["shubh-mangal", ...rituals("marathi", [HALDI, ENGAGEMENT, RECEPTION, MEHENDI, SANGEET])] },
   { id: "bengal", label: "West Bengal", language: "Bengali", native: "বাংলা", lang: "bn", states: ["WB", "TR"], designs: ["shubho-bibaho", ...rituals("bengali", [HALDI, RECEPTION, ENGAGEMENT, MEHENDI, SANGEET])] },
-  { id: "tamil-nadu", label: "Tamil Nadu", language: "Tamil", native: "தமிழ்", lang: "ta", states: ["TN", "PY"], designs: ["tamil-thirumanam", "south-kalyanam", ...rituals("tamil", [ENGAGEMENT, RECEPTION, HALDI, MEHENDI, SANGEET])] },
-  { id: "andhra-telangana", label: "Andhra & Telangana", language: "Telugu", native: "తెలుగు", lang: "te", states: ["AP", "TG", "TS"], designs: ["telugu-pelli", "south-kalyanam", ...rituals("telugu", [ENGAGEMENT, HALDI, MEHENDI, RECEPTION, SANGEET])] },
-  { id: "karnataka", label: "Karnataka", language: "Kannada", native: "ಕನ್ನಡ", lang: "kn", states: ["KA"], designs: ["kannada-maduve", "south-kalyanam", ...rituals("kannada", [ENGAGEMENT, RECEPTION, HALDI, MEHENDI, SANGEET])] },
-  { id: "kerala", label: "Kerala", language: "Malayalam", native: "മലയാളം", lang: "ml", states: ["KL", "LD"], designs: ["kerala-vivaham", "south-kalyanam", ...rituals("malayalam", [ENGAGEMENT, RECEPTION, MEHENDI, HALDI, SANGEET])] },
+  { id: "tamil-nadu", label: "Tamil Nadu", language: "Tamil", native: "தமிழ்", lang: "ta", states: ["TN", "PY"], designs: ["kalyana-gopuram", "tamil-thirumanam", "south-kalyanam", ...rituals("tamil", [ENGAGEMENT, RECEPTION, HALDI, MEHENDI, SANGEET])] },
+  { id: "andhra-telangana", label: "Andhra & Telangana", language: "Telugu", native: "తెలుగు", lang: "te", states: ["AP", "TG", "TS"], designs: ["telugu-pelli", "kalyana-gopuram", "south-kalyanam", ...rituals("telugu", [ENGAGEMENT, HALDI, MEHENDI, RECEPTION, SANGEET])] },
+  { id: "karnataka", label: "Karnataka", language: "Kannada", native: "ಕನ್ನಡ", lang: "kn", states: ["KA"], designs: ["kannada-maduve", "kalyana-gopuram", "south-kalyanam", ...rituals("kannada", [ENGAGEMENT, RECEPTION, HALDI, MEHENDI, SANGEET])] },
+  { id: "kerala", label: "Kerala", language: "Malayalam", native: "മലയാളം", lang: "ml", states: ["KL", "LD"], designs: ["kerala-vivaham", "kalyana-gopuram", "south-kalyanam", ...rituals("malayalam", [ENGAGEMENT, RECEPTION, MEHENDI, HALDI, SANGEET])] },
 ];
 
-/** Designs whose words are in one state's language (or, for south-kalyanam, one of the four southern ones). A state's
+/** Designs whose words are in one state's language (or, for south-kalyanam and kalyana-gopuram, one of the four southern ones). A state's
     view leaves out the ones it does not list: a Tamil invitation is no use for a wedding in Pune. Designs that are
     not here (royal-mandala, nikah, anand karaj, every function and modern design) show for every state. */
-const LOCAL = new Set(["hindi-shubh-vivah", "punjabi-viah", "shubh-mangal", "shubho-bibaho", "tamil-thirumanam", "telugu-pelli", "kannada-maduve", "kerala-vivaham", "south-kalyanam"]);
+const LOCAL = new Set(["hindi-shubh-vivah", "punjabi-viah", "shubh-mangal", "shubho-bibaho", "tamil-thirumanam", "telugu-pelli", "kannada-maduve", "kerala-vivaham", "south-kalyanam", "kalyana-gopuram"]);
 
 export const regionById = (id: string | null | undefined): Region | null => REGIONS.find((r) => r.id === id) ?? null;
 

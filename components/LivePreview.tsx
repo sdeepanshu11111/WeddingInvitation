@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { withDemoMedia } from "@/lib/demo";
+import { Drawn } from "@/components/Drawn";
 import { SIZES, buildTimeline, defaultProject, withNames, type StartNames } from "@/lib/project";
 import type { Orientation, Project, TemplateDef } from "@/lib/types";
 
@@ -106,7 +107,7 @@ export function LazyPreview({ t, orientation, active, paletteId }: { t: Template
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
         />
       ) : null}
-      {live ? <LivePreview t={t} orientation={orientation} active={active} paletteId={paletteId} /> : null}
+      {live ? <Drawn t={t}><LivePreview t={t} orientation={orientation} active={active} paletteId={paletteId} /></Drawn> : null}
     </div>
   );
 }

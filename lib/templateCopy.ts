@@ -26,6 +26,31 @@ export const TEMPLATE_COPY: Record<string, TemplateCopy> = {
     has: "The invite opens through a dark arch, the palace windows light up one by one and diyas float on the water. Then come the couple's names, your photo in an arch window if you add one, both sets of parents, the date inside a rising moon, the venue, and sky lanterns over the closing line. Four colours: dusk, moonlight, rani pink and morning.",
     ask: ["royal palace wedding invitation video", "Rajasthani wedding invitation for WhatsApp", "illustrated Hindu wedding e-invite with couple"],
   },
+  "kalyana-gopuram": {
+    for: "A South Indian temple wedding: carved doors open on a gopuram before dawn, its lamps come on tier by tier, and the sun rises from behind it with your muhurtham inside.",
+    has: "It opens with a heading in Tamil, Telugu, Kannada, Malayalam or English. Then come your names over the two of you seen from behind in a silk saree and veshti, your photo on an oonjal, both families, the muhurtham date and time, the venue, the reception if you have one, and a closing line with floating lamps. Four colours: teal dawn, kumkum evening, banana leaf and bright morning.",
+    ask: ["South Indian wedding invitation video", "Tamil muhurtham invitation online", "temple wedding invitation with gopuram"],
+  },
+  "shaadi-yatra": {
+    for: "Couples who want every function in one invite: a baraat walks down one long old-city street, from sunrise to a night of fireworks, and stops at a different building for each function.",
+    has: "It opens at the city gate, then shows your names on a banner across the street, your families, your photo on a haveli wall, and one scene for each function (up to 8) with its date, time and venue. A map of all the functions comes next, and it ends at a lit palace with fireworks. Guests can add each function to their calendar. Four colours: Jaipur pink, Jodhpur blue, green and gold, and cream morning.",
+    ask: ["all functions wedding invitation in one link", "haldi mehendi sangeet wedding reception invite", "baraat wedding invitation video"],
+  },
+  "haldi-aangan": {
+    for: "A Haldi at home or at a haveli: a sunny courtyard with a marigold-covered swing, where the couple (or only the bride or groom) sit with their backs to us while hands with bangles put turmeric on them.",
+    has: "It opens with your family's line and हल्दी, then the names on the swing, your photo in a window whose shutters open, the parents' names on two dupattas, the date in a brass bowl of petals, the venue with a dress code, and a closing where everyone throws petals until the screen turns yellow. It works with one name or two. Four colours: marigold and turquoise, pink city, green courtyard, and lime and white.",
+    ask: ["haldi invitation video with name and photo", "haldi ceremony invitation card for WhatsApp", "funny haldi invitation with yellow dress code"],
+  },
+  "mehendi-bagh": {
+    for: "A Mehendi evening: two open hands on which the henna draws itself, in a garden where the light goes from gold to dusk and the lanterns in an old tree come on one by one.",
+    has: "It opens through leaves with the hosts' line and the title in Hindi and English. Then come the names above the hands with your initials in the henna, your photo in a frame of leaves, the date inside a flower mandala, the venue with a dress code, and a closing line. It also works with one name only. Four colours: garden and marigold, plum dusk, teal and coral, and mint and rose.",
+    ask: ["mehndi invitation video with names", "mehendi ceremony invitation card online", "mehndi function invitation for WhatsApp"],
+  },
+  "sangeet-manch": {
+    for: "Families hosting a Sangeet: a theatre curtain opens on a lit stage on a palace lawn, your names light up on a marquee sign and the family dances underneath, on the beat.",
+    has: "It opens with the curtain and the title in bulbs, then your names with the dancers, your photo in a frame of lights, a line-up of family performances act by act, the date on an ADMIT ALL ticket, the venue with a dress code, and confetti at the end. The photo and line-up appear only if you fill them in. Four colours: midnight, emerald, theatre red and mela sunset.",
+    ask: ["sangeet invitation video with names", "sangeet night invitation with dance theme", "funny sangeet invite with family performance list"],
+  },
   "royal-mandala": {
     for: "A traditional Hindu wedding invitation in the style of a classic printed card: deep maroon or emerald, gold filigree corners and a mandala that draws itself behind the couple's names.",
     has: "A Devanagari blessing at the top, both families' names, the wedding date and time, the venue with its address, and a closing line. It plays as a short film and ends on a card with Add to calendar and Directions buttons for your guests.",

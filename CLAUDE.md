@@ -499,6 +499,15 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   share (`Dome`, `Chhatri`, `cusp`, `Stars`, `CoupleFromBehind` with a `Look`, `SkyWords`, `nameSize`). A redesign is always a NEW id that takes
   the old design's place in the gallery: sent invites render with today's code, so an existing template's look, and this kit's, must not
   change. Nikah: `noor-e-nikah` (the Arabic is imported from nikah-mubarak.tsx; the couple can be switched off).
+  - Five more on 2026-12-24: `kalyana-gopuram` (South Indian temple; `language` select, muhurtham range), `shaadi-yatra` (every function on one
+    street; `events`, scenes `event-N`), `haldi-aangan`, `mehendi-bagh`, `sangeet-manch` (one name or two). The designs they replace are in
+    `REPLACED` (`lib/templates/index.ts`): last in the gallery, left out of the hero and `/watch`, never deleted (sent invites, language versions).
+  - **Their drawing downloads on demand** (`lib/templates/art.ts`, `components/Drawn.tsx`): `lib/templates/<id>.tsx` = names, colours, fields
+    (`drawnLater`), `lib/templates/art/<id>.tsx` = `build` + `backdrop`. In the registry they cost the home page ~94 KB of script. **Wait with
+    `useArt(t)` / `<Drawn t>` before `buildTimeline()`** (it throws otherwise); the guest page suspends (`suspendForArt`), so its
+    cover is still server-rendered. A new illustrated design must be split the same way.
+  - Helpers that run while a template file loads (`rnd`, `f1`, `cusp`, `nameSize`) are in `lib/draw.ts`. Never call a function from a `"use client"`
+    file at a template's top level: the type check passes and `next build` fails in the sitemap ("ec is not a function").
 - **New Year** (2026-12-24): category `new-year`, `lib/templates/new-year.tsx` (`new-year-wishes`, `new-year-party`, `new-year-resolutions`).
   Not a wedding, so guest page, preview card, studio button and WhatsApp text take their words from `lib/occasion.ts` (`occasionOf`; null =
   the usual words). `newYearSeason()` (24 Dec 2026 to 7 Jan 2027, IST) turns on the home section, the hero chip and the price label,
