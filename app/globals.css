@@ -385,7 +385,7 @@ input[type="date"].input, input[type="time"].input { color-scheme: light; }
 @keyframes cover-in { from { opacity: 0; transform: translateY(16px); } }
 @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0), 0 12px 34px -12px rgba(0, 0, 0, 0.6); } 50% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.08), 0 12px 34px -12px rgba(0, 0, 0, 0.6); } }
 
-.mtabs, .mob-only { display: none; }
+.mob-only { display: none; }
 
 /* ---------- WhatsApp chat look (home page demo), payment trust row ---------- */
 .wa-chat { border-radius: 14px; padding: 14px; display: flex; justify-content: flex-end; background: #0b141a radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.025) 0 2px, transparent 3px) 0 0 / 22px 22px; border: 1px solid #1f2c33; }
@@ -479,48 +479,10 @@ input[type="date"].input, input[type="time"].input { color-scheme: light; }
 .phone-frame::after { right: -3px; top: 27%; height: 48px; } /* side button */
 .phone-screen { position: relative; aspect-ratio: 9 / 19.5; border-radius: 37px; overflow: hidden; background: #000; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6); }
 .phone-island { position: absolute; z-index: 6; top: 8px; left: 50%; width: 32%; height: 19px; transform: translateX(-50%); border-radius: 12px; background: #000; }
-/* ---------- phones: app layout with bottom tabs ---------- */
+/* ---------- phones: dialogs, forms, the gallery (the studio itself: app/create/phone.css) ---------- */
 @media (max-width: 860px) {
-  .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
-  .topbar { order: 0; flex: 0 0 auto; height: 54px; padding: 0 10px 0 14px; gap: 8px; position: relative; z-index: 12; flex-wrap: nowrap; }
-  .brand { gap: 0; }
-  .brand b { font-size: 18px; white-space: nowrap; }
-  .brand span, .desk-only, .seg .both-btn { display: none; }
+  .desk-only { display: none; }
   .mob-only { display: block; }
-  .seg button { padding: 6px 8px; font-size: 12px; }
-  .topbar .btn.primary { padding: 8px 14px; }
-
-  .center { order: 1; flex: 0 0 auto; height: 46vh; height: 46dvh; transition: height 0.3s ease; }
-  .app[data-tab="preview"] .center { flex: 1 1 auto; height: auto; }
-  .transport { padding: 8px 12px; }
-  .scenes { margin-top: 6px; }
-  .scene-chip { flex: 0 0 auto; padding: 6px 10px; }
-
-  .left, .right { order: 2; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border: 0; border-top: 1px solid var(--line); display: none; }
-  .app[data-tab="design"] .left, .app[data-tab="details"] .right { display: block; animation: fade-in 0.2s ease both; }
-  .left { padding: 14px 14px 0; }
-  .right { padding: 0; }
-
-  /* templates: a 2-column grid of big thumbnails */
-  .browse { display: none; }
-  .side-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px 12px; padding: 0 14px; }
-  .side-cat { flex: 0 0 auto; padding: 7px 12px; font-size: 12.5px; }
-  .tpl { grid-template-columns: 1fr 1fr; gap: 10px; }
-  .tpl-card { grid-template-columns: 1fr; gap: 8px; padding: 8px; border-radius: 14px; }
-  .tpl-thumb { width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; }
-  .tpl-tag, .tpl-card .chips { display: none; }
-  .tpl-name { font-size: 13px; }
-
-  /* guided "Next" step at the bottom of each panel */
-  .next-cta { position: sticky; bottom: 0; z-index: 2; padding: 14px 14px 16px; margin-top: 18px; background: linear-gradient(transparent, var(--panel) 38%); }
-  .left .next-cta { margin: 18px -14px 0; }
-  .next-cta .btn { width: 100%; justify-content: center; height: 48px; border-radius: 12px; font-size: 14.5px; }
-
-  /* bottom tab bar */
-  .mtabs { order: 3; flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(251, 247, 238, 0.95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); }
-  .mtab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 4px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 500; transition: color 0.15s, background 0.15s; }
-  .mtab.on { color: var(--gold-2); background: rgba(160, 29, 56, 0.1); }
-  .mtab.share { color: var(--on-accent); background: var(--accent); }
 
   /* fields: 16px text so iPhones don't zoom in on focus; roomier touch targets */
   .input, textarea.input, select.input, .url-field input, .link-box input { font-size: 16px; }
@@ -629,21 +591,17 @@ li.review.hidden { opacity: 0.6; }
 @media (max-width: 520px) { .pal-opts { grid-template-columns: repeat(2, 1fr); } }
 
 /* ---------- studio: colours right under the preview ----------
-   Desktop: one row on the canvas backdrop, under the invitation. Phones: the top of the Design panel (it sits
-   right under the preview there), scrolling sideways. Same options as the template page (components/PalettePicker). */
+   One row on the canvas backdrop, under the invitation (phones: dots on the canvas, app/create/phone.css). Same options as the template page (components/PalettePicker). */
 .looks { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 16px; padding: 0 16px 10px; }
 .looks-label { color: var(--muted); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; white-space: nowrap; }
-.looks-label b, .looks-m .section-title b { color: var(--text); font-weight: 600; }
-.looks .pal-opts, .looks-m .pal-opts { display: flex; gap: 8px; width: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 8px 8px 2px; }
-.looks .pal-opt, .looks-m .pal-opt { flex: 0 0 auto; min-width: 120px; background: var(--panel); }
-.looks-m { margin-bottom: 18px; }
-.looks-m .pal-opts { margin: 0 -14px; padding: 8px 14px 2px; }
+.looks-label b { color: var(--text); font-weight: 600; }
+.looks .pal-opts { display: flex; gap: 8px; width: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 8px 8px 2px; }
+.looks .pal-opt { flex: 0 0 auto; min-width: 120px; background: var(--panel); }
 .lang-opts { display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 8px 8px 2px; }
 .lang-opts::-webkit-scrollbar { display: none; }
 .lang-opt { flex: 0 0 auto; min-height: 36px; padding: 6px 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); color: var(--text); font-size: 14px; line-height: 1.3; }
 .lang-opt.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600; }
-.looks-m .lang-opts { margin: 0 -14px 4px; padding: 8px 14px 2px; }
-@media (max-width: 860px) { .looks { display: none; } .lang-opt { font-size: 16px; } }
+@media (max-width: 860px) { .lang-opt { font-size: 16px; } }
 
 /* Studio form: says that tapping a field shows it in the preview */
 .field-hint { margin: 0; padding: 12px 16px 2px; color: var(--muted); font-size: 12.5px; }
@@ -696,9 +654,6 @@ li.review.hidden { opacity: 0.6; }
 @keyframes gl-fill { to { transform: scaleX(1); } }
 .gl-stay { margin-top: 10px; padding: 8px 12px; border: 0; background: none; color: var(--muted); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
 
-/* studio: the end of the form (desktop; phones use the sticky .next-cta rules) */
-@media (min-width: 861px) {
-}
 
 /* invite page: the couple's note on the cover */
 .owner-note { position: absolute; z-index: 7; top: calc(14px + env(safe-area-inset-top)); left: 50%; width: max-content; max-width: calc(100% - 28px); padding: 9px 16px; border-radius: 99px; background: rgba(15, 14, 16, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; font-size: 13px; line-height: 1.4; text-align: center; transform: translateX(-50%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none; animation: owner-note-in 0.7s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

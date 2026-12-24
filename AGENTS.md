@@ -107,6 +107,7 @@ wrong property, so update that type first.
 | `review_submitted` | The couple rated their invite in their owner sheet (once it has no watermark) | `rating` (1-5), `has_text`, `is_public` (they allowed it on the site). Never the words or names | `app/e/[slug]/LiveInvite.tsx` (`OwnerReview`) |
 | `state_selected` | A visitor tapped a state in "Wedding in which state?" on `/templates` (arriving with `?state=` from an ad shows in the page view's URL instead) | `state` (a region id from `lib/regions.ts`, e.g. `tamil-nadu`, or `all`) | `components/site/StatePicker.tsx` |
 | `studio_opened` | The studio (`/create`) finished loading a project: the step between the site and Get link | `template_id`, `has_design_param` (arrived with a chosen design), `has_draft` (a saved invite was in this browser), `has_names` (names typed on the site) | `app/create/page.tsx` |
+| `studio_step_viewed` | Phone studio: a step was opened, once per step and visit. Shows at which step people stop | `template_id`, `step` (`design`/`names`/`words`/`events`/`date`/`venue`/`photo`/`more`) | `components/editor/PhoneStudio.tsx` |
 | `invite_edit_started` | The first field changed in a studio visit (once per visit): this visitor is making an invite, not only looking | `template_id`, `field` (the field's key, never its content) | `app/create/page.tsx` (`setField`) |
 | `template_selected` | Couple picks a template (in the editor, or arrives from "Customize" on a template page with a different one) | `template_id` (a language version is `<design>-<language>`, e.g. `haldi-marigold-tamil`), `source` (`sidebar`/`gallery`/`template_page`/`language` = the studio's Language row) | `app/create/page.tsx` |
 | `share_dialog_opened` | Couple taps Get wedding link (the mobile-number step, if this device has no number yet, then the link is created) | `template_id` | `app/create/page.tsx` |
@@ -165,7 +166,7 @@ Mixpanel stays the product analytics tool.
 ## Funnels to build in Mixpanel (all with `is_internal != true`)
 
 - **Creator funnel:** `$mp_web_page_view` (surface `site`) → `studio_opened` → `invite_edit_started` → `share_dialog_opened` →
-  `invite_link_created`. Break down by `first_source` (google / chatgpt / invite / direct) and by `$os`.
+  `invite_link_created` (on phones, `studio_step_viewed` by `step` in between). Break down by `first_source` (google / chatgpt / invite / direct) and by `$os`.
 - **Sales funnel:** `invite_link_created` → `free_preview_ended` → `owner_sheet_opened` → `payment_started` → `checkout_opened` → `payment_confirmed`.
   A gap between `checkout_opened` and `payment_confirmed` is an abandoned or failed payment; the link is on `/admin/links`
   under "Tried to pay".

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { Row } from "@/components/editor/Scroll";
 import { REGIONS } from "@/lib/regions";
 import { baseOf, languageOf, versionsOf } from "@/lib/variants";
 
@@ -33,15 +34,14 @@ export function useChosenInView(dep: unknown) {
     carries them) and puts that language's words in. The names are drawn in the device's own fonts (no download). */
 export function LanguagePicker({ templateId, onChange }: { templateId: string; onChange: (id: string) => void }) {
   const opts = languageOptions(templateId);
-  const ref = useChosenInView(templateId);
   if (!opts.length) return null;
   return (
-    <div className="lang-opts" role="radiogroup" aria-label="Language" ref={ref}>
+    <Row className="lang-opts" role="radiogroup" aria-label="Language" keep={templateId}>
       {opts.map((o) => (
         <button key={o.id} role="radio" aria-checked={o.id === templateId} lang={o.lang} className={"lang-opt" + (o.id === templateId ? " on" : "")} onClick={() => onChange(o.id)}>
           {o.label}
         </button>
       ))}
-    </div>
+    </Row>
   );
 }

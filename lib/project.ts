@@ -23,9 +23,14 @@ export function defaultProject(templateId: string, prev?: Project): Project {
     // The old design's untouched sample date or venue is not a fact: carried over, it would no longer equal the new
     // design's sample, so guests would get a calendar button for a wedding nobody is having (sampleKeys).
     const was = getTemplate(prev.templateId).defaults;
+    // The same goes for its sample people: they showed up in the next design as if the couple had typed them.
+    const ex = (k: string) => was[k] != null && JSON.stringify(prev.data[k]) === JSON.stringify(was[k]);
+    const couple = ["brideName", "groomName", "nameA", "nameB"].filter((k) => k in was);
+    const nobody = couple.length > 0 && couple.every(ex); // both names: one real name can equal a sample
+    const sample = (k: string) => ex(k) && (couple.includes(k) ? nobody : /parents$|^hosts$|^hashtag$/i.test(k));
     const media = new Set(fields.filter((f) => f.type === "image" || f.type === "gallery" || f.type === "video").map((f) => f.key));
     for (const [k, v] of Object.entries(prev.data)) {
-      if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "" && !isSampleValue(k, v, was)) carried[k] = v;
+      if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "" && !isSampleValue(k, v, was) && !sample(k)) carried[k] = v;
     }
     // Common aliases between templates
     const alias: Record<string, string[]> = {
@@ -34,7 +39,7 @@ export function defaultProject(templateId: string, prev?: Project): Project {
     };
     for (const [k, from] of Object.entries(alias)) {
       if (!keys.has(k) || carried[k]) continue;
-      const src = from.find((f) => prev.data[f]);
+      const src = from.find((f) => prev.data[f] && !sample(f));
       if (src) carried[k] = prev.data[src];
     }
     // Uploaded photos follow the couple: fill empty image slots in order, galleries get them all.

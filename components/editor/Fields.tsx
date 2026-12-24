@@ -1,4 +1,5 @@
 "use client";
+import { Row } from "./Scroll";
 import React, { useRef, useState } from "react";
 import type { Asset, EventItem, Field, FieldGroup } from "@/lib/types";
 import { compressImage, mediaDuration, readAsDataURL } from "@/lib/project";
@@ -47,18 +48,28 @@ function Label({ field, value }: { field: Field; value: any }) {
   );
 }
 
-function FieldInput({ field, value, set, onError }: { field: Field; value: any; set: Setter; onError: (m: string) => void }) {
+/** `sample` (phone studio): while the field still holds the design's example, the box is empty with the example as its
+    hint, so nobody has to delete someone else's name first. */
+export function FieldInput({ field, value, set, onError, sample, one }: { field: Field; value: any; set: Setter; onError: (m: string) => void; sample?: string; one?: OneEvent }) {
+  const [typed, setTyped] = useState(false); // someone really called what the example is called keeps their letters
+  const shown = !typed && sample !== undefined && value === sample ? "" : value ?? "";
+  const type = (v: string) => {
+    setTyped(true);
+    set(field.key, v);
+  };
   switch (field.type) {
     case "text":
       return (
         <div className="field">
-          <Label field={field} value={value} />
+          <Label field={field} value={shown} />
           <input
             className="input"
-            value={value ?? ""}
+            enterKeyHint="next"
+            autoComplete="off"
+            value={shown}
             maxLength={field.max}
-            placeholder={field.placeholder}
-            onChange={(e) => set(field.key, e.target.value)}
+            placeholder={sample ? "e.g. " + sample : field.placeholder}
+            onChange={(e) => type(e.target.value)}
           />
           {field.hint ? <div className="hint">{field.hint}</div> : null}
         </div>
@@ -69,11 +80,11 @@ function FieldInput({ field, value, set, onError }: { field: Field; value: any; 
           <Label field={field} value={value} />
           <textarea
             className="input"
-            rows={3}
-            value={value ?? ""}
+            rows={sample === undefined ? 3 : 2}
+            value={shown}
             maxLength={field.max}
-            placeholder={field.placeholder}
-            onChange={(e) => set(field.key, e.target.value)}
+            placeholder={sample ? "e.g. " + sample : field.placeholder}
+            onChange={(e) => type(e.target.value)}
           />
           {field.hint ? <div className="hint">{field.hint}</div> : null}
         </div>
@@ -119,7 +130,7 @@ function FieldInput({ field, value, set, onError }: { field: Field; value: any; 
     case "video":
       return <VideoField field={field} value={value} set={set} onError={onError} />;
     case "events":
-      return <EventsField field={field} value={value} set={set} />;
+      return <EventsField field={field} value={value} set={set} one={one} />;
   }
 }
 
@@ -198,7 +209,7 @@ function ImageField({ field, value, set, onError }: { field: Extract<Field, { ty
         </div>
       ) : (
         <Drop accept="image/*" onFiles={take}>
-          {busy ? "Processing..." : "Drop a photo or click to upload"}
+          {busy ? "Processing..." : <><span className="desk-only">Drop a photo or click to upload</span><span className="mob-only">+ Choose a photo</span></>}
         </Drop>
       )}
       {field.hint ? <div className="hint">{field.hint}</div> : null}
@@ -299,7 +310,7 @@ function VideoField({ field, value, set, onError }: { field: Extract<Field, { ty
         </div>
       ) : (
         <Drop accept="video/mp4,video/webm,video/quicktime" onFiles={take}>
-          {busy ? "Loading video..." : "Drop an MP4 / MOV / WebM clip"}
+          {busy ? "Loading video..." : <><span className="desk-only">Drop an MP4 / MOV / WebM clip</span><span className="mob-only">+ Choose a video</span></>}
         </Drop>
       )}
       {field.hint ? <div className="hint">{field.hint}</div> : null}
@@ -309,7 +320,10 @@ function VideoField({ field, value, set, onError }: { field: Extract<Field, { ty
 
 /* ---------------- multi-event list (Haldi, Mehendi, Sangeet, Pheras ...) ---------------- */
 
-function EventsField({ field, value, set }: { field: Extract<Field, { type: "events" }>; value: EventItem[] | null; set: Setter }) {
+/** The phone studio shows one function at a time, picked from a row of chips (`at` = items.length: adding one). */
+export type OneEvent = { at: number; open: (i: number) => void };
+
+function EventsField({ field, value, set, one }: { field: Extract<Field, { type: "events" }>; value: EventItem[] | null; set: Setter; one?: OneEvent }) {
   const items: EventItem[] = Array.isArray(value) ? value : [];
   const listId = "presets-" + field.key;
   const put = (next: EventItem[]) => set(field.key, next);
@@ -320,10 +334,12 @@ function EventsField({ field, value, set }: { field: Extract<Field, { type: "eve
     const next = items.slice();
     [next[i], next[j]] = [next[j], next[i]];
     put(next);
+    one?.open(j);
   };
   const add = (name: string) => {
     if (items.length >= field.max) return;
     const last = items[items.length - 1];
+    one?.open(items.length);
     put([...items, { name, date: last?.date ?? "", time: "", venue: last?.venue ?? "" }]);
   };
   const unused = field.presets.filter((p) => !items.some((e) => e.name.toLowerCase() === p.toLowerCase()));
@@ -340,15 +356,29 @@ function EventsField({ field, value, set }: { field: Extract<Field, { type: "eve
           <option key={p} value={p} />
         ))}
       </datalist>
+      {one ? (
+        <Row className="event-tabs" keep={one.at + "/" + items.length}>
+          {items.map((e, i) => (
+            <button key={i} className={i === one.at ? "on" : ""} aria-pressed={i === one.at} onClick={() => one.open(i)}>
+              {e.name || "New function"}
+            </button>
+          ))}
+          {items.length < field.max ? (
+            <button className={"add" + (one.at >= items.length ? " on" : "")} onClick={() => one.open(items.length)}>
+              + Add
+            </button>
+          ) : null}
+        </Row>
+      ) : null}
       <div className="events">
-        {items.map((e, i) => (
-          <div className="event" key={i}>
+        {items.map((e, i) => one && i !== one.at ? null : (
+          <div className="event" key={i} data-event={i}>
             <div className="event-head">
               <span className="event-n">{i + 1}</span>
               <input className="input" list={listId} value={e.name} placeholder="Function name" maxLength={30} onChange={(x) => patch(i, { name: x.target.value })} />
               <button className="mini" title="Move up" onClick={() => move(i, -1)} disabled={i === 0}>↑</button>
               <button className="mini" title="Move down" onClick={() => move(i, 1)} disabled={i === items.length - 1}>↓</button>
-              <button className="mini" title="Remove" onClick={() => put(items.filter((_, k) => k !== i))}>✕</button>
+              <button className="mini" title="Remove" aria-label={"Remove " + (e.name || "this function")} onClick={() => { put(items.filter((_, k) => k !== i)); one?.open(Math.max(0, i - 1)); }}>✕</button>
             </div>
             <div className="row2">
               <input className="input" type="date" value={e.date} onChange={(x) => patch(i, { date: x.target.value })} />
@@ -359,7 +389,7 @@ function EventsField({ field, value, set }: { field: Extract<Field, { type: "eve
           </div>
         ))}
       </div>
-      {items.length < field.max ? (
+      {items.length < field.max && (!one || one.at >= items.length) ? (
         <div className="chips" style={{ marginTop: 10 }}>
           {unused.slice(0, 6).map((p) => (
             <button key={p} className="chip add-chip" onClick={() => add(p)}>
@@ -371,7 +401,7 @@ function EventsField({ field, value, set }: { field: Extract<Field, { type: "eve
           </button>
         </div>
       ) : null}
-      {field.hint ? <div className="hint">{field.hint}</div> : null}
+      {field.hint && (!one || one.at >= items.length) ? <div className="hint">{field.hint}</div> : null}
     </div>
   );
 }
@@ -425,7 +455,8 @@ export function MusicPanel({
         </>
       ) : (
         <Drop accept="audio/*" onFiles={take}>
-          Drop an MP3 / M4A / WAV
+          <span className="desk-only">Drop an MP3 / M4A / WAV</span>
+          <span className="mob-only">+ Choose a song from your phone</span>
         </Drop>
       )}
     </div>

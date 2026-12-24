@@ -4,6 +4,7 @@ import { LazyPreview } from "@/components/LivePreview";
 import { CATEGORIES, COMMUNITIES, countIn, filterTemplates, type Filter } from "@/lib/catalog";
 import { DESIGNS } from "@/lib/templates";
 import { baseOf } from "@/lib/variants";
+import { MoreBelow, Row } from "./Scroll";
 import type { Orientation } from "@/lib/types";
 
 export function TemplateGallery({
@@ -26,7 +27,7 @@ export function TemplateGallery({
   const search = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    search.current?.focus();
+    if (window.matchMedia("(hover: hover)").matches) search.current?.focus(); // on a phone it would bring up the keyboard
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -38,7 +39,7 @@ export function TemplateGallery({
         <div>
           <h2>Templates</h2>
           <p>
-            {DESIGNS.length} designs for every function. Hover a card to play it.
+            {DESIGNS.length} designs for every function. <span className="desk-only">Hover a card to play it.</span>
           </p>
         </div>
         <input ref={search} className="input" placeholder="Search: haldi, south indian, nikah, gold..." value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} style={{ maxWidth: 320 }} />
@@ -55,7 +56,7 @@ export function TemplateGallery({
         </button>
       </div>
 
-      <div className="cat-tabs" role="tablist">
+      <Row className="cat-tabs" role="tablist" keep={f.category}>
         {(["all", ...CATEGORIES.map((c) => c.id)] as const).map((id) => {
           const c = CATEGORIES.find((x) => x.id === id);
           const n = countIn(DESIGNS, id);
@@ -67,16 +68,16 @@ export function TemplateGallery({
             </button>
           );
         })}
-      </div>
+      </Row>
 
-      <div className="comm-row">
+      <Row className="comm-row" keep={f.community}>
         <span>Community</span>
         {([{ id: "all", label: "All" }, ...COMMUNITIES] as { id: Filter["community"]; label: string }[]).map((c) => (
           <button key={c.id} className={"chip comm" + (f.community === c.id ? " on" : "")} onClick={() => setF({ ...f, community: c.id })}>
             {c.label}
           </button>
         ))}
-      </div>
+      </Row>
 
       <div className={"gallery-grid " + o}>
         {list.map((t) => (
@@ -107,6 +108,7 @@ export function TemplateGallery({
           </button>
         ))}
         {!list.length ? <div className="g-empty">No templates match. Try another category or clear the search.</div> : null}
+        <MoreBelow />
       </div>
     </div>
   );

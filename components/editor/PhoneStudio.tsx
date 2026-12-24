@@ -1,0 +1,654 @@
+"use client";
+import Link from "next/link";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Frame, Stage } from "@/components/Frame";
+import { LanguagePicker, languageOptions } from "@/components/LanguagePicker";
+import { LegalLinks } from "@/components/LegalLinks";
+import { AgreeNote } from "@/components/PayTrust";
+import { PosterThumb } from "@/components/PosterThumb";
+import { PriceTag } from "@/components/PriceTag";
+import { Logo } from "@/components/site/SiteHeader";
+import { track } from "@/lib/analytics";
+import { CATEGORIES, countIn } from "@/lib/catalog";
+import { PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
+import { sceneForField } from "@/lib/fieldScene";
+import { SIZES, type buildTimeline } from "@/lib/project";
+import { isFact, stepsFor, untouched, type StepId } from "@/lib/steps";
+import { DESIGNS } from "@/lib/templates";
+import type { CategoryId, EventItem, Project } from "@/lib/types";
+import { baseOf } from "@/lib/variants";
+import { FieldInput, MusicPanel } from "./Fields";
+import { MoreBelow, Row } from "./Scroll";
+import { GuestExperience, QuizPanel, RsvpPanel } from "./GuestPanels";
+
+/**
+ * The studio on phones (up to 860px; rebuilt 2026-12-24, owner: "editor space very limited in mobile, user lost here").
+ * Of 21 visitors who opened the studio that month, 14 never changed a field: under a small preview, a time slider and
+ * scene chips the form got a quarter of the screen, beside two "Get link" buttons.
+ *
+ * Now the invitation is the screen. Under it is one small step at a time (lib/steps.ts: Design, Names, Date, Venue,
+ * Photo), one or two boxes each, and one button that leads to the next and, at the end, to the link. Everything
+ * optional is behind "More", one tile per subject, in the same place, so the invitation never leaves the screen.
+ * Tapping words on the invitation opens the box they come from. While the keyboard is up the bars step aside and the
+ * invitation zooms to the words being typed.
+ *
+ * It holds no project state: app/create/page.tsx owns the project, the clock and the dialogs, for desktop too.
+ */
+type Props = {
+  project: Project;
+  main: ReturnType<typeof buildTimeline>;
+  T: number;
+  playing: boolean;
+  start: StepId;
+  linkLabel: string;
+  seek: (t: number) => void;
+  setPlaying: (on: boolean) => void;
+  togglePlay: () => void;
+  setField: (key: string, value: any) => void;
+  update: (patch: Partial<Project>) => void;
+  chooseTemplate: (id: string, source: "sidebar" | "gallery" | "language") => void;
+  getLink: () => void;
+  openGallery: () => void;
+  openExport: () => void;
+  importJSON: (f: File) => void;
+  reset: () => void;
+  say: (m: string) => void;
+};
+
+const AT = 0.72; // how far into its scene the invitation stands still: the words are all in (as on the posters)
+const TYPES = "input:not([type]),input[type=text],input[type=tel],textarea"; // what brings up a keyboard
+
+const ICONS: Record<StepId, React.ReactNode> = {
+  design: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
+  names: <path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z" />,
+  words: <path d="M4 6h16M4 12h16M4 18h10" />,
+  events: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
+  date: <path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4" />,
+  venue: <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z" />,
+  photo: <path d="M4 7h4l1.5-2.5h5L16 7h4v12H4zM12 16.2a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z" />,
+  more: <path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />,
+};
+
+export function PhoneStudio(props: Props) {
+  const { project, main, T, playing, linkLabel, seek, setPlaying, togglePlay, setField, update, chooseTemplate, getLink, say } = props;
+  const tpl = main.template;
+  const { steps, extras } = useMemo(() => stepsFor(tpl), [tpl]);
+  const [step, setStep] = useState<StepId>(props.start);
+  const [tile, setTile] = useState<string | null>(null); // under More: which subject is open
+  const [full, setFull] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [hint, setHint] = useState(true);
+  const [cat, setCat] = useState<CategoryId | "all">("all");
+  const [fn, setFn] = useState(0); // the function being edited, in designs that carry every function
+  const [focusKey, setFocusKey] = useState<string | null>(null);
+  const now = steps.find((s) => s.id === step);
+  const root = useRef<HTMLDivElement | null>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
+  const art = useRef<HTMLDivElement | null>(null);
+  const canvas = useRef<HTMLDivElement | null>(null);
+
+  // A design switch can take the open step away (a design with one function has no "Functions").
+  useEffect(() => {
+    if (step !== "more" && !steps.some((s) => s.id === step)) setStep(steps[1]?.id ?? "design");
+    setTile((x) => (x?.startsWith("x-") && !extras.some((e) => e.id === x) ? null : x));
+  }, [steps, extras, step]);
+
+  const seen = useRef(new Set<StepId>());
+  useEffect(() => {
+    if (seen.current.has(step)) return;
+    seen.current.add(step);
+    track("studio_step_viewed", { template_id: tpl.id, step });
+  }, [step, tpl.id]);
+
+  /* ---------- the screen: what the keyboard and the browser's bars leave ---------- */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const fit = () => {
+      root.current?.style.setProperty("--ps-h", Math.round(vv?.height ?? window.innerHeight) + "px");
+      root.current?.style.setProperty("--ps-top", Math.round(vv?.offsetTop ?? 0) + "px");
+    };
+    fit();
+    vv?.addEventListener("resize", fit);
+    vv?.addEventListener("scroll", fit);
+    window.addEventListener("resize", fit);
+    return () => {
+      vv?.removeEventListener("resize", fit);
+      vv?.removeEventListener("scroll", fit);
+      window.removeEventListener("resize", fit);
+    };
+  }, []);
+
+  /* ---------- scenes ---------- */
+  const showScene = useCallback(
+    (key: string) => {
+      const i = sceneForField(key, main.scenes);
+      if (i < 0) return;
+      setPlaying(false);
+      seek(main.slots[i].start + main.scenes[i].duration * AT);
+    },
+    [main, seek, setPlaying],
+  );
+  const showEvent = (n: number) => {
+    const i = main.scenes.findIndex((s) => s.id === "event-" + n);
+    if (i < 0) return false;
+    setPlaying(false);
+    seek(main.slots[i].start + main.scenes[i].duration * AT);
+    return true;
+  };
+  const openEvent = (n: number) => {
+    setFn(n);
+    added.current = !showEvent(n); // a function just added gets its scene on the next render
+  };
+  const added = useRef(false);
+  useEffect(() => {
+    if (added.current && showEvent(fn)) added.current = false;
+  });
+  const active = Math.max(0, main.slots.reduce((n, s, i) => (T >= s.start ? i : n), 0));
+  const toScene = (i: number) => {
+    if (i < 0 || i >= main.scenes.length) return;
+    seek(main.slots[i].start + (playing ? (main.scenes[i].in?.dur ?? 0) + 100 : main.scenes[i].duration * AT));
+  };
+
+  const go = (id: StepId) => {
+    setStep(id);
+    setTile(null);
+    setTyping(false);
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    const s = steps.find((x) => x.id === id);
+    if (id === "design") setPlaying(true);
+    else if (id === "events" && showEvent(fn)) return;
+    else if (s?.fields[0]) showScene(s.fields[0].key);
+  };
+  const at = steps.findIndex((s) => s.id === step);
+  const after = at >= 0 ? steps[at + 1] : undefined;
+
+  // A photo just added: show it.
+  const photoKey = steps.find((s) => s.id === "photo")?.fields[0]?.key;
+  const photo = photoKey ? project.data[photoKey] : null;
+  const hadPhoto = useRef(photo);
+  useEffect(() => {
+    if (photo && photo !== hadPhoto.current && photoKey && step === "photo") showScene(photoKey);
+    hadPhoto.current = photo;
+  }, [photo, photoKey, step, showScene]);
+
+  /* ---------- typing ---------- */
+  const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (leave.current && clearTimeout(leave.current)), []);
+  const onFocus = (e: React.FocusEvent) => {
+    const el = e.target as HTMLElement;
+    if (leave.current) clearTimeout(leave.current);
+    const ev = el.closest("[data-event]")?.getAttribute("data-event");
+    const key = el.closest("[data-field]")?.getAttribute("data-field") ?? null;
+    if (ev != null) {
+      showEvent(+ev);
+    } else if (key) showScene(key);
+    setFocusKey(ev != null ? "event-" + ev : key);
+    if (el.matches(TYPES)) {
+      setTyping(true);
+      setHint(false);
+    }
+  };
+  // Wait a moment: the next box may be about to take over, and a tap must land before the page moves back.
+  const onBlur = () => {
+    if (leave.current) clearTimeout(leave.current);
+    leave.current = setTimeout(() => setTyping(false), 250);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const el = e.target as HTMLElement;
+    if (e.key !== "Enter" || el.tagName !== "INPUT" || !el.matches(TYPES)) return;
+    e.preventDefault();
+    const boxes = [...(panel.current?.querySelectorAll<HTMLElement>(TYPES) ?? [])];
+    const next = boxes[boxes.indexOf(el) + 1];
+    if (next) next.focus();
+    else el.blur();
+  };
+
+  /* ---------- the invitation's size; zoomed to the words being typed ---------- */
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = canvas.current!;
+    const fit = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const { W, H: baseH } = SIZES[project.orientation];
+  const tall = project.orientation === "vertical";
+  // Full screen: the shape of this phone, as guests get it (LiveInvite).
+  const H = full && tall && box.w ? Math.max(1920, Math.min(2400, Math.round((W * box.h) / box.w))) : baseH;
+  const pad = full ? 0 : typing ? 6 : 12;
+  const fitW = Math.min(box.w - pad * 2, ((box.h - pad * 2) * W) / H);
+  const zoom = typing && tall && fitW < box.w * 0.7;
+  const artW = Math.max(40, zoom ? Math.min(box.w - 16, fitW * 2.4) : fitW);
+  const artH = (artW * H) / W;
+  const [spot, setSpot] = useState(0.3); // where the words being typed are, 0..1 from the top
+  const typedValue = focusKey?.startsWith("event-") ? (Object.values(project.data).find(Array.isArray) as EventItem[] | undefined)?.[+focusKey.slice(6)]?.name : focusKey ? project.data[focusKey] : null;
+  useLayoutEffect(() => {
+    if (!zoom || !art.current) return;
+    const y = whereIs(art.current, String(typedValue ?? ""));
+    if (y != null) setSpot((v) => (Math.abs(v - y) > 0.015 ? y : v));
+  }, [zoom, typedValue, T, artW]);
+  const top = zoom ? Math.max(box.h - artH - 8, Math.min(8, box.h / 2 - spot * artH)) : (box.h - artH) / 2;
+
+  /* ---------- touching the invitation: words open their box, a swipe changes the scene ---------- */
+  const down = useRef<{ x: number; y: number } | null>(null);
+  const openField = (key: string) => {
+    const s = steps.find((x) => x.fields.some((f) => f.key === key));
+    const e = extras.find((x) => x.fields.some((f) => f.key === key));
+    if (!s && !e) return false;
+    // Now, not on the next render: iPhones open the keyboard only for a focus inside the tap itself.
+    flushSync(() => {
+      setHint(false);
+      setPlaying(false);
+      setStep(s ? s.id : "more");
+      setTile(s ? null : e!.id);
+    });
+    panel.current?.querySelector<HTMLElement>('[data-field="' + key + '"] ' + "input:not([type=file]),[data-field=\"" + key + '"] textarea')?.focus({ preventScroll: true });
+    return true;
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const d = down.current;
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.4) toScene(active + (dx < 0 ? 1 : -1));
+    if (Math.hypot(dx, dy) > 12) down.current = null; // no tap
+  };
+  // On the click, not on pointerup: the click that follows a touch would take the focus away from the box again.
+  const onTap = (e: React.MouseEvent) => {
+    if (!down.current) return;
+    down.current = null;
+    if (full || typing) return typing ? undefined : togglePlay();
+    const key = art.current ? fieldAt(art.current, e.clientX, e.clientY, project.data, (k) => sceneForField(k, main.scenes) === active) : null;
+    if (key && openField(key)) return;
+    // Words that are not a field as typed (a date is written out): the step this scene belongs to.
+    const ev = main.scenes[active].id.match(/^event-(\d+)$/);
+    if (key === "" && ev && steps.some((x) => x.id === "events")) {
+      setHint(false);
+      setStep("events");
+      setTile(null);
+      return openEvent(+ev[1]);
+    }
+    if (key === "") {
+      const s = steps.find((x) => x.fields.some((f) => sceneForField(f.key, main.scenes) === active));
+      if (s) {
+        setHint(false);
+        return go(s.id);
+      }
+    }
+    togglePlay();
+  };
+
+  /* ---------- pieces ---------- */
+  const pal = tpl.palettes.find((p) => p.id === project.paletteId) ?? tpl.palettes[0];
+  const chosen = baseOf(project.templateId);
+  const pick = useRef(chooseTemplate);
+  pick.current = chooseTemplate;
+  // Kept between renders: while the invitation plays, this component renders once a frame.
+  const posters = useMemo(
+    () =>
+      DESIGNS.filter((t) => cat === "all" || t.categories.includes(cat)).map((t) => (
+        <button key={t.id} className={t.id === chosen ? "on" : ""} onClick={() => pick.current(t.id, "sidebar")} aria-pressed={t.id === chosen}>
+          <span>
+            <PosterThumb t={t} />
+          </span>
+          {t.name}
+        </button>
+      )),
+    [cat, chosen],
+  );
+  const cats = useMemo(() => (["all", ...CATEGORIES.map((c) => c.id)] as (CategoryId | "all")[]).filter((c) => c === "all" || countIn(DESIGNS, c) > 0), []);
+  const field = (f: (typeof steps)[number]["fields"][number]) => (
+    <div key={f.key} data-field={f.key} className={"ps-f t-" + f.type}>
+      <FieldInput
+        field={f}
+        value={project.data[f.key]}
+        set={setField}
+        onError={say}
+        one={f.type === "events" ? { at: fn, open: openEvent } : undefined}
+        sample={isFact(f.key) && typeof tpl.defaults[f.key] === "string" && tpl.defaults[f.key] ? tpl.defaults[f.key] : undefined}
+      />
+    </div>
+  );
+  // What still shows the design's example (names, date, venue, functions): said once, at the end, as a shortcut. No stopper.
+  const isDone = (id: StepId) => {
+    const s = steps.find((x) => x.id === id);
+    if (!s || !s.fields.length) return id === "design";
+    if (id === "photo") return s.fields.some((f) => (Array.isArray(project.data[f.key]) ? project.data[f.key].length : project.data[f.key]));
+    return s.fields.some((f) => !untouched(f.key, project.data[f.key], tpl.defaults));
+  };
+  const examples = steps.filter((s) => s.id !== "design" && s.id !== "photo" && !isDone(s.id));
+  const parents = extras.find((e) => e.fields.some((f) => /parents$/i.test(f.key)));
+
+  const languages = languageOptions(project.templateId).length > 0;
+  const tiles: { id: string; title: string; note: string }[] = [
+    ...extras.map((e) => ({ id: e.id, title: e.title, note: noteOf(e.fields.map((f) => project.data[f.key])) })),
+    { id: "music", title: "Music", note: project.music?.name ?? "Add a song" },
+    { id: "rsvp", title: "RSVP", note: project.rsvp?.mode === "off" ? "Off" : project.rsvp?.mode === "form" ? "A short form" : "On WhatsApp" },
+    ...(languages ? [{ id: "language", title: "Language", note: languageOptions(project.templateId).find((o) => o.id === project.templateId)?.label ?? "" }] : []),
+    { id: "quiz", title: "Couple quiz", note: project.quiz?.on ? "On" : "Off" },
+    { id: "guest", title: "Guest extras", note: "Tap to shower, buttons" },
+    { id: "pace", title: "Speed & shape", note: tall ? "Phone shape" : "TV shape" },
+  ];
+
+  const tileBody = () => {
+    const e = extras.find((x) => x.id === tile);
+    if (e) return <div className="ps-fields">{e.fields.map(field)}</div>;
+    if (tile === "music") return <MusicPanel music={project.music} setMusic={(m) => update({ music: m })} onError={say} />;
+    if (tile === "rsvp") return <Open><RsvpPanel project={project} update={update} /></Open>;
+    if (tile === "quiz") return <Open><QuizPanel project={project} update={update} /></Open>;
+    if (tile === "guest") return <Open><GuestExperience project={project} update={update} /></Open>;
+    if (tile === "language") return <LanguagePicker templateId={project.templateId} onChange={(id) => chooseTemplate(id, "language")} />;
+    return (
+      <div className="ps-fields">
+        <div className="ps-shape" role="radiogroup" aria-label="Shape">
+          {(["vertical", "horizontal"] as const).map((o) => (
+            <button key={o} role="radio" aria-checked={project.orientation === o} className={project.orientation === o ? "on" : ""} onClick={() => update({ orientation: o })}>
+              {o === "vertical" ? "Phone (upright)" : "TV (wide)"}
+            </button>
+          ))}
+        </div>
+        <label className="field">
+          <span className="lbl">
+            <span>Speed</span>
+            <em>{(main.total / project.speed / 1000).toFixed(0)} seconds</em>
+          </span>
+          <input className="range" type="range" min={0.7} max={1.4} step={0.05} value={project.speed} onChange={(e2) => update({ speed: +e2.target.value })} />
+        </label>
+        <button className="btn sm ghost" onClick={props.reset}>
+          Start this design again
+        </button>
+      </div>
+    );
+  };
+
+  const last = !after && step !== "more";
+  return (
+    <div ref={root} className={"ps" + (typing ? " typing" : "") + (full ? " full" : "")}>
+      <header className="ps-top">
+        <Logo />
+        <div className="ps-top-r">
+          <button className="ps-link" onClick={getLink}>
+            Get link
+          </button>
+          <button className="ps-dots" onClick={() => setMenu((m) => !m)} aria-label="Menu" aria-expanded={menu}>
+            ⋯
+          </button>
+          {menu ? (
+            <>
+              <div className="menu-scrim" onClick={() => setMenu(false)} />
+              <div className="menu" role="menu">
+                <button role="menuitem" onClick={() => { setMenu(false); props.openGallery(); }}>
+                  All designs
+                </button>
+                <Link role="menuitem" href="/">
+                  Home
+                </Link>
+                <label role="menuitem">
+                  <input type="file" accept="application/json" hidden onChange={(e) => { setMenu(false); if (e.target.files?.[0]) props.importJSON(e.target.files[0]); }} />
+                  Open a saved project
+                </label>
+                {VIDEO_EXPORT ? (
+                  <button role="menuitem" onClick={() => { setMenu(false); props.openExport(); }}>
+                    Export MP4
+                  </button>
+                ) : null}
+                <LegalLinks className="menu-legal" />
+              </div>
+            </>
+          ) : null}
+        </div>
+      </header>
+
+      {/* ---------- the invitation ---------- */}
+      <main className="ps-canvas" ref={canvas} style={{ background: "linear-gradient(180deg, " + pal.bg2 + ", " + pal.bg + ")" }}>
+        <div
+          className="ps-touch"
+          onPointerDown={(e) => {
+            down.current = { x: e.clientX, y: e.clientY };
+            if (typing) e.preventDefault(); // keep the keyboard
+          }}
+          onPointerUp={onUp}
+          onClick={onTap}
+          onPointerCancel={() => (down.current = null)}
+        >
+          {box.w ? (
+            <div ref={art} className="ps-art" style={{ width: artW, height: artH, transform: "translate(" + ((box.w - artW) / 2).toFixed(1) + "px, " + top.toFixed(1) + "px)" }}>
+              <Stage W={W} H={H}>
+                <Frame project={project} template={tpl} theme={main.theme} scenes={main.scenes} slots={main.slots} total={main.total} T={Math.min(T, main.total)} height={full && tall ? H : undefined} playing={playing} />
+              </Stage>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="ps-bars" aria-label="Scenes">
+          {main.scenes.map((s, i) => (
+            <button key={s.id} onClick={() => toScene(i)} aria-label={s.label} aria-current={i === active}>
+              <i>
+                <b style={{ width: (i < active ? 1 : i > active ? 0 : Math.max(0.04, Math.min(1, (T - main.slots[i].start) / s.duration))) * 100 + "%" }} />
+              </i>
+            </button>
+          ))}
+        </div>
+        <button className="ps-round play" onClick={togglePlay} aria-label={playing ? "Pause" : "Play"}>
+          <svg width="16" height="16" viewBox="0 0 14 14">
+            <path d={playing ? "M2 1h3.5v12H2zM8.5 1H12v12H8.5z" : "M3 1 13 7 3 13z"} fill="currentColor" />
+          </svg>
+        </button>
+        <button
+          className="ps-round big"
+          onClick={() => {
+            setFull(!full);
+            if (!full) {
+              seek(0);
+              setPlaying(true);
+            }
+          }}
+          aria-label={full ? "Back to editing" : "Watch full screen"}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d={full ? "M6 6l12 12M18 6L6 18" : "M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"} />
+          </svg>
+        </button>
+        {step === "design" && !full ? (
+          <div className="ps-colours" role="radiogroup" aria-label="Colours">
+            {tpl.palettes.map((p) => (
+              <button key={p.id} role="radio" aria-checked={p.id === pal.id} aria-label={p.name} className={p.id === pal.id ? "on" : ""} onClick={() => update({ paletteId: p.id })}>
+                <i style={{ background: "linear-gradient(135deg, " + p.bg + " 50%, " + p.accent + " 50%)" }} />
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {step === "design" && languages && !full ? (
+          <button className="ps-lang" onClick={() => { setStep("more"); setTile("language"); }}>
+            Language: {languageOptions(project.templateId).find((o) => o.id === project.templateId)?.label} ›
+          </button>
+        ) : null}
+        {hint && step === steps[1]?.id && !full && !typing ? <div className="ps-hint">Tap any words to change them</div> : null}
+      </main>
+
+      {/* ---------- one step at a time ---------- */}
+      <section className="ps-panel" ref={panel} onFocus={onFocus} onBlur={onBlur} onKeyDown={onKeyDown} aria-label={now?.label ?? "More"}>
+        {step === "design" ? (
+          <>
+            <Row className="ps-cats" keep={cat}>
+              {cats.map((id) => (
+                <button key={id} className={cat === id ? "on" : ""} onClick={() => setCat(id)}>
+                  {id === "all" ? "All" : CATEGORIES.find((c) => c.id === id)!.label}
+                </button>
+              ))}
+            </Row>
+            <Row className="ps-designs" keep={cat + chosen}>
+              {posters}
+              <button className="all" onClick={props.openGallery}>
+                <span>See all {DESIGNS.length}</span>
+                &nbsp;
+              </button>
+            </Row>
+          </>
+        ) : step === "more" ? (
+          tile ? (
+            <>
+              <div className="ps-head">
+                <button onClick={() => { setTile(null); setTyping(false); }} aria-label="Back">
+                  ‹
+                </button>
+                <b>{tiles.find((x) => x.id === tile)?.title}</b>
+                <button className="done" onClick={() => { setTile(null); setTyping(false); }}>
+                  Done
+                </button>
+              </div>
+              <div className="ps-scroll" key={tile}>
+                {tileBody()}
+                <MoreBelow />
+              </div>
+            </>
+          ) : (
+            <div className="ps-scroll">
+              <div className="ps-tiles">
+                {tiles.map((x) => (
+                  <button
+                    key={x.id}
+                    onClick={() => {
+                      setTile(x.id);
+                      const first = extras.find((e) => e.id === x.id)?.fields[0];
+                      if (first) showScene(first.key);
+                    }}
+                  >
+                    <b>{x.title}</b>
+                    <small>{x.note || "Add"}</small>
+                  </button>
+                ))}
+              </div>
+              <MoreBelow />
+            </div>
+          )
+        ) : (
+          <div className="ps-scroll" key={step}>
+            <div className={"ps-fields " + step}>{now?.fields.map(field)}</div>
+            {step === "names" && parents && !typing ? (
+              <button className="ps-side" onClick={() => { setStep("more"); setTile(parents.id); showScene(parents.fields.find((f) => /parents$/i.test(f.key))!.key); }}>
+                Parents&rsquo; names{parents.fields.some((f) => /parents$/i.test(f.key) && project.data[f.key] && untouched(f.key, project.data[f.key], tpl.defaults)) ? " (now an example)" : ""} ›
+              </button>
+            ) : null}
+            <MoreBelow />
+          </div>
+        )}
+
+        {step !== "more" ? (
+          // Pressing the button must not close the keyboard first: the page would move and the tap would miss.
+          <div className="ps-go" onPointerDown={(e) => typing && e.preventDefault()}>
+            <button className="btn primary" onClick={() => (last ? getLink() : go(after!.id))}>
+              {last ? linkLabel : step === "photo" ? "Next" : step === "design" ? "Use this design" : "Next: " + after!.next} →
+            </button>
+            {last && !typing ? (
+              <>
+                {examples.length ? (
+                  <p>
+                    Still an example:{" "}
+                    {examples.map((s, i) => (
+                      <React.Fragment key={s.id}>
+                        {i ? ", " : ""}
+                        <button onClick={() => go(s.id)}>{s.label.toLowerCase()}</button>
+                      </React.Fragment>
+                    ))}
+                  </p>
+                ) : null}
+                {PAYMENTS ? (
+                  <p>
+                    The link is free. <b><PriceTag /> once</b> removes the watermark.
+                  </p>
+                ) : null}
+                <AgreeNote creating />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </section>
+
+      <nav className="ps-nav" aria-label="Steps">
+        {[...steps, { id: "more" as const, label: "More" }].map((s) => (
+          <button key={s.id} className={step === s.id ? "on" : ""} aria-current={step === s.id ? "step" : undefined} onClick={() => go(s.id)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              {ICONS[s.id]}
+            </svg>
+            {s.label}
+            {s.id !== "design" && s.id !== "more" && isDone(s.id) ? <i aria-label="done">✓</i> : null}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+/** A panel of GuestPanels.tsx is a <details>; here its tile is already the heading, so it is simply open. */
+function Open({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => ref.current?.querySelectorAll("details").forEach((d) => (d.open = true)));
+  return (
+    <div ref={ref} className="ps-open">
+      {children}
+    </div>
+  );
+}
+
+const noteOf = (values: any[]) => String(values.find((v) => typeof v === "string" && v.trim()) ?? "").split("\n")[0].slice(0, 60);
+
+/* ---------- finding words on the drawn invitation ---------- */
+const squash = (s: string) => s.toLowerCase().replace(/[\s\u200b]+/g, "");
+
+function* words(root: Element): Generator<{ node: Text; rect: DOMRect }> {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode as Text;
+    if (!node.data.trim()) continue;
+    const r = document.createRange();
+    r.selectNodeContents(node);
+    const rect = r.getBoundingClientRect();
+    if (rect.width && rect.height) yield { node, rect };
+  }
+}
+
+/** How far down the invitation (0..1) this text stands, or null when it is not on it now. */
+function whereIs(art: Element, text: string): number | null {
+  const want = squash(text.split("\n")[0]);
+  if (!want) return null;
+  const all = art.getBoundingClientRect();
+  let best: { y: number; n: number } | null = null;
+  for (const { node, rect } of words(art)) {
+    const s = squash(node.data);
+    if (!(want.includes(s) || s.includes(want))) continue;
+    const n = Math.min(s.length, want.length);
+    if (n >= Math.min(2, want.length) && (!best || n > best.n)) best = { y: (rect.top + rect.height / 2 - all.top) / all.height, n };
+  }
+  return best ? Math.max(0, Math.min(1, best.y)) : null;
+}
+
+/** The field whose words were tapped; "" = words that are no field's own text; null = no words there. */
+function fieldAt(art: Element, x: number, y: number, data: Record<string, any>, inScene: (key: string) => boolean): string | null {
+  const PAD = 14;
+  let hit: Text | null = null, near = Infinity;
+  for (const { node, rect } of words(art)) {
+    if (x < rect.left - PAD || x > rect.right + PAD || y < rect.top - PAD || y > rect.bottom + PAD) continue;
+    const far = Math.abs(y - (rect.top + rect.height / 2)) + Math.max(0, rect.left - x, x - rect.right);
+    if (far < near) (near = far), (hit = node);
+  }
+  if (!hit) return null;
+  const fields = Object.entries(data).filter((e): e is [string, string] => typeof e[1] === "string" && !!e[1].trim() && !/^\d{4}-\d\d-\d\d$|^\d\d:\d\d$/.test(e[1]));
+  // Words are often split into pieces (one span per word or letter): climb until a parent's text is a whole field or line.
+  let el: Element | null = hit.parentElement;
+  for (let n = 0; el && el !== art && n < 7; n++, el = el.parentElement) {
+    const s = squash(el.textContent ?? "");
+    if (s.length > 160) break;
+    const same = fields.filter(([, v]) => squash(v) === s || v.split("\n").some((l) => squash(l) === s));
+    if (same.length) return (same.find(([k]) => inScene(k)) ?? same[0])[0];
+  }
+  const s = squash(hit.data);
+  if (s.length > 2) {
+    const has = fields.filter(([k, v]) => inScene(k) && squash(v).includes(s));
+    if (has.length) return has[0][0];
+  }
+  return "";
+}

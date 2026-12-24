@@ -36,6 +36,8 @@ export type Events = {
   /** The studio (/create) finished loading a project. has_design_param: arrived with a chosen design
       (?template=); has_draft: this browser had a saved invite; has_names: names typed on the site came along. */
   studio_opened: { template_id: string; has_design_param: boolean; has_draft: boolean; has_names: boolean };
+  /** Phone studio: a step was opened (lib/steps.ts), once per step and visit: shows where people stop. */
+  studio_step_viewed: { template_id: string; step: "design" | "names" | "words" | "events" | "date" | "venue" | "photo" | "more" };
   /** The first field the couple changed in this studio visit (the field's key, never its content). */
   invite_edit_started: { template_id: string; field: string };
   /** language: the studio's Language row switched the design to another language version (lib/variants.ts). */

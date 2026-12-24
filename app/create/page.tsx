@@ -3,6 +3,8 @@ import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { ExportDialog } from "@/components/editor/ExportDialog";
+import { MoreBelow, Row } from "@/components/editor/Scroll";
+import { PhoneStudio } from "@/components/editor/PhoneStudio";
 import { GetLink } from "@/components/editor/ShareDialog";
 import { AgreeNote } from "@/components/PayTrust";
 import { FieldGroups, MusicPanel } from "@/components/editor/Fields";
@@ -27,7 +29,9 @@ import { PalettePicker } from "@/components/PalettePicker";
 import { baseOf } from "@/lib/variants";
 import { Logo } from "@/components/site/SiteHeader";
 import { startAnalytics, track, setPageProps } from "@/lib/analytics";
+import type { StepId } from "@/lib/steps";
 import { type CategoryId, type Orientation, type Project } from "@/lib/types";
+import "./phone.css";
 
 type View = Orientation | "both";
 
@@ -41,9 +45,8 @@ export default function Editor() {
   const [toast, setToast] = useState<string | null>(null);
   const [gallery, setGallery] = useState(false);
   const [cat, setCat] = useState<CategoryId | "all">("all");
-  // Phones: one section at a time under the preview (bottom tabs), and a ⋯ menu for the rest of the top bar.
-  const [tab, setTab] = useState<"design" | "details" | "preview">("design");
-  const [menu, setMenu] = useState(false);
+  // Phones get their own studio (components/editor/PhoneStudio.tsx); this page keeps the project, the clock and the dialogs.
+  const [start, setStart] = useState<StepId>("design");
   const [narrow, setNarrow] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
 
@@ -74,13 +77,13 @@ export default function Editor() {
           const pal = want.palettes.find((x) => x.id === q.get("palette"));
           const o = q.get("o");
           proj = { ...proj, paletteId: pal?.id ?? proj.paletteId, orientation: o === "horizontal" || o === "vertical" ? o : proj.orientation };
-          setTab("details"); // they just chose the design on its page: phones go straight to their names
+          setStart("names"); // they just chose the design on its page: phones go straight to their names
         }
         // Names typed in the home hero or on the template page: they see them in the invite from the first frame.
         const names = takeStart();
         if (names) {
           proj = { ...proj, data: withNames(getTemplate(proj.templateId), proj.data, names) };
-          setTab("details");
+          setStart("names");
         }
         setProject(proj);
         setView(proj.orientation);
@@ -110,8 +113,9 @@ export default function Editor() {
 
   /* ---------- timelines (one per visible orientation) ---------- */
   const drawn = useArt(project ? getTemplate(project.templateId) : null);
-  const tlV = useMemo(() => (project && drawn ? buildTimeline({ ...project, orientation: "vertical" }) : null), [project, drawn]);
-  const tlH = useMemo(() => (project && drawn ? buildTimeline({ ...project, orientation: "horizontal" }) : null), [project, drawn]);
+  // Phones show one orientation: the other one is not worked out on every letter typed.
+  const tlV = useMemo(() => (project && drawn && (!narrow || project.orientation === "vertical") ? buildTimeline({ ...project, orientation: "vertical" }) : null), [project, drawn, narrow]);
+  const tlH = useMemo(() => (project && drawn && (!narrow || project.orientation === "horizontal") ? buildTimeline({ ...project, orientation: "horizontal" }) : null), [project, drawn, narrow]);
   const main = project ? (project.orientation === "vertical" ? tlV : tlH) : null;
   const loaded = !!main;
   const total = main?.total ?? 1;
@@ -231,7 +235,6 @@ export default function Editor() {
 
   const getLink = () => {
     if (project) track("share_dialog_opened", { template_id: project.templateId });
-    setMenu(false);
     setPlaying(false);
     setSharing(true);
   };
@@ -244,15 +247,8 @@ export default function Editor() {
       site promotes the free invitation page and link, so it doesn't mention video at all. */
   const openExport = () => {
     track("video_export_clicked", { is_available: VIDEO_EXPORT });
-    setMenu(false);
     setPlaying(false);
     setExporting(true);
-  };
-
-  /** Phone tabs. Preview fills the screen and starts playing. */
-  const goTab = (t: "design" | "details" | "preview") => {
-    setTab(t);
-    if (t === "preview" && !playing) togglePlay();
   };
 
   const importJSON = async (f: File) => {
@@ -268,26 +264,85 @@ export default function Editor() {
     }
   };
 
-  if (!project || !main || !tlV || !tlH) {
+  if (!project || !main) {
     return <div className="studio-loading">Loading studio…</div>;
   }
 
   const tpl = main.template;
   const linkLabel = occasionOf(tpl.id)?.link ?? "Get wedding link";
-  // Colours sit right under the preview: on the canvas on desktop, at the top of the Design panel on phones.
+  const dialogs = (
+    <>
+      {music ? <audio ref={audio} src={music.src} preload="auto" /> : null}
+      {exporting ? <ExportDialog project={project} onClose={() => setExporting(false)} /> : null}
+      {sharing ? <GetLink project={project} onClose={() => setSharing(false)} /> : null}
+      {gallery ? (
+        <TemplateGallery
+          current={project.templateId}
+          orientation={project.orientation}
+          initial={{ category: cat }}
+          onClose={() => setGallery(false)}
+          onPick={(id) => {
+            setGallery(false);
+            chooseTemplate(id, "gallery");
+          }}
+        />
+      ) : null}
+      {toast ? <div className="toast">{toast}</div> : null}
+    </>
+  );
+  const reset = () => {
+    if (confirm("Reset all fields for this template?")) setProject(defaultProject(project.templateId));
+  };
+
+  if (narrow) {
+    return (
+      <>
+        <PhoneStudio
+          project={project}
+          main={main}
+          T={T}
+          playing={playing}
+          start={start}
+          linkLabel={linkLabel}
+          seek={seek}
+          setPlaying={setPlaying}
+          togglePlay={togglePlay}
+          setField={setField}
+          update={(patch) => {
+            if (patch.orientation) setView(patch.orientation);
+            update(patch);
+          }}
+          chooseTemplate={chooseTemplate}
+          getLink={openShare}
+          openGallery={() => {
+            setPlaying(false);
+            setGallery(true);
+          }}
+          openExport={openExport}
+          importJSON={importJSON}
+          reset={reset}
+          say={say}
+        />
+        {dialogs}
+      </>
+    );
+  }
+  if (!tlV || !tlH) return null; // both are there on wide screens
+
+  // Colours sit right under the preview.
   const palNow = tpl.palettes.find((p) => p.id === project.paletteId) ?? tpl.palettes[0];
-  const colours = <PalettePicker palettes={tpl.palettes} value={palNow.id} onChange={(id) => update({ paletteId: id })} />;
+  const colours = <PalettePicker row palettes={tpl.palettes} value={palNow.id} onChange={(id) => update({ paletteId: id })} />;
   // Haldi, Mehendi, Sangeet, Reception and Engagement come in every state language too (lib/variants.ts).
   const hasLanguages = languageOptions(project.templateId).length > 0;
   const languages = <LanguagePicker templateId={project.templateId} onChange={(id) => chooseTemplate(id, "language")} />;
-  const showBoth = view === "both" && !narrow; // side by side needs a wide screen
+  const showBoth = view === "both";
   const activeScene = [...main.slots].reverse().find((s) => T >= s.start) ?? main.slots[0];
 
   const renderStage = (o: Orientation) => {
     const tl = o === "vertical" ? tlV : tlH;
     const { W, H } = SIZES[o];
     return (
-      <Stage W={W} H={H} pad={narrow ? 10 : view === "both" ? 18 : 28}>
+      <Stage W={W} H={H} pad={view === "both" ? 18 : 28}>
         <Frame
           project={{ ...project, orientation: o }}
           template={tl.template}
@@ -303,7 +358,7 @@ export default function Editor() {
   };
 
   return (
-    <div className="app" data-tab={tab}>
+    <div className="app">
       {/* ---------------- top bar ---------------- */}
       <header className="topbar">
         <div className="brand">
@@ -312,7 +367,7 @@ export default function Editor() {
             <Link href="/templates">Templates</Link> / {tpl.name}
           </span>
         </div>
-        <ol className="flow desk-only" aria-label="Steps">
+        <ol className="flow" aria-label="Steps">
           <li>
             <b>01</b> Design
           </li>
@@ -338,65 +393,28 @@ export default function Editor() {
           </button>
         </div>
 
-        <label className="btn ghost desk-only" style={{ cursor: "pointer" }} title="Open a saved project file">
+        <label className="btn ghost" style={{ cursor: "pointer" }} title="Open a saved project file">
           <input type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importJSON(e.target.files[0])} />
           Open
         </label>
         {VIDEO_EXPORT ? (
           <>
-            <button className="btn desk-only" onClick={openShare} title="A link that plays the invitation in your guests' browser">
+            <button className="btn" onClick={openShare} title="A link that plays the invitation in your guests' browser">
               {linkLabel}
             </button>
-            <button className="btn primary desk-only" onClick={openExport}>
+            <button className="btn primary" onClick={openExport}>
               Export MP4
             </button>
           </>
         ) : (
-          <button className="btn primary desk-only" onClick={openShare} title="A link that plays the invitation in your guests' browser">
+          <button className="btn primary" onClick={openShare} title="A link that plays the invitation in your guests' browser">
             {linkLabel}
           </button>
         )}
-        <div className="more mob-only">
-          <button className="btn ghost more-btn" onClick={() => setMenu((m) => !m)} aria-label="More" aria-expanded={menu}>
-            ⋯
-          </button>
-          {menu ? (
-            <>
-              <div className="menu-scrim" onClick={() => setMenu(false)} />
-              <div className="menu" role="menu">
-                <button role="menuitem" onClick={() => { setMenu(false); setPlaying(false); setGallery(true); }}>
-                  ▦ Browse all templates
-                </button>
-                <label role="menuitem">
-                  <input type="file" accept="application/json" hidden onChange={(e) => { setMenu(false); if (e.target.files?.[0]) importJSON(e.target.files[0]); }} />
-                  ⇪ Open a saved project
-                </label>
-                {VIDEO_EXPORT ? (
-                  <button role="menuitem" onClick={openExport}>
-                    ⬇ Export MP4
-                  </button>
-                ) : null}
-                <LegalLinks className="menu-legal" />
-              </div>
-            </>
-          ) : null}
-        </div>
       </header>
 
-      {/* ---------------- left: templates (phones: colours first, the Design panel sits right under the preview) ---------------- */}
+      {/* ---------------- left: templates ---------------- */}
       <aside className="left">
-        <div className="looks-m mob-only">
-          <div className="section-title">
-            Colours
-          </div>
-          {colours}
-          {hasLanguages ? (
-            <>
-              <div className="section-title">Language</div>
-              {languages}
-            </>
-          ) : null}
-        </div>
         <button className="btn browse" onClick={() => { setPlaying(false); setGallery(true); }}>
           ▦ Browse all {DESIGNS.length} templates
         </button>
@@ -434,11 +452,7 @@ export default function Editor() {
         </div>
 
         <LegalLinks />
-        <div className="next-cta mob-only">
-          <button className="btn primary" onClick={() => goTab("details")}>
-            Next: add your names →
-          </button>
-        </div>
+        <MoreBelow />
       </aside>
 
       {/* ---------------- centre: canvas + transport ---------------- */}
@@ -460,7 +474,7 @@ export default function Editor() {
               renderStage(project.orientation)
             )}
           </div>
-          <div className="looks desk-only">
+          <div className="looks">
             <span className="looks-label">
               Colours
             </span>
@@ -488,7 +502,7 @@ export default function Editor() {
             </span>
             <Scrubber T={T} total={total} slots={main.slots} onSeek={seek} />
           </div>
-          <div className="scenes">
+          <Row className="scenes" keep={activeScene?.index}>
             {main.scenes.map((s, i) => (
               <button
                 key={s.id}
@@ -498,7 +512,7 @@ export default function Editor() {
                 {i + 1}. {s.label}
               </button>
             ))}
-          </div>
+          </Row>
         </div>
       </main>
 
@@ -541,9 +555,7 @@ export default function Editor() {
             </div>
             <button
               className="btn sm ghost"
-              onClick={() => {
-                if (confirm("Reset all fields for this template?")) setProject(defaultProject(project.templateId));
-              }}
+              onClick={reset}
             >
               Reset template fields
             </button>
@@ -561,48 +573,10 @@ export default function Editor() {
           ) : null}
           <AgreeNote creating />
         </div>
+        <MoreBelow />
       </aside>
 
-      {/* ---------------- phones: bottom tabs ---------------- */}
-      <nav className="mtabs" aria-label="Sections">
-        {(
-          [
-            ["design", "Design", <path key="d" d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />],
-            ["details", "Details", <path key="t" d="M4 6h16M4 12h16M4 18h10" />],
-            ["preview", "Preview", <path key="p" d="M8 5v14l11-7z" />],
-          ] as const
-        ).map(([id, label, icon]) => (
-          <button key={id} className={"mtab" + (tab === id ? " on" : "")} onClick={() => goTab(id)} aria-current={tab === id}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              {icon}
-            </svg>
-            {label}
-          </button>
-        ))}
-        <button className="mtab share" onClick={openShare}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
-          </svg>
-          Get link
-        </button>
-      </nav>
-
-      {music ? <audio ref={audio} src={music.src} preload="auto" /> : null}
-      {exporting ? <ExportDialog project={project} onClose={() => setExporting(false)} /> : null}
-      {sharing ? <GetLink project={project} onClose={() => setSharing(false)} /> : null}
-      {gallery ? (
-        <TemplateGallery
-          current={project.templateId}
-          orientation={project.orientation}
-          initial={{ category: cat }}
-          onClose={() => setGallery(false)}
-          onPick={(id) => {
-            setGallery(false);
-            chooseTemplate(id, "gallery");
-          }}
-        />
-      ) : null}
-      {toast ? <div className="toast">{toast}</div> : null}
+      {dialogs}
     </div>
   );
 }

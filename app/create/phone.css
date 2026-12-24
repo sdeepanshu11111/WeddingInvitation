@@ -1,0 +1,135 @@
+/* The studio on phones (components/editor/PhoneStudio.tsx). Top to bottom: a thin bar, the invitation (whatever height is
+   left), one small step, the steps' tabs. --ps-h / --ps-top are what the keyboard leaves of the screen (visualViewport). */
+.ps { position: fixed; left: 0; right: 0; top: var(--ps-top, 0); height: var(--ps-h, 100dvh); display: flex; flex-direction: column; overflow: hidden; background: var(--panel); color: var(--text); font-family: var(--ui); }
+.ps button { font-family: inherit; }
+.ps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- top bar ---------- */
+.ps-top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 50px; padding: 0 6px 0 14px; background: var(--panel); position: relative; z-index: 5; }
+.ps-top .logo-mark { height: 36px; }
+.ps-top-r { position: relative; display: flex; align-items: center; gap: 2px; }
+.ps-link { height: 36px; padding: 0 16px; border: 1.5px solid var(--accent); border-radius: 99px; background: none; color: var(--accent); font-size: 14px; font-weight: 600; }
+.ps-dots { width: 44px; height: 44px; border: 0; background: none; color: var(--text); font-size: 22px; line-height: 1; }
+.ps .menu { z-index: 31; }
+.ps .menu-scrim { z-index: 30; }
+.ps .menu > a { display: block; padding: 11px 12px; border-radius: 9px; color: var(--text); font-size: 14px; text-decoration: none; }
+
+/* ---------- the invitation ---------- */
+.ps-canvas { position: relative; flex: 1 1 0; min-height: 90px; overflow: hidden; }
+.ps-touch { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.ps-art { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 12px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 14px 34px -14px rgba(0, 0, 0, 0.55); }
+.ps-art * { pointer-events: none; }
+.ps.typing .ps-art { transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ps.full .ps-art { border-radius: 0; box-shadow: none; }
+
+.ps-bars { position: absolute; top: 0; left: 50%; width: min(100% - 24px, 420px); transform: translateX(-50%); display: flex; z-index: 2; }
+.ps-bars button { flex: 1; height: 26px; padding: 3px 1.5px 0; border: 0; background: none; display: flex; align-items: flex-start; }
+.ps-bars i { display: block; width: 100%; height: 3px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.5); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.35); }
+.ps-bars b { display: block; height: 100%; background: var(--accent); }
+
+.ps-round { position: absolute; z-index: 3; bottom: 10px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(28, 16, 18, 0.62); color: #fff; }
+.ps-round.play { left: 10px; }
+.ps-round.big { right: 10px; }
+.ps.full .ps-round.big { top: 16px; bottom: auto; }
+
+.ps-colours { position: absolute; z-index: 3; right: 6px; top: 50%; transform: translateY(-56%); display: grid; gap: 0; padding: 4px 0; border-radius: 99px; background: rgba(28, 16, 18, 0.45); }
+.ps-colours button { width: 44px; height: 42px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.ps-colours i { display: block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.85); }
+.ps-colours .on i { width: 30px; height: 30px; border-width: 3px; border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+
+.ps-hint, .ps-lang { position: absolute; z-index: 3; left: 50%; bottom: 15px; transform: translateX(-50%); white-space: nowrap; border: 0; border-radius: 99px; padding: 8px 14px; background: rgba(28, 16, 18, 0.78); color: #fff; font-size: 13px; line-height: 18px; }
+.ps-hint { pointer-events: none; }
+.ps-lang { min-height: 40px; bottom: 12px; }
+
+/* ---------- one step at a time ---------- */
+.ps-panel { flex: none; display: flex; flex-direction: column; min-height: 0; max-height: 56%; border-top: 1px solid var(--line-2); background: var(--panel); }
+.ps-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 14px 16px 4px; --sc-pad: 4px; }
+.ps-fields { display: grid; gap: 12px; width: 100%; max-width: 560px; margin: 0 auto; }
+.ps-fields.names, .ps-fields.date { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ps-fields .ps-f { min-width: 0; }
+.ps-fields.names .hint, .ps-fields .lbl em { display: none; }
+.ps-fields .lbl { font-size: 13px; }
+.ps-fields .input { width: 100%; min-height: 48px; font-size: 16px; }
+.ps-fields input[type="date"], .ps-fields input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+.ps-fields .drop { min-height: 84px; display: grid; place-items: center; font-size: 15.5px; font-weight: 600; color: var(--accent); }
+.ps-fields .t-gallery .lbl em { display: inline; }
+.ps .gallery .ctl { opacity: 1; }
+.ps .gallery .g .ctl button { width: 28px; height: 28px; font-size: 14px; line-height: 28px; }
+.ps .gallery .add { color: var(--accent); font-size: 26px; }
+.t-events .sc-row { max-width: none; margin: 0 -16px 10px; }
+.event-tabs { display: flex; gap: 6px; padding: 0 16px; }
+.event-tabs button { flex: none; height: 38px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 99px; background: none; color: var(--ink-soft); font-size: 14px; }
+.event-tabs .on { background: var(--text); border-color: var(--text); color: var(--panel); }
+.event-tabs .add { border-style: dashed; color: var(--accent); }
+.event-tabs .add.on { color: var(--panel); }
+.ps-fields .t-events .lbl, .ps-fields .t-events .event-n { display: none; }
+.ps .events:empty { display: none; }
+.ps .event { padding: 0; border: 0; background: none; }
+.ps .mini { width: 38px; height: 44px; font-size: 15px; }
+.ps .chip.add-chip { padding: 10px 14px; font-size: 14px; }
+.ps-side { display: block; width: 100%; max-width: 560px; min-height: 40px; margin: 4px auto 0; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 13.5px; text-align: left; }
+
+.ps-go { flex: none; width: 100%; max-width: 592px; margin: 0 auto; padding: 10px 16px 12px; text-align: center; }
+.ps-go .btn { width: 100%; height: 50px; justify-content: center; border-radius: 13px; font-size: 16px; }
+.ps-go p { margin: 7px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.ps-go p b { color: var(--text); }
+.ps-go p button { padding: 4px 2px; margin: -4px 0; border: 0; background: none; color: var(--accent); font-size: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+.ps-cats, .ps-designs { display: flex; }
+.ps-cats + .sc-go { margin-top: -12px; }
+.ps-cats { gap: 6px; padding: 10px 16px 0; }
+.ps-cats button { flex: none; height: 36px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 99px; background: none; color: var(--ink-soft); font-size: 13.5px; }
+.ps-cats .on { background: var(--text); border-color: var(--text); color: var(--panel); }
+.ps-designs { gap: 10px; padding: 10px 16px 0; }
+.ps-designs button { flex: none; width: 76px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 11.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ps-designs span { position: relative; display: grid; place-items: center; height: 116px; margin: 2px 2px 5px; border-radius: 10px; overflow: hidden; background: var(--panel-2); }
+.ps-designs .on { color: var(--accent); font-weight: 600; }
+.ps-designs .on span { box-shadow: 0 0 0 2px var(--accent); }
+.ps-designs .all span { border: 1px dashed var(--line-3); color: var(--accent); font-size: 13px; font-weight: 600; white-space: normal; padding: 0 8px; }
+.ps-designs .poster-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- More ---------- */
+.ps-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 560px; margin: 0 auto; padding-bottom: 10px; }
+.ps-tiles button { display: grid; gap: 2px; min-height: 58px; padding: 9px 12px; align-content: center; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); color: var(--text); text-align: left; }
+.ps-tiles b { font-size: 14.5px; font-weight: 600; }
+.ps-tiles small { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ps-head { flex: none; display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.ps-head b { flex: 1; font-size: 15.5px; }
+.ps-head button { min-width: 44px; height: 44px; border: 0; background: none; color: var(--text); font-size: 26px; line-height: 1; }
+.ps-head .done { padding: 0 10px; color: var(--accent); font-size: 15px; font-weight: 600; }
+.ps-scroll .group-body { padding: 0 0 12px; }
+.ps-open .group { border: 0; }
+.ps-open .group > summary { display: none; }
+.ps-scroll .lang-opts { flex-wrap: wrap; padding: 0 0 12px; }
+.ps-scroll .lang-opt { min-height: 44px; }
+.ps-shape { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ps-shape button { height: 46px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg); color: var(--text); font-size: 14.5px; }
+.ps-shape .on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); font-weight: 600; }
+.ps-scroll .ps-fields > .btn.ghost { justify-self: start; margin-bottom: 10px; }
+
+/* ---------- the steps ---------- */
+.ps-nav { flex: none; display: flex; padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--panel); }
+.ps-nav button { position: relative; flex: 1 1 0; min-width: 0; height: 50px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+.ps-nav .on { color: var(--accent); background: rgba(160, 29, 56, 0.08); font-weight: 600; }
+.ps-nav i { position: absolute; top: 2px; left: calc(50% + 6px); width: 15px; height: 15px; border-radius: 50%; background: #2f7d4f; color: #fff; font: 700 9px/15px var(--ui); text-align: center; }
+
+/* ---------- the keyboard is up: only the invitation and the box ---------- */
+.ps.typing .ps-top, .ps.typing .ps-nav, .ps.typing .ps-bars, .ps.typing .ps-round, .ps.typing .ps-colours, .ps.typing .ps-lang { display: none; }
+.ps.typing .ps-panel { max-height: 66%; }
+.ps.typing .ps-scroll { padding-top: 10px; }
+.ps.typing .ps-go { padding: 8px 16px; }
+.ps.typing .ps-go .btn { height: 44px; }
+
+/* ---------- full screen ---------- */
+.ps.full .ps-top, .ps.full .ps-panel, .ps.full .ps-nav { display: none; }
+
+/* A phone on its side: the invitation left, the step right. */
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  .ps:not(.typing):not(.full) { display: grid; grid-template: "top top" 46px "art panel" minmax(0, 1fr) "nav nav" auto / minmax(0, 1fr) minmax(0, 1.2fr); }
+  .ps:not(.typing) .ps-top { grid-area: top; height: 46px; }
+  .ps:not(.typing) .ps-canvas { grid-area: art; min-height: 0; }
+  .ps:not(.typing) .ps-panel { grid-area: panel; max-height: none; overflow-y: auto; border-top: 0; border-left: 1px solid var(--line-2); }
+  .ps:not(.typing) .ps-nav { grid-area: nav; }
+}
+@media (max-height: 600px) { .ps-designs span { height: 92px; } .ps-designs button { width: 62px; } }
+@media (prefers-reduced-motion: reduce) { .ps.typing .ps-art { transition: none; } }

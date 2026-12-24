@@ -81,11 +81,20 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   only near the viewport). Styles: `app/site.css`; the studio restyle is `app/studio.css`, loaded after `globals.css`. The guest page wraps
   itself in `.guest-ui`, which restores the old dark/gold tokens, because it frames the couple's invitation, not our brand. Public pages
   send Mixpanel page views with surface `site` (see Analytics). Copy is our own: no invented reviews, ratings or claims, and answers stay true to `PAYMENTS` / `VIDEO_EXPORT`.
-- `app/create/page.tsx`: the editor (sidebar categories, canvas, transport, form). Colours sit right under the preview: a row on the
-  canvas on desktop, the top of the Design panel on phones (`components/PalettePicker.tsx`, shared with `/templates/<id>`). Tapping a form field jumps the preview to the scene that shows it and pauses there (`lib/fieldScene.ts` maps field keys to scene ids/labels; fields carry `data-field`). Arriving with `?template` opens the Details tab on phones. It reads `?template&palette&o` once, then strips them
-  from the URL. **Phones (≤ 860px)**: an app layout, not a stack:
-  preview on top, one panel below chosen by bottom tabs (`.app[data-tab]` = design → `.left`, details → `.right`, preview =
-  full-height canvas) plus Get link; sticky "Next" steps guide Design → Details → Get link; the ⋯ menu holds Browse/Open/Export.
+- `app/create/page.tsx`: the editor (sidebar categories, canvas, transport, form). Colours sit right under the preview, a row on the
+  canvas (`components/PalettePicker.tsx`, shared with `/templates/<id>`). Tapping a form field jumps the preview to the scene that shows it and pauses there (`lib/fieldScene.ts` maps field keys to scene ids/labels; fields carry `data-field`). Arriving with `?template` or names opens the Names step on phones. It reads `?template&palette&o` once, then strips them
+  from the URL. **Phones (≤ 860px)** get their own studio, `components/editor/PhoneStudio.tsx`
+  + `app/create/phone.css` (2026-12-24, owner: "editor space very limited in mobile, user lost here"); page.tsx keeps the project, the clock
+  and the dialogs for both. The invitation fills the screen above ONE small step (`lib/steps.ts` sorts any design's fields into Design, Names,
+  Message, Functions, Date, Venue, Photo by key and type; what is left is a tile under "More", so a new design needs nothing extra) and one
+  button that leads to the next step and, on the last, to the link (examples left are named there, never a stopper). Tapping words on
+  the invitation opens their box: on `click` with `flushSync`, because a focus outside the tap opens no keyboard on iPhones and the click
+  after a touch would take it away. While typing (`.ps.typing`) the bars step aside and the invitation zooms to the words; the size
+  comes from `visualViewport` (`--ps-h`, `--ps-top`). Names, venue and parents show the design's sample as "e.g. Meera" in an empty box
+  (`isFact`), and `defaultProject()` no longer carries untouched sample people to the next design. Event `studio_step_viewed`.
+  **Everything that scrolls in the studio says so** (owner, same day; `components/editor/Scroll.tsx`, desktop too): `<Row keep={chosen}>` for
+  sideways rows (fade + round arrow, the chosen item comes into view), `<MoreBelow />` as the LAST child of a panel that scrolls down
+  ("See more ↓"; give the panel `--sc-pad` = its bottom padding). A new scrolling part of the studio uses one of the two.
   Use `desk-only` / `mob-only` classes for parts that differ; inputs are 16px on phones (iOS zooms below that); dialogs
   become bottom sheets. The editor autoplays on load. `app/render/page.tsx`: headless target exposing
   `window.__ready / __info / __seek(t) / __project`. Preview mode: `/render?template=<id>&orientation=horizontal&palette=<id>&demo=1`.
