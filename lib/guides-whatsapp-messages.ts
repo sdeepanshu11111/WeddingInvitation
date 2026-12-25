@@ -183,7 +183,7 @@ export const WHATSAPP_MESSAGES: Guide = {
       h: "Where does \"(your link)\" come from?",
       blocks: [
         "It is the web address of your invitation. If you already have an image or a PDF, attach that and delete the line with (your link).",
-        "If you would like a link, you can make one here: choose a [design](/templates), type your names, date and venue, and you get an animated invitation on its own web page. Guests open it in their phone's browser, with no app, and can add the functions to their calendar, open directions and send an RSVP if you ask for one. Making it is free, with a watermark on it; one small payment removes the watermark ([pricing](/#pricing)).",
+        "If you would like a link, you can make one here: choose a [design](/templates), type your names, date and venue, and you get an animated invitation with a wedding page under it, on one link. Guests open it in their phone's browser, with no app, and find your functions, directions and an RSVP if you ask for one. Making it is free, with a watermark on it; one payment removes the watermark ([pricing](/#pricing)).",
         "The words on the invitation itself are a separate job from the message around it. For those, see our [English wording samples](/guides/wedding-invitation-wording-samples).",
         { steps: [
           "Paste the message into your own chat first and tap the link to check that it opens.",

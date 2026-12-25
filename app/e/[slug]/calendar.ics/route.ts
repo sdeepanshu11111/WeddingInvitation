@@ -1,5 +1,6 @@
 import { getLiveProject, getShare } from "@/lib/server/share";
-import { icsFile, inviteDetails } from "@/lib/inviteDetails";
+import { icsFile } from "@/lib/inviteDetails";
+import { allEvents } from "@/lib/weddingPage";
 import { SITE_URL } from "@/lib/site";
 
 /* "Add to calendar" on iPhones: an .ics with every function of the invite (Apple Calendar shows "Add All").
@@ -13,7 +14,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   const share = await getShare(params.slug).catch(() => null);
   const project = share?.kind === "live" ? await getLiveProject(share.token).catch(() => null) : null;
   if (!share || !project) return new Response("Invitation not found", { status: 404 });
-  const { events } = inviteDetails(project.templateId, project.data, project.sample);
+  const events = allEvents(project);
   if (!events.length) return new Response("This invitation has no date yet", { status: 404 });
   const origin = process.env.SITE_URL ? SITE_URL : new URL(req.url).origin;
   const body = icsFile(events, share.title, origin + "/e/" + share.token, share.token);

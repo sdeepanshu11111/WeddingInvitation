@@ -7,6 +7,7 @@ import { LEGAL } from "@/lib/legal";
 import { Hero } from "@/components/site/Hero";
 import { Arrow, CtaLink, DesignStack, Showcase } from "@/components/site/Landing";
 import { GuestPoints } from "@/components/site/GuestDemo";
+import { PageShowcase } from "@/components/site/PageShowcase";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { BRAND } from "@/lib/brand";
@@ -125,12 +126,15 @@ export default async function Home() {
         <Showcase />
       </section>
 
+      {/* ---------- the wedding page under every invitation, right after the designs ---------- */}
+      <PageShowcase />
+
       {/* ---------- what guests can do on every invitation (components/site/GuestDemo.tsx) ---------- */}
       <section className="sec surface" id="guests">
         <SectionHead label="For your guests" center>
           Everything they need, <em>one tap away.</em>
         </SectionHead>
-        <p className="sec-lead centered">Your invitation opens in their browser and plays by itself. Three buttons come up as it plays, and again at the end.</p>
+        <p className="sec-lead centered">Your invitation opens in their browser and plays by itself. Three buttons come up as it plays, and again on the wedding page under it.</p>
         <GuestPoints />
       </section>
 
@@ -298,11 +302,11 @@ export default async function Home() {
       {/* ---------- pricing: said plainly, upfront (owner, 2026-12-24): free to make, one price for every design ---------- */}
       <section className="sec" id="pricing">
         <SectionHead label="Price" center>
-          Free to make. {PAYMENTS ? <em>{PRICE_RANGE} without the watermark.</em> : <em>Free to send.</em>}
+          Free to make. {PAYMENTS ? <em>{PRICE_RANGE} for your whole wedding page.</em> : <em>Free to send.</em>}
         </SectionHead>
         <p className="sec-lead centered">
           {PAYMENTS
-            ? "One price for every design. Watch your own invite without the watermark first, and pay only if you love it."
+            ? "One price for every wedding design. See your own invitation and wedding page without the watermark first, and pay only if you love them."
             : "Every design, your own details, one link for all your guests."}
         </p>
         <div className={"price-grid" + (PAYMENTS ? " two" : " one")}>
@@ -315,7 +319,7 @@ export default async function Home() {
               <li>Every design and colour</li>
               <li>Names, dates, photos and music</li>
               <li>Your own link for WhatsApp</li>
-              <li>RSVP, calendar and directions</li>
+              <li>A wedding page with your functions, map and RSVP</li>
               {PAYMENTS ? <li className="minus">Guests see a preview watermark</li> : null}
             </ul>
             <CtaLink href="/templates" section="pricing" className={PAYMENTS ? "ghost-btn block" : "cta-btn block"}>
@@ -326,11 +330,12 @@ export default async function Home() {
             <div className="price-card best">
               <span className="kicker">Without the watermark</span>
               <div className="price-big">
-                <PriceTag label /> <small>once, per invitation</small>
+                <PriceTag /> <small>once, for the invitation and its wedding page</small>
               </div>
               <ul>
                 <li>Everything in free</li>
-                <li>No watermark, for every guest</li>
+                <li>No watermark on the invitation or the page, for every guest</li>
+                <li>All your functions on one link, so one payment covers them</li>
                 <li>The same link turns clean in seconds</li>
                 <li>Edit it on the same device, it stays paid</li>
                 <li>No subscription</li>

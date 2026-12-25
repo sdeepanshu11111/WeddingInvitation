@@ -6,6 +6,7 @@
 import type { Project, RsvpOptions } from "./types";
 import { inviteDetails, type InviteEvent } from "./inviteDetails";
 import { normalizePhone } from "./contact";
+import { allEvents } from "./weddingPage";
 
 export type RsvpResponse = "yes" | "maybe" | "no";
 export const RSVP_LABEL: Record<RsvpResponse, string> = { yes: "Attending", maybe: "Maybe", no: "Can't make it" };
@@ -43,10 +44,11 @@ export function rsvpContacts(o?: RsvpOptions): RsvpTarget[] {
 }
 
 /** What the guest page offers, or null for no RSVP at all (switched off, or nobody to reply to). */
-export function rsvpSetup(project: Pick<Project, "templateId" | "data" | "sample" | "rsvp">): RsvpSetup | null {
+export function rsvpSetup(project: Pick<Project, "templateId" | "data" | "sample" | "rsvp" | "page">): RsvpSetup | null {
   const o = project.rsvp ?? {};
   if (o.mode === "off") return null;
   const details = inviteDetails(project.templateId, project.data, project.sample);
+  const events = allEvents(project);
   const own = rsvpContacts(o);
   const contacts: RsvpTarget[] = own.length ? own : details.contacts.map((c) => ({ phone: c.phone, name: c.who }));
   if (!contacts.length) return null;
@@ -55,11 +57,11 @@ export function rsvpSetup(project: Pick<Project, "templateId" | "data" | "sample
     contacts,
     by: isDate(o.by) ? o.by : undefined,
     askCount: o.askCount !== false,
-    askEvents: o.askEvents !== false && details.events.length > 1,
+    askEvents: o.askEvents !== false && events.length > 1,
     askFood: o.askFood === true,
     askNote: o.askNote !== false,
     call: o.call === true,
-    events: details.events,
+    events,
   };
 }
 

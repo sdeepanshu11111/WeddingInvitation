@@ -12,7 +12,8 @@ export const metadata: Metadata = pageMeta("Privacy Policy · " + BRAND, `How ${
    Google Analytics (lib/analytics.ts, AGENTS.md), Google AdSense (components/AdSense.tsx, AGENTS.md), Vercel Web
    Analytics (components/VercelAnalytics.tsx). The Meta Pixel paragraphs show only while the pixel is on
    (META_PIXEL=1; off since 2026-11-14, no Meta ads run). WhatsApp numbers and payers' contacts (lib/server/leads.ts) only
-   while LEADS is on. Adding a tracker or a new processor means updating sections 2, 4 and 5. */
+   while LEADS is on. The wedding page: what a link publishes is forLink (lib/carry.ts); its map comes from Google on a tap.
+   Section 5 names every key we keep in the browser (fp.*). Adding a tracker or a new processor means updating sections 2, 4 and 5. */
 export default function Privacy() {
   const mail = <a href={"mailto:" + LEGAL.email}>{LEGAL.email}</a>;
   return (
@@ -30,12 +31,14 @@ export default function Privacy() {
       <h2>1. Information you give us</h2>
       <ul>
         <li>
-          <b>Invitation content</b>: the names, dates, times, venues, event schedules, messages, photos, videos and music you add to an invitation. While
+          <b>Invitation content</b>: the names, dates, times, venues, event schedules, messages, photos, videos and music you add to an invitation, and what you
+          write for its wedding page: a welcome note, more functions, the dress code, your story, photos and notes for guests. While
           you are editing, this stays in your own browser (saved automatically on your device) and is not sent to us.
         </li>
         <li>
           <b>Shared invitations</b>: when you tap &ldquo;Get wedding link&rdquo; and create a link, we upload that invitation&rsquo;s content and media to our
-          servers so your guests can open it. The link name (for example <i>/e/1-aarav-ananya</i>) is part of the web address.
+          servers so your guests can open it. That includes the wedding page unless you switched it off: its words and photos are published with the link
+          (the photos are made smaller on your device first). The link name (for example <i>/e/1-aarav-ananya</i>) is part of the web address.
           {LEADS
             ? " We also keep a private record of each link: its address, the design, when it was made and changed, the kind of device it was made on, the site that brought you to us (for example a search engine), and its payment status."
             : ""}
@@ -158,9 +161,16 @@ export default function Privacy() {
       <p>We do not sell your personal information. We share it only with:</p>
       <ul>
         <li>
-          <b>Anyone who has your invitation link.</b> A shared invitation is visible to everyone who opens the link, and guests may forward it. Links
+          <b>Anyone who has your invitation link.</b> A shared invitation and its wedding page are visible to everyone who opens the link, and guests may
+          forward it. There is no password: your story, photos, notes, all the functions with their places, and the mobile numbers you gave for RSVPs can
+          be read by anyone who has it. Links
           are not listed anywhere and we ask search engines not to index them, but link names can be guessed, so please do not put information in an
           invitation that you would not want a stranger to see.
+        </li>
+        <li>
+          <b>Google and WhatsApp, when a guest taps</b>: Directions and the map open the venue in Google Maps, Add to calendar opens the function in Google
+          Calendar (or as a calendar file), and an RSVP opens WhatsApp. They then get that detail and what any website learns from a visitor (such as
+          the IP address), under their own privacy policies. Nothing goes to them before the tap.
         </li>
         <li>
           <b>Service providers</b> who process data for us under their own privacy and security terms: Vercel Inc. (website hosting, file storage and
@@ -178,12 +188,28 @@ export default function Privacy() {
 
       <h2>5. Cookies and your choices</h2>
       <p>
-        We use your browser&rsquo;s storage to autosave the invitation you are editing, to remember the invitation links you made on that
-        device (a random key, so your invitation page shows you its owner options), to remember the state you picked and the designs you saved (and, in a
-        cookie, the approximate state your connection comes from; see section 2) and to keep the anonymous analytics ID
-        {LEADS ? ", the WhatsApp number or email you last entered, so you don't have to type it again (it also fills in the payment form)," : ""} and how much of the
-        watermark-free preview of each of your links you have watched. If you start a payment, its order number, the amount and how far it got are kept there too, so the page can
-        check for a day whether the payment went through. Google Analytics, and
+        We keep these things in your browser&rsquo;s storage, on your device:
+      </p>
+      <ul>
+        <li>the invitation you are editing, with its photos and music, and the names you typed on our website before you opened the editor;</li>
+        <li>
+          the invitation links you made on that device (each with a random key, so your invitation page shows you its owner options), which of them hold
+          a wedding pack, how much of the watermark-free preview you have used and, by a kind of fingerprint, which photos and music you have uploaded
+          already, so they are not sent twice;
+        </li>
+        <li>the state you picked, the designs you saved and small notes such as hints you have already seen;</li>
+        <li>
+          the anonymous analytics ID and the site that brought you to us
+          {LEADS ? <>, and the WhatsApp number or email you last entered, so you don&rsquo;t have to type it again (it also fills in the payment form)</> : null};
+        </li>
+        <li>
+          if you are a guest: which wedding pages you have opened, so the same link opens on the page next time, and which invitations you answered (RSVP
+          or quiz);
+        </li>
+        <li>if you start a payment: its order number, the amount and how far it got, so the page can check for a day whether the payment went through.</li>
+      </ul>
+      <p>
+        A cookie holds the approximate state your connection comes from (see section 2). Google Analytics, and
         advertising tools such as {META_PIXEL_ID ? "the Meta Pixel and " : ""}Google AdSense, may set cookies. You can clear or block cookies and site data in your browser settings at any time; the editor still works, but
         an unsaved draft on that device will be lost. You can control{" "}
         {META_PIXEL_ID ? (
@@ -221,7 +247,9 @@ export default function Privacy() {
       <h2>6. How long we keep it</h2>
       <ul>
         <li>Drafts stay in your browser until you clear them; we never receive them.</li>
-        <li>Shared invitations and their media are kept for as long as the link is live, so it keeps working for your guests, or until you ask us to delete them.</li>
+        <li>Shared invitations and their media are kept for as long as the link is live, so it keeps working for your guests, or until you ask us to delete them. If you
+          change an invitation or switch its wedding page off and get the link again, guests see the new version; a photo you took out is no longer shown,
+          but its file stays in our storage until you ask us to delete it.</li>
         {LEADS ? (
           <li>
             Your WhatsApp number or email, and the phone and email from a payment, are kept with your invitation until you ask us to delete them. If
@@ -235,7 +263,7 @@ export default function Privacy() {
       <h2 id="delete">7. Your rights and deleting your data</h2>
       <p>
         You can ask us to access, correct or delete your personal information, to withdraw your consent, or to nominate someone to act for you. To delete
-        a shared invitation and all its photos, videos and music{LEADS ? ", and the contact details we keep with it" : ""}, email {mail} from any
+        a shared invitation and its wedding page, with all their photos, videos and music{LEADS ? ", and the contact details we keep with it" : ""}, email {mail} from any
         address with the full link (the address ending in
         <i> /e/your-link-name</i>) and, if you paid, the Razorpay payment ID from your receipt so we can confirm it is yours. We delete
         it within 7 days and confirm by email. To delete a draft, clear this site&rsquo;s data in your browser.
@@ -251,7 +279,7 @@ export default function Privacy() {
       <h2>9. Children</h2>
       <p>
         {BRAND} is meant for adults (18 and over) planning their own or their family&rsquo;s functions. We do not knowingly collect personal information
-        from children. If you add photos of children to an invitation, please make sure you have their parent&rsquo;s or guardian&rsquo;s permission.
+        from children. If you add photos of children to an invitation or its wedding page, please make sure you have their parent&rsquo;s or guardian&rsquo;s permission.
       </p>
 
       <h2>10. Changes to this policy</h2>

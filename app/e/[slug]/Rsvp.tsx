@@ -4,6 +4,7 @@ import { FOODS, MAX_PEOPLE, RSVP_LABEL, quickMessage, replyByText, rsvpMessage, 
 import type { InviteEvent } from "@/lib/inviteDetails";
 import { track } from "@/lib/analytics";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
+import { focusSheet, sheetKeys } from "./PaySheet";
 
 /* The guest's RSVP (lib/rsvp.ts has the rules). Two ways, chosen by the couple in the studio:
    - "whatsapp": a button per family contact that opens WhatsApp with a ready "We'll be there!" (what every invite had),
@@ -130,8 +131,8 @@ export function RsvpSheet({ setup, title, name, greeting, counts, onClose }: { s
   };
 
   return (
-    <div className="owner-back rsvp-back" onClick={(e) => e.target === e.currentTarget && onClose()} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-      <div className="owner-sheet rsvp-sheet" role="dialog" aria-label="RSVP">
+    <div className="owner-back rsvp-back" onClick={(e) => e.target === e.currentTarget && onClose()} onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onKeyDown={(e) => sheetKeys(e, onClose)}>
+      <div className="owner-sheet rsvp-sheet" ref={focusSheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label="RSVP">
         <button className="os-x" onClick={onClose} aria-label="Close">
           ✕
         </button>
@@ -168,7 +169,7 @@ export function RsvpSheet({ setup, title, name, greeting, counts, onClose }: { s
                   <span className="os-label">
                     Your name <em>(so they know who replied)</em>
                   </span>
-                  <input className="os-input" maxLength={40} value={guest} onChange={(e) => setGuest(e.target.value)} placeholder="e.g. Sharma family" autoComplete="name" />
+                  <input className="os-input" maxLength={40} value={guest} onChange={(e) => setGuest(e.target.value)} placeholder="e.g. Sharma family" autoComplete="name" enterKeyHint="done" onKeyDown={(e) => e.key === "Enter" && focusSheet(e.currentTarget.closest<HTMLElement>(".rsvp-sheet")) /* closes the keyboard: it hides the rest of the form */} />
                 </label>
 
                 {coming && setup.askCount ? (

@@ -6,6 +6,7 @@ import { Frame, Stage } from "@/components/Frame";
 import { useDemoTimeline, useSteady } from "@/components/LivePreview";
 import { PayIcons } from "@/components/PayIcons";
 import { PriceTag, useSeason } from "@/components/PriceTag";
+import { canHavePage } from "@/lib/weddingPage";
 import { track } from "@/lib/analytics";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
@@ -229,9 +230,9 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
             <>
               {" "}
               <b>
-                <PriceTag /> once
+                <PriceTag id={t.id} /> once
               </b>{" "}
-              removes the watermark.
+              {canHavePage(t.id) ? "for the invitation and wedding page" : "for the card"} without the watermark.
             </>
           ) : null}
         </p>

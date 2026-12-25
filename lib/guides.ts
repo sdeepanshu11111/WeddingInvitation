@@ -516,6 +516,7 @@ export const GUIDES: Guide[] = [
         h: "One invitation or several?",
         blocks: [
           "Some families send one invitation that lists every function; others send a separate invitation for each. A single invitation is simpler but tells every guest about functions they may not be invited to. Separate invitations take more effort but let you match each guest list exactly, and each invite can have its own mood: bright and playful for haldi, elegant for the reception.",
+          "A middle way is one link for close family with the whole programme on it, and a separate invitation only for the function with a different guest list, usually the reception.",
           "For sample lines for each function, see our [wording samples](/guides/wedding-invitation-wording-samples). For when to send each one, see the [invitation timeline](/guides/when-to-send-wedding-invitations).",
         ],
       },

@@ -1,5 +1,5 @@
 "use client";
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { suspendForArt } from "@/components/Drawn";
 import { Frame, Stage } from "@/components/Frame";
 import { SIZES, buildTimeline, inviteDate } from "@/lib/project";
@@ -16,6 +16,8 @@ import { normalizeEmail, normalizePhone, rememberContact, savedEmail, savedPhone
 import { ownerKeyFor, takeJustCreated } from "@/lib/owner";
 import { countdownText, daysUntil, googleCalendarUrl, inviteDetails, mapsUrl } from "@/lib/inviteDetails";
 import { rsvpSetup, quickMessage, waLink } from "@/lib/rsvp";
+import { pageName, pageOn, pageWorth } from "@/lib/weddingPage";
+import type { WeddingPageProps } from "@/components/wedding/WeddingPage";
 import { QUIZ_ASK, QUIZ_ID, QUIZ_REVEAL, quizOf } from "@/lib/quiz";
 import { nextInvites } from "@/lib/nextInvites";
 import { GuestDetails } from "./GuestDetails";
@@ -40,13 +42,15 @@ const AUTO_OPEN_MS = 3200;
 /* The couple's clean look at their new invite (owner, 2026-11-23): PREVIEW_S seconds of playing time without the
    watermark, on their own device only (guests always get the watermark until it is paid), with a countdown at the top.
    At 0, or when the invite reaches its end first, the watermark comes on, the invite pauses and the pay sheet opens.
+   An invite with a wedding page gets PREVIEW_PAGE_S, and its clock runs on the page too: they see all they would pay for.
    Seconds left are kept per link on this device (fp.preview), so a reload doesn't start it over. */
 const PREVIEW_S = 30;
+const PREVIEW_PAGE_S = 90;
 const PREVIEW_KEY = "fp.preview";
-function previewLeftFor(name: string): number {
+function previewLeftFor(name: string, max: number): number {
   try {
     const v = (JSON.parse(localStorage.getItem(PREVIEW_KEY) || "{}") || {})[name];
-    return typeof v === "number" ? Math.max(0, Math.min(PREVIEW_S, v)) : PREVIEW_S;
+    return typeof v === "number" ? Math.max(0, Math.min(max, v)) : max;
   } catch {
     return 0; // no storage (private mode): no preview, rather than a fresh one on every visit
   }
@@ -57,6 +61,60 @@ function savePreviewLeft(name: string, left: number) {
     localStorage.setItem(PREVIEW_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-100))));
   } catch {}
 }
+/** Guests who have reached the wedding page before (this device only): they come back for a time or an address, so the
+    link opens on the page for them, with "Watch the invitation" on it. */
+const SEEN_KEY = "fp.seen";
+function seenPage(name: string): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem(SEEN_KEY) || "[]") as string[]).includes(name);
+  } catch {
+    return false;
+  }
+}
+function markSeenPage(name: string) {
+  try {
+    const all = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]") as string[];
+    if (!all.includes(name)) localStorage.setItem(SEEN_KEY, JSON.stringify([...all, name].slice(-100)));
+  } catch {}
+}
+/** This visit opens on the page: a guest who has been there. Never the couple, whose visit is about how the invite looks. */
+const comesBack = (name?: string) => !!name && !ownerKeyFor(name) && seenPage(name);
+/* The cover is in the HTML, so a guest who comes back saw it flash before the page opened over it. This runs before the first
+   paint and hides it (the style is switched on; ReturnGate). Switched off again once the page is open, or after 8 s if our
+   code never arrives. */
+const GATE = "wp-back";
+const gateOff = () => document.getElementById(GATE)?.setAttribute("media", "not all");
+function ReturnGate({ name }: { name: string }) {
+  const js =
+    "try{var n=" + JSON.stringify(name).replace(/</g, "\\u003c") + ",s=document.getElementById('" + GATE + "');" +
+    "if(JSON.parse(localStorage.getItem('" + SEEN_KEY + "')||'[]').includes(n)&&!(JSON.parse(localStorage.getItem('fp.owned')||'{}')||{})[n]){" +
+    "s.media='all';setTimeout(function(){s.media='not all'},8000)}}catch(e){}";
+  return (
+    <>
+      <style id={GATE} media="not all" suppressHydrationWarning>
+        {".guest-ui{background:#f8f1e4!important}.guest-cover{display:none!important}"}
+      </style>
+      <script dangerouslySetInnerHTML={{ __html: js }} />
+    </>
+  );
+}
+/** useLayoutEffect in the browser; a plain effect on the server, where layout effects only log a warning. */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+/** The page's code could not draw this invite: the card at the end stands in, instead of an error for every guest. */
+class PageGuard extends React.Component<{ onFail: () => void; children: React.ReactNode }, { bad: boolean }> {
+  state = { bad: false };
+  static getDerivedStateFromError() {
+    return { bad: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.bad ? null : this.props.children;
+  }
+}
+/** Everything under an open page or sheet: no focus, no clicks, not read out. (React 18 has no `inert` prop yet.) */
+const inert = (on: boolean) => (on ? ({ inert: "" } as {}) : {});
 /** A box on the page has the focus, so on a phone the keyboard is up and the window's size means nothing. */
 const typingNow = () => !!document.activeElement?.matches("input, textarea");
 /** The scratch card is off for every invite (see scratchAt). */
@@ -185,6 +243,19 @@ export function Watermark() {
   );
 }
 
+/** The same watermark over the wedding page: always there while they scroll, and without the stripe across the middle,
+    which would lie on the very time or address a guest came for. */
+function PageMark() {
+  return (
+    <div className="wp-mark" aria-hidden>
+      {Array.from({ length: 60 }, (_, i) => (
+        <span key={i}>{BRAND.toUpperCase()} · PREVIEW</span>
+      ))}
+      <b>PREVIEW · {BRAND}</b>
+    </div>
+  );
+}
+
 /** price: rupees still due to remove the watermark (the design's price, or the difference after an upgrade).
     free: a free design (no watermark, nothing to pay): its guests get the "Make your own invitation" link. */
 type InviteProps = { project: Project; title: string; name?: string; watermark?: boolean; price?: number; free?: boolean };
@@ -192,10 +263,14 @@ type InviteProps = { project: Project; title: string; name?: string; watermark?:
 /** Suspends until the design's drawing is loaded (lib/templates/art.ts): the server waits for it, so the cover is in the
     HTML, and the browser keeps showing that cover until its own copy has arrived. */
 export function LiveInvite(props: InviteProps) {
+  const { name, project } = props;
   return (
-    <Suspense fallback={null}>
-      <Invite {...props} />
-    </Suspense>
+    <>
+      {name && pageOn(project) && pageWorth(project) ? <ReturnGate name={name} /> : null}
+      <Suspense fallback={null}>
+        <Invite {...props} />
+      </Suspense>
+    </>
   );
 }
 
@@ -256,6 +331,47 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   const [previewLeft, setPreviewLeft] = useState(0); // seconds of the couple's watermark-free preview still to run (PREVIEW_S)
   const previewing = previewLeft > 0;
   const marked = watermark && !paidHere && !previewing;
+  // The wedding page (lib/weddingPage.ts): what guests scroll through once the invite has played, or at once with "Details".
+  // Its code loads after the cover. If that fails (offline, a tab older than the last deploy), the card at the end stands in.
+  const [page, setPage] = useState<React.ComponentType<WeddingPageProps> | null>(null);
+  const [pageFailed, setPageFailed] = useState(false);
+  const withPage = useMemo(() => pageOn(project) && pageWorth(project), [project]);
+  const hasPage = withPage && !pageFailed;
+  const [reading, setReading] = useState(false);
+  const [direct, setDirect] = useState(false); // the visit began on the page: nothing under it to go Back to
+  const [shut, setShut] = useState(false); // Back from the page after the invite had ended: its last scene, two buttons
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const failPage = useCallback(() => {
+    setPageFailed(true);
+    setReading(false);
+    setPreviewLeft((l) => Math.min(l, PREVIEW_S));
+  }, []);
+  useEffect(() => {
+    if (!hasPage) return;
+    let off = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // Asked for twice: one lost request on a train should not cost a guest the page.
+    const load = (retry: boolean) =>
+      import("@/components/wedding/WeddingPage").then(
+        (m) => !off && setPage(() => m.WeddingPage),
+        () => {
+          if (off) return;
+          if (retry) again = setTimeout(() => load(false), 1500);
+          else failPage();
+        },
+      );
+    load(true);
+    return () => {
+      off = true;
+      clearTimeout(again);
+    };
+  }, [hasPage, failPage]);
+  useEffect(() => {
+    if (!reading || page) return;
+    const id = setTimeout(failPage, 12000); // no answer at all: don't leave them with a spinner
+    return () => clearTimeout(id);
+  }, [reading, page, failPage]);
+  const previewMax = hasPage ? PREVIEW_PAGE_S : PREVIEW_S;
   const [welcome, setWelcome] = useState(false); // they just came from "Get link"
   const [sheet, setSheet] = useState(false);
   const sheetShown = useRef(false);
@@ -273,7 +389,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     setOwnerKey(key);
     setWelcome(fresh);
     // The couple's own unpaid invite: first the watermark-free preview, if this device hasn't used it up.
-    const left = key && name && watermark && price > 0 ? previewLeftFor(name) : 0;
+    const left = key && name && watermark && price > 0 ? previewLeftFor(name, withPage ? PREVIEW_PAGE_S : PREVIEW_S) : 0;
     setPreviewLeft(left);
     // The couple coming BACK to a link that still has the watermark, preview used: show their options on the cover,
     // not only after the invite ends. (Every payment so far was started from this sheet, and half the couples never
@@ -325,21 +441,24 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     track("owner_sheet_opened", { trigger: "preview_end" });
   };
   useEffect(() => {
-    if (!previewing || !playing || sheet || !name) return;
-    const id = setTimeout(() => {
+    if (!previewing || !(playing || reading) || sheet || rsvpOpen || !name) return;
+    const id = setInterval(() => {
+      if (document.hidden) return; // on the page they go to the map and come back
       const left = previewLeft - 1;
       savePreviewLeft(name, left);
       if (left <= 0) endPreview("timer");
       else setPreviewLeft(left);
     }, 1000);
-    return () => clearTimeout(id);
+    return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewing, previewLeft, playing, sheet, name]);
+  }, [previewing, previewLeft, playing, reading, sheet, rsvpOpen, name]);
 
   useEffect(() => {
     if (phase !== "ended") return;
+    // On to the wedding page, for the couple as for a guest: their preview runs on there, and no sheet lies over it.
+    if (hasPage) showPage("end");
     // The invite ended inside the preview: the watermark and the pay sheet now.
-    if (previewing) endPreview("end");
+    else if (previewing) endPreview("end");
     // The couple has just watched their invite: now is the moment for the owner sheet (once per visit).
     else if (ownerKey && !sheetShown.current) {
       sheetShown.current = true;
@@ -350,8 +469,102 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     watched.current = true; // "Watch again" doesn't count twice
     track("invite_watched");
     count("watched");
-  }, [phase, ownerKey]);
+    // hasPage: its code can fail after the invite has ended, and then the card, the sheet and the watermark are due.
+  }, [phase, ownerKey, hasPage]);
 
+  const opened = useRef(false);
+  const countOpen = () => {
+    if (opened.current) return; // the page first and the invite after it is one visit
+    opened.current = true;
+    count("open");
+  };
+  const showPage = (trigger: "end" | "button" | "return") => {
+    if (phase === "cover") countOpen(); // straight to the page: it counts as opening the invite
+    setHolding(false);
+    setPhase((p) => (p === "playing" ? "paused" : p));
+    setDirect(trigger === "return");
+    setShut(false);
+    lastFocus.current = null;
+    setReading(true);
+    scroller.current?.scrollTo(0, 0);
+    if (name && !ownerKey) markSeenPage(name);
+    track("wedding_page_opened", { trigger });
+  };
+  /** Back to the invite: on from where it stopped, or from the start. */
+  const watchInvite = () => {
+    setReading(false);
+    setShut(false);
+    setSoundLocked(false); // they have touched the page by now: with sound
+    if (phase === "cover") open();
+    else if (phase === "paused") resume();
+    else toggle();
+  };
+  // A guest who comes back wants a time or an address, not the opening again.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current) return; // once: they may be watching the invite by now
+    arrived.current = true;
+    if (withPage && comesBack(name)) showPage("return");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, project]);
+  useIsoLayoutEffect(() => {
+    if (reading) gateOff(); // the page is there now, and "Watch the invitation" needs the cover
+  }, [reading]);
+
+  /* The phone's Back button. The page opens over the invite and a form or sheet over the page, all at one address, so Back
+     used to leave the site from any of them, with a half-written reply. Each layer is now a step in the history: Back closes
+     the form, then the page (back to the invite), then leaves. A visit that began on the page leaves at once, as anyone
+     expects of the first thing they saw. Invites without a page add no steps. */
+  const steps = reading ? (direct ? 0 : 1) + (rsvpOpen || sheet ? 1 : 0) : 0;
+  const depth = useRef(0);
+  useEffect(() => {
+    for (; depth.current < steps; ) window.history.pushState({ wp: ++depth.current }, "");
+    if (depth.current > steps) {
+      window.history.go(steps - depth.current); // closed by its own button: take the step away again
+      depth.current = steps;
+    }
+  }, [steps]);
+  const onBack = useRef<() => void>(() => {});
+  onBack.current = () => {
+    if (rsvpOpen) setRsvpOpen(false);
+    else if (sheet) {
+      setSheet(false);
+      payment.seen();
+    } else if (reading && phase === "ended") {
+      setReading(false);
+      setShut(true);
+    } else if (reading) watchInvite();
+  };
+  const sheetOpen = useRef(false);
+  sheetOpen.current = sheet;
+  useEffect(() => {
+    if (!withPage) return;
+    depth.current = window.history.state?.wp ?? 0; // reloaded on such a step
+    const pop = (e: PopStateEvent) => {
+      const to = e.state?.wp ?? 0, was = depth.current;
+      depth.current = to;
+      if (to < was) onBack.current();
+      // In another app's browser the pay sheet writes ?pay=1 into the address (PaySheet.tsx), and into the step below too.
+      if ((to < was || !sheetOpen.current) && new URLSearchParams(window.location.search).has("pay")) setPayParam(false);
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [withPage]);
+
+  // The keyboard goes where the eyes are: to the page when it opens, and back to it when a form or sheet over it closes.
+  const lastFocus = useRef<HTMLElement | null>(null);
+  const covered = rsvpOpen || sheet;
+  useEffect(() => {
+    if (!reading || covered) return;
+    const el = lastFocus.current;
+    (el?.isConnected && scroller.current?.parentElement?.contains(el) ? el : scroller.current)?.focus({ preventScroll: true });
+  }, [reading, covered]);
+
+  const warm = () => {
+    if (images.current) return;
+    images.current = decodeImages(project);
+    setWarming(true);
+  };
   // Both layouts are hand-tuned, so phones get 9:16 and laptops/TVs 16:9.
   useEffect(() => {
     const mq = window.matchMedia("(orientation: portrait)");
@@ -360,9 +573,8 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     const pick = () => !typingNow() && setO(mq.matches ? "vertical" : "horizontal");
     pick();
     mq.addEventListener("change", pick);
-    // Start loading while the guest reads the cover.
-    images.current = decodeImages(project);
-    setWarming(true);
+    // Start loading while the guest reads the cover. A guest who came for the page gets it when they ask to watch.
+    if (!(withPage && comesBack(name))) warm();
     return () => mq.removeEventListener("change", pick);
   }, [project]);
 
@@ -430,8 +642,9 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   const open = async (auto = false) => {
     if (auto && music) setSoundLocked(true);
     unlockAudio();
+    warm();
     track("invite_opened", { orientation: o });
-    count("open");
+    countOpen();
     setPhase("opening");
     const ready = Promise.race([Promise.all([fonts.current!.promise, images.current]), new Promise((r) => setTimeout(r, 6000))]);
     // The envelope opens (seal, flap, card), then the cover fades into the invite: the fade starts only once the
@@ -449,11 +662,11 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   // The invite opens by itself a moment after the cover shows (owner, 2026-11-23: "it should be auto"). Not while the
   // couple's sheet is open on the cover; it starts over when they close it.
   useEffect(() => {
-    if (phase !== "cover" || sheet) return;
+    if (phase !== "cover" || sheet || reading) return;
     const id = setTimeout(() => open(true), AUTO_OPEN_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, sheet]);
+  }, [phase, sheet, reading]);
 
   const toggle = useCallback(() => {
     if (phase === "playing") setPhase("paused");
@@ -534,6 +747,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   }, [phase]);
 
   useEffect(() => {
+    if (reading || rsvpOpen) return; // the page scrolls with these keys; the form is typed in
     const k = (e: KeyboardEvent) => {
       if (e.code === "ArrowRight" && (phase === "playing" || phase === "paused")) return nextScene();
       if (e.code === "ArrowLeft" && (phase === "playing" || phase === "paused")) return prevScene();
@@ -545,7 +759,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, toggle, T]);
+  }, [phase, toggle, T, reading, rsvpOpen]);
 
   // Scratch to reveal the date: once per visit, a moment into the scene that shows the date (lib/fieldScene.ts), on
   // invites that have a real date (not the template's sample) and keep the extra on.
@@ -676,8 +890,31 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     WebkitBackdropFilter: "blur(6px)",
   });
 
+  // Drawn again only when something in them changed: while a guest reads (or the couple's preview counts down over the page),
+  // nothing under the page is drawn, and the page itself isn't either.
+  const at = Math.min(T, total);
+  const stage = useMemo(
+    () => (
+      <Stage W={W} H={fullH ?? H}>
+        <Frame project={{ ...project, orientation: o }} template={tl.template} theme={theme} scenes={tl.scenes} slots={tl.slots} total={total} T={at} playing={playing} height={fullH ?? undefined} />
+      </Stage>
+    ),
+    [W, H, fullH, project, o, tl, theme, total, at, playing],
+  );
+  const watch = useRef(watchInvite);
+  watch.current = watchInvite;
+  const form = rsvp?.mode === "form";
+  const pageView = useMemo(
+    () => (page ? React.createElement(page, { project, title, name, onRsvp: form ? () => setRsvpOpen(true) : undefined, onReplay: () => watch.current() }) : null),
+    [page, project, title, name, form],
+  );
+
   return (
-    <main className="guest-ui" style={{ position: "fixed", inset: 0, overflow: "hidden", background: theme.bg2, userSelect: "none" }}>
+    <main
+      className="guest-ui"
+      style={{ position: "fixed", inset: 0, overflow: "hidden", background: theme.bg2, userSelect: "none" }}
+      onFocusCapture={(e) => !(e.target as HTMLElement).closest(".owner-back") && (lastFocus.current = e.target as HTMLElement)}
+    >
       {music ? <audio ref={audio} src={music.src} preload="auto" /> : null}
       {warming ? (
         <Warmup
@@ -693,6 +930,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
 
       {phase !== "cover" ? (
         <div
+          {...inert(reading)}
           onPointerDown={onDown}
           onPointerUp={onUp}
           onPointerCancel={onCancel}
@@ -700,14 +938,12 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
           onContextMenu={(e) => e.preventDefault()}
           style={{ position: "absolute", inset: 0, cursor: "pointer", touchAction: "manipulation", WebkitTouchCallout: "none" } as React.CSSProperties}
         >
-          <Stage W={W} H={fullH ?? H}>
-            <Frame project={{ ...project, orientation: o }} template={tl.template} theme={theme} scenes={tl.scenes} slots={tl.slots} total={total} T={Math.min(T, total)} playing={playing} height={fullH ?? undefined} />
-          </Stage>
+          {stage}
         </div>
       ) : null}
 
       {/* progress: one segment per scene, like stories */}
-      {phase !== "cover" ? (
+      {phase !== "cover" && !reading ? (
         <div className="story-bar" aria-hidden>
           {tl.slots.map((s, i) => {
             const end = i + 1 < tl.slots.length ? tl.slots[i + 1].start : total;
@@ -741,37 +977,78 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
           }}
         />
       ) : null}
-      {phase === "playing" || phase === "paused" ? <SceneActions actions={held ? [] : sceneActions} extra={held ? undefined : sceneExtra} /> : null}
+      {(phase === "playing" || phase === "paused") && !reading ? <SceneActions actions={held ? [] : sceneActions} extra={held ? undefined : sceneExtra} /> : null}
       {rsvpOpen && rsvp ? <RsvpSheet setup={rsvp} title={title} name={name} greeting={greeting} counts={!ownerKey && !isInternal()} onClose={() => setRsvpOpen(false)} /> : null}
       {hint && phase === "playing" && !held ? <div className="tap-hint">Tap to skip ›&nbsp; · &nbsp;Hold to pause</div> : null}
 
-      {marked ? <Watermark /> : null}
-      {previewing && phase !== "cover" ? (
+      {marked && !reading ? <Watermark /> : null}
+      {previewing && (phase !== "cover" || reading) ? (
         <div className="preview-pill" role="timer" aria-live="off">
-          <span className="pp-ring" style={{ ["--pp" as any]: previewLeft / PREVIEW_S }} aria-hidden />
+          <span className="pp-ring" style={{ ["--pp" as any]: previewLeft / previewMax }} aria-hidden />
           No watermark for <b>{previewLeft}s</b>
         </div>
       ) : null}
 
-      {music && (phase === "playing" || phase === "paused") ? (
+      {music && !reading && (phase === "playing" || phase === "paused") ? (
         <button aria-label={muted ? "Unmute" : "Mute"} onClick={() => (soundLocked ? unlockSound() : setMuted((m) => !m))} style={{ ...round(42), position: "absolute", top: 24, right: 14, fontSize: 18 }}>
           {muted || soundLocked ? "🔇" : "🔊"}
         </button>
       ) : null}
       {/* Opened by itself: the music is playing silently until the guest touches the page (browsers' rule). */}
-      {music && soundLocked && (phase === "playing" || phase === "paused") ? (
+      {music && soundLocked && !reading && (phase === "playing" || phase === "paused") ? (
         <button className="sound-pill" onClick={unlockSound}>
           🔊 Tap for music
         </button>
       ) : null}
 
-      {phase === "paused" && !holding ? (
+      {phase === "paused" && !holding && !reading ? (
         <button aria-label="Play" onClick={toggle} style={{ ...round(84), position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", fontSize: 30, paddingLeft: 6 }}>
           ▶
         </button>
       ) : null}
 
-      {phase === "ended" ? (
+      {/* The way to the page for a guest in a hurry. */}
+      {hasPage && page && !reading && (phase === "playing" || phase === "paused") && !held ? (
+        <button className="to-page" onClick={() => showPage("button")} onKeyDown={(e) => e.code === "Space" && e.stopPropagation() /* presses the button, not the invite's pause */}>
+          Details
+        </button>
+      ) : null}
+      {reading ? (
+        <div className={"wp-scroll" + (direct ? " still" : "") + (ownerKey || watermark ? " barred" : "")} ref={scroller} tabIndex={-1} role="region" aria-label="Wedding page" {...inert(covered)}>
+          {pageView ? <PageGuard onFail={failPage}>{pageView}</PageGuard> : <span className="spin wp-wait" role="status" aria-label="Opening" />}
+          {pageView ? (
+            <div className="wp-end">
+              {ownerKey ? null : marked || free ? (
+                <a className="end-make" href={"/templates/" + project.templateId + "?utm_source=invite&utm_medium=guest_page"} onClick={() => track("guest_action_clicked", { action: "make_own" })}>
+                  <b>Make a {pageName(project).toLowerCase()} like this</b>
+                  <span>Free preview · ready in 2 minutes</span>
+                </a>
+              ) : null}
+              {!marked && !free ? (
+                <a className="end-credit" href={"/templates/" + project.templateId + "?utm_source=invite&utm_medium=guest_credit"} onClick={() => track("guest_action_clicked", { action: "make_own" })}>
+                  Made with {BRAND} · Make yours
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {reading && marked ? <PageMark /> : null}
+      {/* Back from the page after the invite had ended. */}
+      {phase === "ended" && hasPage && shut ? (
+        <div className="end-shade">
+          <div className="gd-mini">
+            <button className="gd-pill" onClick={() => showPage("button")}>
+              Wedding details
+            </button>
+            <button className="gd-pill" onClick={watchInvite}>
+              ↻ Watch again
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {phase === "ended" && !hasPage ? (
         <div className="end-shade">
           <GuestDetails project={project} title={title} name={name} onReplay={toggle} onRsvp={() => setRsvpOpen(true)} />
           {/* Unpaid links (they already carry our name) and free designs: guests planning a function of their own
@@ -794,10 +1071,10 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
       ) : null}
 
       {/* cover: rendered on the server, so the page shows instantly */}
-      {phase === "cover" || phase === "opening" ? (
+      {(phase === "cover" && !reading) || phase === "opening" ? (
         <div
           onClick={phase === "cover" ? () => open() : undefined}
-          className={(envelope && phase === "opening" ? "cover-opening" : "") + (leaving ? " cover-leaving" : "") || undefined}
+          className={"guest-cover" + (envelope && phase === "opening" ? " cover-opening" : "") + (leaving ? " cover-leaving" : "")}
           style={{
             position: "absolute",
             inset: 0,
@@ -869,7 +1146,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
       ) : null}
 
       {/* The couple's own visit: a note on the cover, their bar, their sheet. Guests get the guest bar. */}
-      {ownerKey && (phase === "cover" || phase === "opening") ? (
+      {ownerKey && !reading && (phase === "cover" || phase === "opening") ? (
         <div className={"owner-note" + (welcome ? " welcome" : "")}>
           {previewing ? (
             <>
@@ -920,16 +1197,18 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
               setSheet(true);
             }}
           />
-          {sheet && name && (marked || payment.state === "paid" || payment.state === "cleared") ? (
+          {sheet && name && (marked || payment.state === "paid" || payment.state === "cleared" || payment.state === "clean") ? (
             <PaySheet
               payment={payment}
               name={name}
               title={title}
               fromLink={payLink}
+              doneLabel={reading ? "Back to the page" : undefined}
               onClose={() => {
                 setSheet(false);
                 payment.seen();
-                if (payment.state !== "paid" && payment.state !== "cleared") return;
+                if (payment.state !== "paid" && payment.state !== "cleared" && payment.state !== "clean") return;
+                if (reading) return; // the page stays open, clean now
                 if (phase === "paused") resume();
                 else if (phase === "ended") toggle();
               }}
@@ -1034,7 +1313,7 @@ function OwnerSheet({
             title={title}
             kicker="One payment · no subscription"
             heading="Send it without the watermark"
-            sub={"Until then guests see “" + BRAND.toUpperCase() + "\u00a0·\u00a0PREVIEW” across it."}
+            sub={(pageOn(project) ? "Your invitation and your " + pageName(project).toLowerCase() + ", clean for every guest. " : "") + "Until then guests see “" + BRAND.toUpperCase() + "\u00a0·\u00a0PREVIEW” across it."}
           >
             {!more ? (
               <button className="os-later" onClick={() => setMore(true)}>
@@ -1044,15 +1323,13 @@ function OwnerSheet({
           </PayPanel>
         ) : (
           <section className="os-done">
-            <h3>{paid ? (packed ? "Wedding pack active 🎉" : "Watermark removed 🎉") : payment.state === "cleared" ? "This invite is already paid" : "Your invite is ready to send"}</h3>
+            <h3>{paid ? (packed ? "Wedding pack active 🎉" : "Watermark removed 🎉") : payment.state === "cleared" || payment.state === "clean" ? "This invite is already paid" : "Your invite is ready to send"}</h3>
             <p>
               {paid
                 ? packed
                   ? "This invite is clean" +
                     (cleared ? ", and " + cleared + " more of your invites too" : "") +
-                    ". Every invite you make for " +
-                    title +
-                    " on this phone will have no watermark."
+                    "."
                   : "Every guest now sees the clean invite, on this same link."
                 : "Share this link with your family and guests."}
             </p>
@@ -1089,7 +1366,7 @@ function OwnerSheet({
         {rsvpSetup(project)?.mode === "form" ? <RsvpSummary name={name} ownerKey={ownerKey} /> : null}
         <PersonalLink name={name} title={title} link={link} text={inviteText(title, project.templateId)} />
 
-        {!watermark ? <OwnerNext project={project} packed={packed} /> : null}
+        {!watermark ? <OwnerNext project={project} /> : null}
         {/* Every couple, paid or not (since 2026-11-17: only clean invites could, and those were 4 of 65 links). The review
             records whether the link had paid, and the hero shows "Paid customer" or "Made their invite here" accordingly. */}
         {LEADS ? <OwnerReview name={name} ownerKey={ownerKey} title={title} /> : null}
@@ -1106,13 +1383,15 @@ function OwnerSheet({
  * language and named for their state's ritual. Opens the studio on that design with their names already in (the
  * draft on this device); Get link then gives it its own link, never replacing this one.
  */
-function OwnerNext({ project, packed }: { project: Project; packed: boolean }) {
+function OwnerNext({ project }: { project: Project }) {
   const list = useMemo(() => nextInvites(project.templateId, project.data), [project.templateId, project.data]);
   if (!list.length) return null;
   return (
     <section className="os-next">
-      <span className="os-label">Inviting for your other functions too?</span>
-      <p className="os-next-sub">Same names, a link of its own for each. Ready in a minute.</p>
+      <span className="os-label">A function with its own guests?</span>
+      <p className="os-next-sub">
+        {pageOn(project) ? "Your " + pageName(project).toLowerCase() + " can list all your functions. For" : "For"} one with a separate guest list, make an invitation of its own{list[0].price > 0 ? " (₹" + list[0].price + ", once)" : ""}.
+      </p>
       <div className="os-next-row">
         {list.map((x) => (
           <a
@@ -1123,7 +1402,7 @@ function OwnerNext({ project, packed }: { project: Project; packed: boolean }) {
           >
             <span className="os-next-thumb">{x.template.thumb(x.template.palettes[0])}</span>
             <b>{x.label}</b>
-            <small>{packed ? "In your pack" : "Make it"}</small>
+            <small>Make it</small>
           </a>
         ))}
       </div>

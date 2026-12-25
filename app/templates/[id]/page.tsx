@@ -11,7 +11,9 @@ import { pageMeta } from "@/lib/seo";
 import { CATEGORIES } from "@/lib/catalog";
 import { PAYMENTS } from "@/lib/features";
 import { functionPath, statePath } from "@/lib/landing";
-import { PRICE_RANGE, priceOf } from "@/lib/pricing";
+import { priceOf } from "@/lib/pricing";
+import { canHavePage } from "@/lib/weddingPage";
+import { occasionOf } from "@/lib/occasion";
 import { REGIONS } from "@/lib/regions";
 import { SITE_URL } from "@/lib/site";
 import { baseOf } from "@/lib/variants";
@@ -68,7 +70,7 @@ export default function TemplatePage({ params }: { params: { id: string } }) {
           h={t.name}
           intro={[
             t.tagline + ". Type your names, dates and venue, watch it play, and send one link on WhatsApp. " +
-              (PAYMENTS ? "Making it and getting the link is free; removing the watermark costs " + PRICE_RANGE + ", once." : ""),
+              (PAYMENTS ? "Making it and getting the link is free; removing the watermark costs ₹" + price + ", once, wedding page included." : ""),
           ]}
           text={text}
           faqs={faqs}
@@ -103,8 +105,15 @@ export default function TemplatePage({ params }: { params: { id: string } }) {
           <p>
             You fill in your own names, dates and photos, watch it play, and get one link to send on WhatsApp. It opens in any phone&rsquo;s
             browser, with no app to install.{" "}
-            {PAYMENTS ? "Making it and getting the link is free. Removing the watermark costs " + PRICE_RANGE + ", once, and you watch the invitation without it before you decide." : ""}
+            {PAYMENTS ? "Making it and getting the link is free. Removing the watermark costs ₹" + price + ", once, and you watch the invitation without it before you decide." : ""}
           </p>
+          {canHavePage(t.id) ? (
+            <p>
+              {occasionOf(t.id)
+                ? "Under the invitation comes a page for your party, on the same link: the date, time and directions, what to wear, photos, good to know and RSVP. Guests see only what you filled in, and it is there for them until the party."
+                : "Under the invitation comes your wedding page, on the same link: every function with its date, time and directions, what to wear, your story, photos, where to stay and RSVP. Guests see only what you filled in, and it is there for them until the wedding."}
+            </p>
+          ) : null}
           <h3>People use it for</h3>
           <ul>
             {copy.ask.map((q) => (
@@ -117,7 +126,7 @@ export default function TemplatePage({ params }: { params: { id: string } }) {
         <SectionHead label="Questions" center>
           Frequently <em>asked.</em>
         </SectionHead>
-        <Faq items={faqItems()} />
+        <Faq items={faqItems(t.id)} />
       </section>
       <SiteFooter />
     </div>

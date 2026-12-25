@@ -1,3 +1,4 @@
+import type { PageOptions } from "./weddingPage";
 import type { CSSProperties, ReactNode } from "react";
 
 export type Orientation = "vertical" | "horizontal";
@@ -131,6 +132,8 @@ export type Project = {
   /** "How well do you know us?": one question the couple writes, shown as an extra scene before the closing one
       (lib/quiz.tsx). In the video the answer is revealed after a moment; on the guest page guests tap their answer. */
   quiz?: QuizOptions;
+  /** The wedding page under the invite (lib/weddingPage.ts). */
+  page?: PageOptions;
   /** Set when a link is made: fields still equal to the template's sample date / venue (lib/inviteDetails.ts, sampleKeys). */
   sample?: string[];
   /** The fields the couple set themselves (lib/mine.ts). Missing = saved before 2026-12-25: worked out when it is opened. */

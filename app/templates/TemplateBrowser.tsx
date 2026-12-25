@@ -90,7 +90,7 @@ export function TemplateBrowser({ initial, initialState = null, landing = false 
           <span>✓ Free to make</span>
           <span>✓ Phone and TV</span>
           <span>✓ Ready in minutes</span>
-          {PAYMENTS ? <span>✓ Any design {PRICE_RANGE}, once</span> : null}
+          {PAYMENTS && f.category !== "new-year" ? <span>✓ {PRICE_RANGE} once, wedding page included</span> : null}
         </div>
         <Link href={"/watch" + (f.category === "all" ? "" : "?fn=" + f.category)} className="watch-in wide">
           <PlayGlyph size={11} /> Watch them full screen, one swipe each

@@ -31,15 +31,17 @@ export type RzpPayment = { id: string; order_id: string; amount: number; currenc
 
 /** An order for removing the watermark from one share, for the amount still due on it (paise; the design's price,
     lib/pricing.ts). notes.share ties the money to that link. */
-export function createOrder(name: string, amountPaise: number, pack = false) {
-  // notes.kind shows a wedding pack in the Razorpay Dashboard; our own order record is what the code trusts.
-  return api<RzpOrder>("POST", "/orders", { amount: amountPaise, currency: "INR", receipt: name.slice(0, 40), notes: { share: name, kind: pack ? "pack" : "link" } });
+export function createOrder(name: string, amountPaise: number) {
+  return api<RzpOrder>("POST", "/orders", { amount: amountPaise, currency: "INR", receipt: name.slice(0, 40), notes: { share: name, kind: "link" } });
 }
 
 export const fetchOrder = (orderId: string) => api<RzpOrder>("GET", "/orders/" + encodeURIComponent(orderId));
 
 /** Every try to pay this order, failed ones too (status: created, authorized, captured, refunded or failed). */
 export const orderPayments = (orderId: string) => api<{ items?: RzpPayment[] }>("GET", "/orders/" + encodeURIComponent(orderId) + "/payments").then((r) => r.items ?? []);
+
+/** Razorpay answered that it has no such order (its 400 for an unknown id), as opposed to not answering properly. */
+export const noSuchOrder = (e: unknown) => /^Razorpay 40[04]: .*does not exist/i.test((e as Error)?.message ?? "");
 
 /**
  * Confirms with Razorpay that the payment really went through for this order,

@@ -6,8 +6,9 @@
 import { isMine, isUnsure, type Marks } from "./mine";
 import { baseOf } from "./variants";
 
-/** row: its place in the invite's list of functions (scene `event-<row>`). */
-export type InviteEvent = { row?: number; name: string; date: string; time?: string; endTime?: string; venue?: string; address?: string };
+/** row: its place in the invite's list of functions (scene `event-<row>`). near: the city, for a venue that does not name
+    one (lib/weddingPage.ts); never shown, only for maps and calendars. */
+export type InviteEvent = { near?: string; row?: number; name: string; date: string; time?: string; endTime?: string; venue?: string; address?: string };
 export type RsvpContactFound = { phone: string; who?: string };
 /** rsvp: the first number on the invite; contacts: up to two (Shaadi Utsav lists both families' numbers). */
 export type InviteDetails = { events: InviteEvent[]; rsvp: RsvpContactFound | null; contacts: RsvpContactFound[] };
@@ -147,6 +148,13 @@ function findPhones(text: string): RsvpContactFound[] {
   return out;
 }
 
+/** What this invite is for, in a word or two: "Wedding", "Nikah", "Haldi". */
+export function mainFunction(id: string, d: Record<string, any>): string {
+  const templateId = baseOf(id);
+  // Floral Rangoli is for any function: its title field says which (Haldi Ceremony, Griha Pravesh...).
+  return (templateId === "floral-rangoli" ? str(d.title) : undefined) ?? MAIN[templateId] ?? "Wedding";
+}
+
 export function inviteDetails(id: string, data: Record<string, any>, sample?: string[]): InviteDetails {
   const templateId = baseOf(id); // a language version (haldi-marigold-tamil) has its design's fields and main function
   // Fields still holding the template's sample date or venue are treated as empty (see sampleKeys).
@@ -164,8 +172,7 @@ export function inviteDetails(id: string, data: Record<string, any>, sample?: st
       ?.split("\n")
       .find((l) => /anand karaj|ceremony|laavan/i.test(l) && parseClock(l));
     events.push({
-      // Floral Rangoli is for any function: its title field says which (Haldi Ceremony, Griha Pravesh...).
-      name: (templateId === "floral-rangoli" ? str(d.title) : undefined) ?? MAIN[templateId] ?? "Wedding",
+      name: mainFunction(id, d),
       date: d.weddingDate,
       time: parseClock(d.weddingTime) ?? parseClock(d.muhurthamStart) ?? parseClock(fromSchedule),
       endTime: parseClock(d.muhurthamEnd),
@@ -212,7 +219,7 @@ export function eventTimes(ev: InviteEvent): { allDay: boolean; start: string; e
   return { allDay: false, start: utcStamp(start), end: utcStamp(end) };
 }
 
-const place = (ev: InviteEvent) => [ev.venue, ev.address].filter(Boolean).join(", ");
+const place = (ev: InviteEvent) => [ev.venue, ev.address, ev.near].filter(Boolean).join(", ");
 
 export function googleCalendarUrl(ev: InviteEvent, title: string, link: string): string {
   const t = eventTimes(ev);

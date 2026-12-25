@@ -130,7 +130,7 @@ export const FUNCTION_TEXT: Partial<Record<CategoryId, FunctionText>> = {
       },
     ],
     faqs: [
-      { q: "Can one link show different dates and venues for each function?", a: "Yes. In our all-functions designs you add each function with its own date, time and place. Guests can put them in their phone calendar and open directions to each venue." },
+      { q: "Can one link show different dates and venues for each function?", a: "Yes. In our all-functions designs each function you add gets its own scene, with its own date, time and place. With any other wedding design you add them on the wedding page under the invitation. Either way, guests can put each one in their calendar and open directions to it." },
       { q: "In what order should the functions be listed?", a: "By date and time, not by importance. A guest reading on a phone wants to know what comes next, so an engagement or puja held first goes at the top." },
       { q: "How do I ask which functions a guest will attend?", a: "Name them in the question: \"Will you join us for the sangeet, the wedding or both, and how many of you?\" Asking only \"Are you coming?\" leaves you guessing the numbers for every meal." },
     ],
@@ -256,6 +256,7 @@ export const FUNCTION_TEXT: Partial<Record<CategoryId, FunctionText>> = {
       { q: "What is haldi called in other parts of India?", a: "It is Gaye Holud in Bengali weddings, Halad in Maharashtrian ones and Maiyan in many Punjabi families. The rituals differ too, so use your own family's name for it on the invite." },
       { q: "Do guests have to wear yellow to a haldi?", a: "No, it is a popular choice and not a rule. If you want a yellow theme for the photos, say so in the invitation, and expect a few guests in other colours." },
       { q: "Can the bride's and groom's families share one haldi invitation?", a: "Yes, if both sides celebrate at the same place and time. If each family holds its own haldi at home, send two invitations, each with one name and one address." },
+      { q: "Does the haldi need an invitation of its own?", a: "Only if its guests are different from the wedding's. If the same people are coming, add the haldi to the wedding page under your wedding invitation, with its own time, place and a line about clothes, and send one link." },
     ],
   },
 
@@ -383,6 +384,7 @@ export const FUNCTION_TEXT: Partial<Record<CategoryId, FunctionText>> = {
       { q: "What time should a sangeet invitation give?", a: "Give both the arrival time and the show time, for example 7 pm and 8 pm. With one time alone, guests who come a little late can miss the first dances." },
       { q: "Do both families send one sangeet invitation?", a: "If the evening is shared, one invitation with both family names is simplest. If each side holds its own, name the host family clearly so that guests go to the right venue." },
       { q: "What if we want songs but no big performances?", a: "Say it in the invitation: \"an evening of songs with family, no stage and no pressure\". Guests then know it is a relaxed night, and people who enjoy singing can bring their dholak." },
+      { q: "Where do we put the dress code for the sangeet?", a: "Next to the sangeet itself, not at the top of the whole invitation, or guests will dance at the pheras in sequins. On an invitation made here, every function you add to the wedding page has its own line for clothes." },
     ],
   },
 
@@ -442,6 +444,7 @@ export const FUNCTION_TEXT: Partial<Record<CategoryId, FunctionText>> = {
       { q: "How do I invite someone only to the reception without hurting them?", a: "Keep the message warm and complete: \"We are celebrating with dinner on (date) and would love to have you there.\" Do not explain the wedding list unless they ask. If they do, a simple \"the ceremony was kept to close family\" is enough." },
       { q: "What time should guests be asked to come?", a: "Choose the time the couple will truly be on stage and food will be ready. If elders or families with small children are coming, tell them dinner opens early so they need not wait." },
       { q: "How can reception guests confirm that they are coming?", a: "Ask for the number of people, by a fixed date, to one person. On an invitation made here, you can add a family number, and guests reply to it on WhatsApp, directly or through a short form." },
+      { q: "Should the reception be on the wedding invitation or separate?", a: "Put it on the wedding invitation for guests who are invited to both; made here, it can stand on the wedding page with its own date and hall. Make a separate reception invitation for colleagues and neighbours who come only that evening, so they do not read about functions they are not invited to." },
     ],
   },
 

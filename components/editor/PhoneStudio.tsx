@@ -7,7 +7,7 @@ import { LanguagePicker, languageOptions } from "@/components/LanguagePicker";
 import { LegalLinks } from "@/components/LegalLinks";
 import { AgreeNote } from "@/components/PayTrust";
 import { PosterThumb } from "@/components/PosterThumb";
-import { PriceTag } from "@/components/PriceTag";
+import { PriceLine } from "@/components/editor/PriceLine";
 import { Logo } from "@/components/site/SiteHeader";
 import { track } from "@/lib/analytics";
 import { CATEGORIES, countIn } from "@/lib/catalog";
@@ -21,6 +21,8 @@ import { baseOf } from "@/lib/variants";
 import { FieldInput, MusicPanel, VenueBox, hintsFor } from "./Fields";
 import { MoreBelow, Row } from "./Scroll";
 import { GuestExperience, QuizPanel, RsvpPanel } from "./GuestPanels";
+import { PagePanel, PagePartForm, pageState, type PagePart } from "./PagePanel";
+import { canHavePage, pageName, type PagePatch } from "@/lib/weddingPage";
 
 /**
  * The studio on phones (up to 860px; rebuilt 2026-12-24, owner: "editor space very limited in mobile, user lost here").
@@ -51,6 +53,7 @@ type Props = {
   setPlaying: (on: boolean) => void;
   togglePlay: () => void;
   setField: (key: string, value: any) => void;
+  setPage: (patch: PagePatch) => void;
   update: (patch: Partial<Project>) => void;
   chooseTemplate: (id: string, source: "sidebar" | "gallery" | "language") => void;
   getLink: () => void;
@@ -84,6 +87,10 @@ export function PhoneStudio(props: Props) {
   const step = stepNow === "more" || steps.some((s) => s.id === stepNow) ? stepNow : chain[0].id;
   const [tileNow, setTile] = useState<string | null>(null); // under More: which subject is open
   const tile = tileNow?.startsWith("x-") && !extras.some((e) => e.id === tileNow) ? null : tileNow;
+  // The wedding page under the invitation: the tile "page", and one for each of its parts ("page-dress") behind it.
+  const canPage = canHavePage(tpl.id), page = useMemo(() => pageState(project), [project]);
+  const pagePart = tile?.startsWith("page-") ? (tile.slice(5) as PagePart) : null;
+  const [seePage, setSeePage] = useState(false); // the last step's line: the page opens over its tile at once
   const [full, setFull] = useState(false);
   const [menu, setMenu] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -379,10 +386,11 @@ export function PhoneStudio(props: Props) {
   ];
   const parents = extras.find((e) => e.fields.some((f) => /parents$/i.test(f.key)));
 
-  const tiles: { id: string; title: string; note: string }[] = [
+  const tiles: { id: string; title: string; note: string; wide?: boolean }[] = [
+...(canPage || project.page ? [{ id: "page", title: canPage ? pageName(project) : "Wedding page", wide: true, note: canPage ? page.line : "Not in this design" }] : []),
     ...extras.map((e) => ({ id: e.id, title: e.title, note: noteOf(e.fields.map((f) => project.data[f.key])) })),
     { id: "music", title: "Music", note: project.music?.name ?? "Add a song" },
-    { id: "rsvp", title: "RSVP", note: project.rsvp?.mode === "off" ? "Off" : project.rsvp?.mode === "form" ? "A short form" : "On WhatsApp" },
+    { id: "rsvp", title: "RSVP", note: page.parts.find((x) => x.id === "rsvp")!.note },
     ...(languages ? [{ id: "language", title: "Language", note: languageOptions(project.templateId).find((o) => o.id === project.templateId)?.label ?? "" }] : []),
     { id: "quiz", title: "Couple quiz", note: project.quiz?.on ? "On" : "Off" },
     { id: "guest", title: "Guest extras", note: "Buttons on the scenes" },
@@ -393,7 +401,9 @@ export function PhoneStudio(props: Props) {
     const e = extras.find((x) => x.id === tile);
     if (e) return <div className="ps-fields">{e.fields.map(field)}</div>;
     if (tile === "music") return <MusicPanel music={project.music} setMusic={(m) => update({ music: m })} onError={say} />;
-    if (tile === "rsvp") return <Open><RsvpPanel project={project} update={update} /></Open>;
+    if (tile === "page") return <PagePanel phone project={project} setPage={props.setPage} onError={say} state={page} pause={() => { setPlaying(false); setSeePage(false); }} seeNow={seePage} open={(p) => setTile("page-" + p)} />;
+    if (pagePart && pagePart !== "rsvp") return <div className="ps-fields wp-form"><PagePartForm phone part={pagePart} project={project} setPage={props.setPage} onError={say} state={page} /></div>;
+    if (tile === "rsvp" || pagePart) return <Open><RsvpPanel project={project} update={update} /></Open>;
     if (tile === "quiz") return <Open><QuizPanel project={project} update={update} /></Open>;
     if (tile === "guest") return <Open><GuestExperience project={project} update={update} /></Open>;
     if (tile === "language") return <LanguagePicker templateId={project.templateId} onChange={(id) => chooseTemplate(id, "language")} />;
@@ -422,7 +432,7 @@ export function PhoneStudio(props: Props) {
 
   const photoStep = steps.find((s) => s.id === "photo");
   return (
-    <div ref={root} className={"ps" + (typing ? " typing" : "") + (full ? " full" : "")}>
+    <div ref={root} className={"ps" + (typing ? " typing" : "") + (full ? " full" : "") + (step === "more" && tile?.startsWith("page") ? " on-page" : "")}>
       <header className="ps-top">
         <Logo />
         {props.saved ? <small className="ps-saved">Saved on this phone</small> : null}
@@ -556,11 +566,11 @@ export function PhoneStudio(props: Props) {
           tile ? (
             <>
               <div className="ps-head">
-                <button onClick={() => { setTile(null); setTyping(false); }} aria-label="Back">
+                <button onClick={() => { setTile(pagePart ? "page" : null); setTyping(false); }} aria-label="Back">
                   ‹
                 </button>
-                <b>{tiles.find((x) => x.id === tile)?.title}</b>
-                <button className="done" onClick={() => { setTile(null); setTyping(false); }}>
+                <b>{pagePart ? page.parts.find((x) => x.id === pagePart)?.title : tiles.find((x) => x.id === tile)?.title}</b>
+                <button className="done" onClick={() => { setTile(pagePart ? "page" : null); setTyping(false); }}>
                   Done
                 </button>
               </div>
@@ -575,6 +585,7 @@ export function PhoneStudio(props: Props) {
                 {tiles.map((x) => (
                   <button
                     key={x.id}
+                    className={x.wide ? "wide" : undefined}
                     onClick={() => {
                       setTile(x.id);
                       const first = extras.find((e) => e.id === x.id)?.fields[0];
@@ -608,6 +619,11 @@ export function PhoneStudio(props: Props) {
             {last && photoStep?.optional && step !== "photo" && !isDone(photoStep) && !typing ? (
               <button className="ps-side" onClick={() => go("photo")}>
                 Add a photo (optional) ›
+              </button>
+            ) : null}
+            {last && canPage && !typing ? (
+              <button className="ps-side page" onClick={() => { setSeePage(page.on); setStep("more"); setTile("page"); }}>
+                {page.on ? <><b>See your {pageName(project).toLowerCase()}</b> (already made) ›</> : "Add your " + pageName(project).toLowerCase() + ": map, photos, RSVP ›"}
               </button>
             ) : null}
             <MoreBelow />
@@ -644,7 +660,7 @@ export function PhoneStudio(props: Props) {
                 ) : null}
                 {PAYMENTS ? (
                   <p>
-                    The link is free. <b><PriceTag /> once</b> removes the watermark.
+                    <PriceLine project={project} page={page.on} />
                   </p>
                 ) : null}
                 {typing ? null : <AgreeNote creating />}

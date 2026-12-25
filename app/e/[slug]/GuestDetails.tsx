@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useMemo, useState } from "react";
 import type { Project } from "@/lib/types";
-import { countdownText, daysUntil, googleCalendarUrl, inviteDetails, mapsUrl, type InviteEvent } from "@/lib/inviteDetails";
+import { countdownText, daysUntil, googleCalendarUrl, mapsUrl, type InviteEvent } from "@/lib/inviteDetails";
+import { allEvents } from "@/lib/weddingPage";
 import { track } from "@/lib/analytics";
 import { replyByText, rsvpSetup } from "@/lib/rsvp";
 import { RsvpButtons } from "./Rsvp";
@@ -37,7 +38,7 @@ const PinIcon = () => (
 );
 
 export function GuestDetails({ project, title, name, onReplay, onRsvp }: { project: Project; title: string; name?: string; onReplay: () => void; onRsvp: () => void }) {
-  const { events } = useMemo(() => inviteDetails(project.templateId, project.data, project.sample), [project]);
+  const events = useMemo(() => allEvents(project), [project]);
   const rsvp = useMemo(() => rsvpSetup(project), [project]);
   const [byText, setByText] = useState("");
   useEffect(() => setByText(replyByText(rsvp?.by)), [rsvp]);

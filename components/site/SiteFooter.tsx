@@ -40,6 +40,7 @@ export function SiteFooter() {
         <div>
           <span className="mono-label">Product</span>
           <Link href="/templates">All templates</Link>
+          <Link href="/wedding-website">Wedding website</Link>
           <Link href="/guides">Wedding guides</Link>
           <Link href="/wording">Invitation wording</Link>
           <Link href="/#how">How it works</Link>

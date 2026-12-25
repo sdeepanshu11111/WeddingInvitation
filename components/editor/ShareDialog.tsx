@@ -13,6 +13,7 @@ import { forLink } from "@/lib/carry";
 import { noteFunction, ownedFor, rememberOwned } from "@/lib/owner";
 import { claimPack, packFor } from "@/lib/pack";
 import { slugify } from "@/lib/slug";
+import { pageState } from "./PagePanel";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Confetti, DrawnCheck } from "@/components/Celebrate";
 import { AgreeNote } from "@/components/PayTrust";
@@ -47,6 +48,13 @@ export const functionOf = (templateId: string) => {
 const linkBase = (title: string, fn: string) => {
   const names = autoBase(title);
   return fn ? names.slice(0, 46 - fn.length - 1).replace(/-+$/, "") + "-" + fn : names;
+};
+
+/** Get link would update a link this browser already has: such a link keeps the price it was made at (lib/pricing.ts).
+    The New Year designs are left out: cards and the party share a link name and differ in price. */
+export const updatesOwnLink = (project: Project) => {
+  const fn = functionOf(project.templateId);
+  return fn !== "new-year" && !!ownedFor(linkBase(coupleTitle(project.data), fn), fn);
 };
 
 const inviteText = (title: string) => title + " - you're invited!";
@@ -89,7 +97,7 @@ const EnvelopeIcon = () => (
 
 /**
  * "Get wedding link": no form. The link is created the moment they tap, celebrated, and 3 seconds
- * later the studio hands over to the invite itself (/e/<name>). There the couple watches it clean for 30 seconds,
+ * later the studio hands over to the invite itself (/e/<name>). There the couple watches it clean for a while,
  * then the watermark comes on and the owner sheet asks for the payment (app/e/[slug]/LiveInvite.tsx).
  * This browser keeps the link's owner key (lib/owner.ts), which is what unlocks those tools.
  */
@@ -167,7 +175,7 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
         setStage({ kind: "done", token: r.token, url: r.url, lanUrl: r.lanUrl ?? null, updated: true });
         return;
       }
-      const media = Object.values(project.data).flat().filter((v) => v && typeof v === "object" && v.src);
+      const media = [...Object.values(project.data), clean.page?.photos].flat().filter((v) => v && typeof v === "object" && v.src);
       track("invite_link_created", {
         invite_id: inviteId(r.token),
         template_id: project.templateId,
@@ -183,6 +191,8 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
         is_free: priceOf(project.templateId) === 0,
         has_phone: !!phone.current,
         sample_field_count: clean.sample?.length ?? 0,
+        has_page: !!clean.page,
+        page_part_count: clean.page ? pageState(project).added : 0,
       });
       setLeft(REDIRECT_S);
       setStage({ kind: "done", token: r.token, url: r.url, lanUrl: r.lanUrl ?? null });

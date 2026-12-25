@@ -23,6 +23,7 @@ export async function POST(req: Request) {
     if (!(await orderBelongsTo(name, orderId))) return NextResponse.json({ error: "That payment is for a different link" }, { status: 400 });
     const [state] = await settleOrders(name, [orderId]);
     if (state === "paid") return NextResponse.json({ status: "paid", due: await dueOn(name) });
+    if (state === "gone") throw new Error("Razorpay does not know this order");
     return NextResponse.json({ status: state === "pending" ? "pending" : "none" });
   } catch (e: any) {
     // Never "none": the browser keeps the order and asks again.

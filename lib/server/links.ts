@@ -4,7 +4,7 @@ import type { Collection } from "mongodb";
 import type { Project } from "../types";
 import { LEADS } from "../features";
 import { inviteId } from "../inviteId";
-import { priceOf } from "../pricing";
+import { priceForLink } from "../pricing";
 import { SITE_URL } from "../site";
 import { mongoDb } from "./db";
 import { EXPORT_DIR } from "./paths";
@@ -38,7 +38,7 @@ export type LinkRecord = {
   template_id: string;
   palette_id: string;
   orientation: string;
-  price_inr: number; // the design's price when last published; 0 = a free design
+  price_inr: number; // what this link cost when last published (lib/pricing.ts, priceForLink); 0 = free
   has_music: boolean;
   photo_count: number;
   has_video: boolean;
@@ -75,8 +75,8 @@ type RsvpKind = (typeof RSVP_KINDS)[number];
 export const isRsvpKind = (v: unknown): v is RsvpKind => RSVP_KINDS.includes(v as RsvpKind);
 
 /** The facts of a link that come from its project: what was published. The project is whatever the browser sent,
-    so everything is coerced and cut to size. */
-export function linkFacts(project: Project, title: string, url: string) {
+    so everything is coerced and cut to size. link: its share.json, which knows the price it was made at. */
+export function linkFacts(project: Project, title: string, url: string, link: Parameters<typeof priceForLink>[1]) {
   const media = Object.values(project?.data ?? {})
     .flat()
     .filter((v: any) => v && typeof v === "object" && typeof v.src === "string") as { kind?: string }[];
@@ -87,7 +87,7 @@ export function linkFacts(project: Project, title: string, url: string) {
     template_id: templateId,
     palette_id: String(project?.paletteId ?? "").slice(0, 40),
     orientation: project?.orientation === "horizontal" ? "horizontal" : "vertical",
-    price_inr: priceOf(templateId),
+    price_inr: priceForLink(templateId, link),
     has_music: !!project?.music,
     photo_count: media.filter((m) => m.kind === "image").length,
     has_video: media.some((m) => m.kind === "video"),
@@ -401,7 +401,7 @@ export async function importLinks(batch = 24): Promise<{ imported: number; faile
     const rupees = paid ? paid.covers ?? Math.round(paid.amount / 100) : 0;
     const paidAt = paid ? new Date(paid.paidAt) : null;
     await put(link, {
-      ...linkFacts(project, share.title, (share.origin ?? SITE_URL) + "/e/" + link),
+      ...linkFacts(project, share.title, (share.origin ?? SITE_URL) + "/e/" + link, share),
       invite_id: inviteId(link),
       imported: true,
       created_at: new Date(share.createdAt),

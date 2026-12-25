@@ -137,8 +137,9 @@ export async function watchForPayment(name: string, signal: AbortSignal): Promis
   return last;
 }
 
-/** Nothing is due any more: was that this browser's earlier payment, or somebody else's? */
-export async function whoPaid(name: string, trigger: "load" | "retry"): Promise<{ is: "paid"; orderId: string; due: number } | { is: "cleared" }> {
+/** Nothing is due any more: was that this browser's earlier payment, or somebody else's? clean: could not find out, so
+    nobody is told that somebody else paid (it may well have been them). */
+export async function whoPaid(name: string, trigger: "load" | "retry"): Promise<{ is: "paid"; orderId: string; due: number } | { is: "cleared" | "clean" }> {
   const mine = pendingPayment(name);
   if (!mine) return { is: "cleared" };
   const { status } = await askPayment(name, mine.orderId);
@@ -146,7 +147,8 @@ export async function whoPaid(name: string, trigger: "load" | "retry"): Promise<
     countPayment(name, mine.orderId, trigger);
     return { is: "paid", orderId: mine.orderId, due: 0 };
   }
-  if (status === "none") forgetPayment(name, mine.orderId);
+  if (status !== "none") return { is: "clean" };
+  forgetPayment(name, mine.orderId);
   return { is: "cleared" };
 }
 
@@ -186,14 +188,14 @@ export function chromeUrl(name: string) {
 
 /**
  * paid: this browser's payment, confirmed by the server. cleared: nothing was due any more, somebody else had paid.
+ * clean: nothing is due any more, and we could not find out whose payment it was.
  * cancelled: Checkout was closed (a UPI payment may still arrive: followPayment). received: Razorpay took the money but
  * our server has not confirmed it. elsewhere: a payment for this link, from any device, is still with a bank.
  * stopped: the page called it off.
  */
-export type PayResult = { is: "paid"; orderId: string; due: number } | { is: "cancelled" | "received"; orderId: string } | { is: "cleared" | "elsewhere" | "stopped" };
+export type PayResult = { is: "paid"; orderId: string; due: number } | { is: "cancelled" | "received"; orderId: string } | { is: "cleared" | "clean" | "elsewhere" | "stopped" };
 
 type PayOptions = {
-  pack?: boolean;
   /** Go on although somebody's payment is pending. */
   anyway?: boolean;
   /** Closes Checkout: the payment was found some other way. */
@@ -205,7 +207,6 @@ type PayOptions = {
 export async function payToRemoveWatermark(name: string, title: string, priceInr: number, opts: PayOptions = {}): Promise<PayResult> {
   const invite_id = inviteId(name);
   // priceInr is what the page showed; the amount actually charged is the server's (app/api/pay/order).
-  // pack: the wedding pack (lib/pricing.ts): this invite now, the couple's others from it (lib/pack.ts).
   track("payment_started", { invite_id, amount_inr: priceInr, is_in_app: !!inAppBrowser() });
   try {
     const r = await checkout(name, title, opts);
@@ -217,16 +218,15 @@ export async function payToRemoveWatermark(name: string, title: string, priceInr
   }
 }
 
-async function checkout(name: string, title: string, { pack = false, anyway, signal, onStep }: PayOptions): Promise<PayResult> {
+async function checkout(name: string, title: string, { anyway, signal, onStep }: PayOptions): Promise<PayResult> {
   // device: this browser's anonymous analytics id, so the server's own "payment_confirmed" lands on the same visitor
   // even if this tab is gone by then (a UPI app switch can close it). Null when analytics is off or blocked.
   const device = await deviceId();
-  const res = await post("/api/pay/order", { name, device, pack, anyway }, 30_000);
+  const res = await post("/api/pay/order", { name, device, anyway }, 30_000);
   const order = await res?.json().catch(() => null);
   if (!res || !order || res.status >= 500) throw new Error("The payment could not start. Check your internet and try again.");
   if (!res.ok) throw new Error(order.error || "The payment could not start. Please try again.");
-  // Nothing due: this link is clean already. For a pack that means nothing was bought, so say so instead of "paid".
-  if (order.paid && pack) throw new Error("This invite is already paid. Get the pack from one of your other invites.");
+  // Nothing due: this link is clean already.
   if (order.paid) return whoPaid(name, "retry");
   if (order.pending) return { is: "elsewhere" };
   await loadCheckout();
@@ -250,7 +250,7 @@ async function checkout(name: string, title: string, { pack = false, anyway, sig
       amount: order.amount,
       currency: order.currency,
       name: BRAND,
-      description: (pack ? "Wedding pack (every invite, no watermark): " : "Premium invite link (no watermark): ") + title,
+      description: "Premium invite link (no watermark): " + title,
       theme: { color: "#a01d38" },
       retry: { enabled: true },
       // UPI first, on its own. No `flows` or `apps`: Razorpay then shows what the account and the phone support (UPI apps

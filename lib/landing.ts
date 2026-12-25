@@ -8,6 +8,7 @@
 
 import type { CategoryId } from "./types";
 import { CATEGORIES } from "./catalog";
+import { priceOf } from "./pricing";
 import { REGIONS, type Region } from "./regions";
 
 /** Function pages: the address word for each category ("multi-event" reads badly in a link). */
@@ -43,7 +44,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     h: "An animated wedding invitation, on a page of its own",
     intro: [
       "Each design is a short film made for the wedding day: the couple's names, both families, the muhurat or ceremony time and the venue, with your photos and a song if you want one. Guests open it from one WhatsApp link, in their phone's browser, with no app to install.",
-      "There are designs for Hindu, South Indian, Marathi, Bengali, Muslim (Nikah), Sikh (Anand Karaj) and Christian (church) weddings, and designs written entirely in Hindi, Tamil, Telugu, Malayalam, Kannada and Punjabi. When the invite ends, guests can add the wedding to their calendar, open directions to the venue and, if you add a number, RSVP on WhatsApp.",
+      "There are designs for Hindu, South Indian, Marathi, Bengali, Muslim (Nikah), Sikh (Anand Karaj) and Christian (church) weddings, and designs written entirely in Hindi, Tamil, Telugu, Malayalam, Kannada and Punjabi. Under it is your wedding page: all your functions, directions, what to wear, your story, photos and, if you add a number, RSVP on WhatsApp.",
     ],
   },
   "multi-event": {
@@ -51,7 +52,7 @@ const FUNCTION_COPY: Record<CategoryId, Omit<FunctionCopy, "faqs"> & { faqs?: La
     h: "Every function in one invitation",
     intro: [
       "Shaadi Utsav puts the whole wedding in one invitation: you list the functions (Haldi, Mehendi, Sangeet, the wedding, the reception or any other), each with its own date, time and venue, and each gets its own scene, followed by an overview of the programme.",
-      "Guests can add every function to their calendar from the end of the invite and open directions to each venue. If you would rather send each function on its own link, every function also has its own designs.",
+      "Guests can add every function to their calendar and open directions to each venue, as it plays and again on the wedding page under it. For a function with a guest list of its own, there are separate designs too.",
     ],
   },
   engagement: {
@@ -126,7 +127,7 @@ export function functionCopy(c: CategoryId, priceFrom: number | null, label: str
       a:
         priceFrom === null
           ? "Making the invitation and its link is free."
-          : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link costs ₹" + priceFrom + ", once, and the same link turns clean for every guest. There is no subscription.",
+          : "Making the invitation and its link is free. You see it without the watermark first; removing the watermark costs " + (c === "new-year" ? "₹" + priceOf("new-year-wishes") + " for a greeting card and ₹" + priceOf("new-year-party") + " for a party invitation, once" : "₹" + priceFrom + ", once, for the invitation and the wedding page under it") + ". There is no subscription.",
     },
     {
       q: "Do guests need an app?",
@@ -144,7 +145,7 @@ export function stateCopy(r: Region, rituals: string, weddingFrom: number | null
     h: r.language + " wedding invitations, written in " + r.language,
     intro: [
       "Designs for families in " + r.label + ", written in " + r.language + ": the title, the honorifics before the names, the muhurat and venue headings and the invitation line are in " + r.language + ", and you can change every one of them. The names, parents, date and venue are whatever you type, in " + r.language + " or English.",
-      "Alongside the wedding there are " + r.language + " versions for " + rituals + ", so each function can go out on its own link. Guests open them from WhatsApp in the phone's browser, and when the invite ends they can add the date to their calendar and open directions to the venue.",
+      "Alongside the wedding there are " + r.language + " versions for " + rituals + ", for a function with its own guests. They open from WhatsApp in the phone's browser, and the wedding page under the invitation lists all your functions with calendar and directions buttons.",
     ],
     faqs: [
       {
@@ -156,7 +157,7 @@ export function stateCopy(r: Region, rituals: string, weddingFrom: number | null
         a:
           weddingFrom === null
             ? "Making the invitation and its link is free."
-            : "Making the invitation and its link is free. You watch your invite without the watermark first; removing the watermark from that link costs ₹" + weddingFrom + ", once, and the same link turns clean for every guest. There is no subscription.",
+            : "Making the invitation and its link is free. You see it without the watermark first; removing the watermark costs ₹" + weddingFrom + ", once, for the invitation and the wedding page under it. There is no subscription.",
       },
       {
         q: "Is there " + r.language + " wording I can copy?",

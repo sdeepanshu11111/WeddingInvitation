@@ -9,9 +9,8 @@ export const VIDEO_EXPORT = process.env.NEXT_PUBLIC_VIDEO_EXPORT === "1";
 export const SHARE_STORE: "blob" | "disk" = process.env.NEXT_PUBLIC_SHARE_STORE === "blob" ? "blob" : "disk";
 
 /** Paid links: on when RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are set. Then free links carry a watermark and
-    removing it costs LINK_PRICE_INR. Without keys there is no watermark and no paid option. */
+    removing it costs FLAT_PRICE_INR (lib/pricing.ts). Without keys there is no watermark and no paid option. */
 export const PAYMENTS = process.env.NEXT_PUBLIC_PAYMENTS === "1";
-export const LINK_PRICE_INR = Number(process.env.NEXT_PUBLIC_LINK_PRICE_INR) || 59;
 
 /** Lead capture (a WhatsApp number or email in the Get-link step, payers' contacts, /admin/leads), kept in lib/server/leads.ts:
     "mongo" when MONGODB_URI is set, "disk" locally, "" = off (nothing asked). Force off with LEADS=0. */

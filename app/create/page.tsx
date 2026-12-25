@@ -9,6 +9,7 @@ import { GetLink } from "@/components/editor/ShareDialog";
 import { AgreeNote } from "@/components/PayTrust";
 import { FieldGroups, MusicPanel } from "@/components/editor/Fields";
 import { GuestExperience, QuizPanel, RsvpPanel } from "@/components/editor/GuestPanels";
+import { PageGroup } from "@/components/editor/PagePanel";
 import { TemplateGallery } from "@/components/editor/TemplateGallery";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
@@ -16,7 +17,7 @@ import { useArt } from "@/components/Drawn";
 import { loadArt } from "@/lib/templates/art";
 import { SIZES, buildTimeline, defaultProject, idbGet, idbSet } from "@/lib/project";
 import { moveTo, opened, putNames, setValue } from "@/lib/carry";
-import { PriceTag } from "@/components/PriceTag";
+import { PriceLine } from "@/components/editor/PriceLine";
 import { occasionOf } from "@/lib/occasion";
 import { takeStart } from "@/lib/start";
 import { DESIGNS, TEMPLATES, getTemplate } from "@/lib/templates";
@@ -31,6 +32,7 @@ import { Logo } from "@/components/site/SiteHeader";
 import { startAnalytics, track, setPageProps } from "@/lib/analytics";
 import { firstStep, stepsFor, type StepId } from "@/lib/steps";
 import { type CategoryId, type Orientation, type Project, type TemplateDef } from "@/lib/types";
+import { pageWanted, type PagePatch } from "@/lib/weddingPage";
 import "./phone.css";
 
 type View = Orientation | "both";
@@ -269,14 +271,22 @@ export default function Editor() {
   const update = (patch: Partial<Project>) => setProject((p) => (p ? { ...p, ...patch } : p));
   const edited = useRef(false);
   const theirs = useRef(false); // the draft holds something of theirs
-  const setField = (key: string, value: any) => {
+  const touched = (key: string) => {
     // The first change of the visit: this visitor is making an invite, not only looking (the key, never the value).
     if (!edited.current && project) {
       edited.current = true;
       track("invite_edit_started", { template_id: project.templateId, field: key });
     }
     theirs.current = true;
+  };
+  const setField = (key: string, value: any) => {
+    touched(key);
     setProject((p) => (p ? setValue(p, key, value) : p)); // noted as theirs (Project.mine)
+  };
+  /** The wedding page (components/editor/PagePanel.tsx): merged into what it holds by then. */
+  const setPage = (patch: PagePatch) => {
+    touched("page");
+    setProject((p) => (p ? { ...p, page: { ...p.page, ...(typeof patch === "function" ? patch(p.page ?? {}) : patch) } } : p));
   };
 
   const chooseView = (v: View) => {
@@ -376,7 +386,8 @@ export default function Editor() {
     </>
   );
   const reset = () => {
-    if (confirm("Reset all fields for this template?")) setProject(defaultProject(project.templateId));
+    if (confirm("Start this design again? The names, dates and other fields go back to the examples. What you wrote for the page under the invitation stays."))
+      setProject((p) => (p ? { ...defaultProject(p.templateId), ...(p.page ? { page: p.page } : null) } : p));
   };
 
   if (narrow) {
@@ -395,6 +406,7 @@ export default function Editor() {
           setPlaying={setPlaying}
           togglePlay={togglePlay}
           setField={setField}
+          setPage={setPage}
           update={(patch) => {
             if (patch.orientation) setView(patch.orientation);
             update(patch);
@@ -607,6 +619,17 @@ export default function Editor() {
       <aside className="right" onFocus={(e) => showField(e.target)}>
         <p className="field-hint">Tap a field and the preview jumps to where it appears.</p>
         <FieldGroups groups={tpl.groups} project={project} defaults={tpl.defaults} set={setField} onError={say} />
+        <PageGroup
+          project={project}
+          setPage={setPage}
+          onError={say}
+          pause={() => setPlaying(false)}
+          toRsvp={() => {
+            const d = document.querySelector<HTMLDetailsElement>("#studio-rsvp details");
+            if (d) d.open = true;
+            d?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }}
+        />
 
         <details className="group" open={!!project.music}>
           <summary>Music</summary>
@@ -615,7 +638,9 @@ export default function Editor() {
 
         {/* Invite-level guest page settings (components/editor/GuestPanels.tsx): RSVP, the couple's quiz, and the
             interactive extras (all on by default, off per invite). */}
-        <RsvpPanel project={project} update={update} />
+        <div id="studio-rsvp">
+          <RsvpPanel project={project} update={update} />
+        </div>
         <QuizPanel project={project} update={update} />
         <GuestExperience project={project} update={update} />
 
@@ -655,7 +680,7 @@ export default function Editor() {
           </button>
           {PAYMENTS ? (
             <p className="get-price">
-              The link is free. <b><PriceTag /> once</b> removes the watermark, if you love it.
+              <PriceLine project={project} page={pageWanted(project)} />
             </p>
           ) : null}
           <AgreeNote creating />

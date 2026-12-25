@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...DESIGNS.map((t) => page("/templates/" + t.id, 0.7)), 
     ...LOCALIZED.flatMap((b) => versionsOf(b).map((id) => page("/templates/" + id, 0.7))), // the language versions: own text since 2026-12-24 (lib/versionText.ts)
     ...REGIONS.map((r) => page(statePath(r.id), 0.8)),
+    page("/wedding-website", 0.9),
     page("/create", 0.6),
     page("/guides", 0.8),
     ...GUIDES.map((g) => ({ ...page("/guides/" + g.slug, 0.8, "monthly"), lastModified: new Date(g.updated) })),

@@ -4,6 +4,7 @@ import { withNames, type StartNames } from "./project";
 import { DATE_OF, fit, settle, splitVenue } from "./steps";
 import { getTemplate } from "./templates";
 import type { Asset, EventItem, Field, Project, Stash, TemplateDef } from "./types";
+import { pageWanted, type PageOptions } from "./weddingPage";
 
 /* Everything that changes a project in the studio, so that what the couple gave stays theirs (Project.mine, lib/mine.ts):
    a field filled in (setValue), names from the home page (putNames), a saved draft opened (opened), another design (moveTo),
@@ -54,8 +55,9 @@ function markOldEvent(e: EventItem, samples: EventItem[]): EventItem {
   return { ...e, mine };
 }
 
-/** A draft or a project file, ready for the studio. Nothing in it is emptied: an old draft may hold a stranger's line, but it
-    may also be theirs, so the studio names it instead (steps.ts, leftovers). */
+/** A draft or a project file, ready for the studio. What they wrote is never emptied: an old draft's line may be a
+    stranger's or theirs, so the studio names it instead (steps.ts, leftovers). Only what is still the design's own is
+    settled, as while typing: a sample reception goes once the date is theirs. */
 export function opened(p: Project): Project {
   const t = getTemplate(p.templateId), q = Array.isArray(p.mine) ? p : markOld(p);
   const { sample: _, ...rest } = q; // a published copy's list; worked out again at Get link
@@ -251,17 +253,28 @@ function theirPlace(p: Project): Data {
 
 /* ---------- leaving this device ---------- */
 
-/** Only what is on the invitation: no notes of who set what, nothing kept from other designs. For the video renderer. */
+/** Only what is on the invitation: no notes of who set what, nothing kept from other designs, no wedding page. For the video renderer. */
 export function onlyInvite(p: Project): Project {
-  const { mine: _, stash: __, ...rest } = p;
+  const { mine: _, stash: __, page: ___, ...rest } = p;
   return { ...rest, data: Array.isArray(p.data.events) ? { ...p.data, events: withoutMarks(p.data.events) } : p.data };
 }
 
-/** What a link publishes, to public storage: only the invitation, without a leftover sample RSVP number, and with a note of
-    the dates and places that are still the design's, so guests get no buttons for them. */
+/** The wedding page as guests get it: nothing while it is switched off or the design has none (the draft keeps it), and no
+    function without a date or note without words, which guests would not see anyway. */
+function pageForLink(p: Project): PageOptions | undefined {
+  if (!pageWanted(p)) return undefined;
+  const { functions, notes, ...page } = p.page ?? {};
+  const said = (...v: unknown[]) => v.every((x) => typeof x === "string" && x.trim());
+  // Asked once: what they wrote as the invitation's dress code is the page's too, until they say it differently there.
+  const dress = isMine(p.mine, "dressCode") && !said(page.dress?.text) ? { dress: { ...page.dress, text: String(p.data.dressCode) } } : null;
+  return { ...page, ...dress, on: true, functions: Array.isArray(functions) ? functions.filter((f) => said(f?.name, f?.date)) : [], notes: Array.isArray(notes) ? notes.filter((n) => said(n?.title, n?.text)) : [] };
+}
+
+/** What a link publishes, to public storage: only the invitation and its wedding page, without a leftover sample RSVP number,
+    and with a note of the dates and places that are still the design's, so guests get no buttons for them. */
 export function forLink(p: Project): Project {
-  const q = onlyInvite(p);
-  return { ...q, data: withoutSamplePhones(q.data), sample: sampleKeys(p, getTemplate(p.templateId).defaults) };
+  const q = onlyInvite(p), page = pageForLink(p);
+  return { ...q, data: withoutSamplePhones(q.data), sample: sampleKeys(p, getTemplate(p.templateId).defaults), ...(page ? { page } : null) };
 }
 
 /** A project file to open again later: this design only. */

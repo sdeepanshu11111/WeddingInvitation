@@ -378,7 +378,7 @@ export const NORTH: Record<string, VersionText> = {
       },
     ],
     faqs: [
-      { q: "Can the reception and the Anand Karaj be on the same invite?", a: "This design is made for one function, so keep it for the reception. For the ceremony, use a wedding design and send that link to the people who are invited to both." },
+      { q: "Can the reception and the Anand Karaj be on the same invite?", a: "Yes, for people who are invited to both: make the invitation with a Punjabi wedding design and add the reception to the wedding page under it, with its own time and hall. Keep this design for guests who come only to the reception." },
       { q: "Do guests have to cover their heads at the reception?", a: "Not usually, when it is in a hall. The head covering is for the gurdwara, so mention it only on the invitation to the ceremony." },
       { q: "Can we add ੴ to the reception invitation?", a: "Some families prefer to keep it for the wedding card, away from a party page. Ask your elders before you type it into the opening line." },
     ],

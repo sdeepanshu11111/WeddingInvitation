@@ -17,7 +17,8 @@ import { sceneForField } from "@/lib/fieldScene";
 import { PAYMENTS } from "@/lib/features";
 import { PriceTag } from "@/components/PriceTag";
 import { occasionOf } from "@/lib/occasion";
-import { PRICE_RANGE } from "@/lib/pricing";
+import { priceOf } from "@/lib/pricing";
+import { canHavePage } from "@/lib/weddingPage";
 import { SIZES, type StartNames } from "@/lib/project";
 import { languageOptions, useChosenInView } from "@/components/LanguagePicker";
 import { REGIONS } from "@/lib/regions";
@@ -133,9 +134,9 @@ export function TemplateDetail({ id }: { id: string }) {
             {PAYMENTS ? (
               <div>
                 <b>
-                  <PriceTag /> once
+                  <PriceTag id={id} /> once
                 </b>
-                <span>removes the watermark, for every guest</span>
+                <span>{canHavePage(id) ? "no watermark, wedding page included" : "removes the watermark, for every guest"}</span>
               </div>
             ) : null}
           </div>
@@ -189,7 +190,7 @@ export function TemplateDetail({ id }: { id: string }) {
             <span className="step-n">3</span>
             <h3>Send</h3>
             <p>
-              Post the link on WhatsApp.{PAYMENTS ? " Watch it without the watermark first; " + PRICE_RANGE + " removes it for good, on the same link." : ""}
+              Post the link on WhatsApp.{PAYMENTS ? " Watch it without the watermark first; ₹" + priceOf(id) + " removes it for good, on the same link." : ""}
             </p>
           </article>
         </div>

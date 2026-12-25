@@ -61,7 +61,11 @@ export type Events = {
     is_free: boolean;
     sample_field_count: number; // date / venue fields still holding the template's sample
     has_phone?: boolean; // a number this device already gave went with the link (never the number itself)
+    has_page: boolean; // with the scrolling page under it
+    page_part_count: number; // how many parts of that page hold something (functions, photos, dress code, RSVP...)
   };
+  /** The studio: a part of the wedding page's form, or the page itself ("See your page"). Never what is in it. */
+  page_part_opened: { template_id: string; part: "functions" | "photos" | "dress" | "rsvp" | "story" | "notes" | "welcome" | "preview" };
   /** The couple changed their invite and published it again to the link they already had (no new link). */
   invite_link_updated: { invite_id: string; template_id: string };
   /** "Export MP4" (only where export is on: the hosted site hides it and doesn't mention video). */
@@ -86,6 +90,7 @@ export type Events = {
   invite_opened: { orientation: Orientation };
   /** A guest watched to the end (once per visit). */
   invite_watched: {};
+  wedding_page_opened: { trigger: "end" | "button" | "return" };
   invite_shared: { channel: "whatsapp" | "native_share" | "copy"; invite_id?: string };
   /** A guest used the card at the end of an invite (app/e/[slug]/GuestDetails.tsx), or "Make your own invitation". */
   guest_action_clicked: { action: "calendar" | "directions" | "rsvp" | "call" | "make_own"; where?: "scene" };
@@ -94,7 +99,7 @@ export type Events = {
   /** A guest answered the couple's quiz. */
   quiz_answered: { correct: boolean };
   /** Home page: a call to action was tapped; `section` says which part of the page it was in. */
-  home_cta_clicked: { section: "hero" | "watch" | "designs" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
+  home_cta_clicked: { section: "hero" | "watch" | "designs" | "page" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
   /** Home hero: the visitor started typing their names (once per page view; the names are never sent). */
   hero_names_typed: {};
   /** Home hero: a design card was picked, or a function chip ("What are you inviting for?"). */

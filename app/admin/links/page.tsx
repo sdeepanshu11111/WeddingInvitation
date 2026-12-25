@@ -132,6 +132,7 @@ export default async function Links({ searchParams }: { searchParams: { show?: s
                       ₹{p.amount_inr} on {when(p.at)} ({p.via}) <span className="mono">{p.payment_id}</span>
                     </span>
                   ))}
+                  {l.payments.filter((p) => p.amount_inr > 0).length > 1 && l.paid_inr > l.price_inr ? <span className="stop">Paid more than once: check for a refund</span> : null}
                   {s === "tried" && l.last_checkout_at ? <span className="stop">Checkout opened {when(l.last_checkout_at)}, no payment recorded</span> : null}
                   {withContact.has(l.link) ? (
                     <span>

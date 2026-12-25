@@ -88,7 +88,7 @@ export const TEMPLATE_COPY: Record<string, TemplateCopy> = {
   },
   "royal-mandala": {
     for: "A traditional Hindu wedding invitation in the style of a classic printed card: deep maroon or emerald, gold filigree corners and a mandala that draws itself behind the couple's names.",
-    has: "A Devanagari blessing at the top, both families' names, the wedding date and time, the venue with its address, and a closing line. It plays as a short film and ends on a card with Add to calendar and Directions buttons for your guests.",
+    has: "A Devanagari blessing at the top, both families' names, the wedding date and time, the venue with its address, and a closing line. It plays as a short film, and guests get buttons for the calendar and for directions.",
     ask: ["Hindu wedding invitation with names", "traditional Indian wedding e-invite for WhatsApp", "shaadi card with mandala design online"],
   },
   "shaadi-utsav": {

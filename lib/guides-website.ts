@@ -15,12 +15,12 @@ export const GUIDES_WEBSITE: Guide[] = [
     title: "Wedding invitation website with RSVP in India: what it is and how to make one",
     description:
       "What guests see when they open an invitation web page, how RSVP works when families reply on WhatsApp, what a stranger with the link can read, and how to make one.",
-    updated: "24 December 2026",
+    updated: "25 December 2026",
     minutes: 8,
     answer:
       "A wedding invitation website is your invitation on a web page of its own. You send one link on WhatsApp, guests open it in their phone's browser without an app, and buttons on the page let them save the date, open directions and reply. If your families already talk on WhatsApp, let the reply go there too, with two questions: how many people, and which functions. Anyone who has the link can read the page, so leave private details out, and call or give a card to elders who do not use a smartphone.",
     intro: [
-      "The name sounds bigger than the thing. You do not need a domain name, a designer or any code. For most families it is one page with the couple's names, the functions, the venues and a way to reply.",
+      "The name sounds bigger than the thing. You do not need a domain name, a designer or any code. For most families it is one page with the couple's names, the functions, the venues and a way to reply; a story and photos are extras.",
       "We make invitations of this kind, so we are not neutral. Where a card, an image or a phone call does the job better, this guide says so.",
     ],
     sections: [
@@ -45,8 +45,9 @@ export const GUIDES_WEBSITE: Guide[] = [
             "The guest taps the link in your WhatsApp message. It opens in the browser, with nothing to install and no account to create.",
             "A cover shows the couple's names and the date, then the invitation opens by itself.",
             "The scenes play like a story: names, families, date, venue. A tap moves ahead, and holding a finger on the screen pauses it. If you added music, it starts once the guest touches the screen.",
-            "At the end, a card lists the functions with their time and place, each with a calendar button and, where you gave a venue, directions.",
-            "If you gave a mobile number for replies, the RSVP button is on the same card. Guests can watch again or come back to the details later.",
+            "When it ends, or sooner with the Details button, the wedding page opens under it. The guest scrolls through the functions with their time and place, each with a calendar button and, where you gave a venue, directions.",
+            "Further down is whatever else you filled in: what to wear, your story, photos, where to stay. If you gave a mobile number for replies, the RSVP button is there too.",
+            "A guest who opens the link again on the same phone lands straight on that page, and can still play the invitation from it.",
           ] },
         ],
       },
@@ -83,16 +84,16 @@ export const GUIDES_WEBSITE: Guide[] = [
           "Anyone who has the link, unless the tool offers a password. Guests forward invitations to cousins and neighbours, so think of the page as a card pinned to a notice board.",
           "Pages made here have no password. We ask search engines not to list them, but the address contains the couple's first names and could be guessed. These things are visible to anyone who opens it:",
           { list: [
-            "The names, photos, dates, times and venues you typed.",
+            "The names, photos, dates, times and venues you typed, and your story and notes to guests if you wrote them.",
             "The RSVP contact's number, because guests need it to reply.",
-            "Every function on that invitation, including one this guest may not be invited to.",
+            "Every function on the invitation or its page, including one this guest may not be invited to.",
           ] },
           "A guest's reply is not shown to other guests. It goes from their WhatsApp to yours, and we keep only the counts, not the names or answers.",
           { list: [
             "For a function at home, write \"at our residence\" and send the full address in a personal message.",
             "Ask before you put a relative's number or a child's photo on the page.",
             "Never add bank details, travel bookings or hotel room numbers.",
-            "If guest lists differ, make a separate link for the smaller function.",
+            "If guest lists differ, leave the smaller function off the page and make a separate link for it, or tell those guests in person.",
           ] },
         ],
       },
@@ -126,12 +127,13 @@ export const GUIDES_WEBSITE: Guide[] = [
         h: "How do I make one here?",
         blocks: [
           { steps: [
-            "Pick a design from [all designs](/templates). For several functions on one link, start with the [designs for all functions](/invitations/all-functions).",
+            "Pick a design from [all designs](/templates). Any wedding design can list all your functions on its page. If each should also have its own scene in the animation, start with the [designs for all functions](/invitations/all-functions).",
             "Type the names, date, time and venue. Add a photo and music if you like. The preview changes as you type.",
+            "Open Wedding page and add what your guests ask about: the other functions, what to wear, where to stay. All of it is optional, and an empty part is not shown.",
             "Under RSVP, choose the WhatsApp button or the form, and add up to two contacts, for example one from each side.",
             "Tap \"Get wedding link\". Making the invitation and the link is free, and guests see a watermark on it.",
             "Run the checks above, then send the link with a personal message.",
-            "If the watermark bothers you, one small payment removes it from that link, and the address stays the same.",
+            "If you do not want the watermark, one payment removes it from the invitation and the page ([price](/#pricing)). The address stays the same.",
           ] },
           { tip: "Make the invitation on a phone or computer you will still have next month. You can correct it later in the same browser and the same link updates; from another device you would need a new link." },
         ],
@@ -160,7 +162,7 @@ export const GUIDES_WEBSITE: Guide[] = [
     updated: "24 December 2026",
     minutes: 7,
     answer:
-      "A digital wedding invitation in India can cost nothing: a free design tool makes an image, and some invitation pages are free to make and send. Among the prices we checked in December 2026, Adobe Express has a free plan and a Premium plan at ₹398.84 a month, and Weddingkart, which manages WhatsApp invitations and RSVPs, starts at ₹5,999 plus GST per wedding. An invitation page on FutureProof is free with a watermark, and removing it costs {{PRICE}}, paid once for each link. For a custom video or illustration, ask the maker for a quote.",
+      "A digital wedding invitation in India can cost nothing: a free design tool makes an image, and some invitation pages are free to make and send. Among the prices we checked in December 2026, Adobe Express has a free plan and a Premium plan at ₹398.84 a month, and Weddingkart, which manages WhatsApp invitations and RSVPs, starts at ₹5,999 plus GST per wedding. An invitation page on FutureProof is free with a watermark, and removing it costs {{PRICE}}, paid once for each link, its wedding page included. For a custom video or illustration, ask the maker for a quote.",
     intro: [
       "Prices vary so much because very different things share one name. An image you make yourself, a web page with an RSVP button, a hand-drawn video and a service that messages your whole guest list are all sold as \"digital invitations\".",
       "We sell one of these, so read this with that in mind. We give a figure only where we saw it on the seller's own page. This is not a survey of every seller, and prices change, so open the page before you decide.",
@@ -172,7 +174,7 @@ export const GUIDES_WEBSITE: Guide[] = [
           { list: [
             "Image you design yourself: Adobe Express has a Free plan at ₹0 with templates, and a Premium plan at ₹398.84 a month including GST (Adobe Express India, checked December 2026).",
             "Online invitation with RSVP tracking: Evite has free designs, and Premium packages from $17.99 for up to 12 guests to $99.99 for up to 750, each for one event. Its help page shows dollars, not rupees (Evite, checked December 2026).",
-            "Animated invitation on its own web page: free to make and send with a watermark; {{PRICE}} once removes it from that link (FutureProof, our own price).",
+            "Animated invitation with a wedding page of its own (functions, map, photos, RSVP): free to make and send with a watermark; {{PRICE}} once removes it from that link (FutureProof, our own price).",
             "WhatsApp invitations and RSVP managed for the whole guest list: Basic ₹5,999 and Standard ₹14,999 per wedding, plus 18% GST, paid once (Weddingkart, checked December 2026).",
             "Custom video, caricature or illustrated invitation: we did not find a fixed price that we could confirm on a maker's own page. Expect to ask for a quote.",
             "Printed cards, for comparison: ₹10 to ₹50 a card for budget, ₹50 to ₹200 for mid-range, ₹200 to ₹500 or more for premium, and ₹500 to ₹2,000 or more for luxury designer cards. The seller calls these rough ranges (King of Cards, checked December 2026).",
@@ -189,7 +191,7 @@ export const GUIDES_WEBSITE: Guide[] = [
             "Use an invitation page with a free version. Check what \"free\" leaves on the page: a watermark, the company's name, advertisements or a limit on guests.",
             "Write a good message. For a small gathering, the names, date, time, venue and a map link in plain text are a complete invitation. Our [WhatsApp messages](/guides/wedding-invitation-message-for-whatsapp) are free to copy.",
           ] },
-          "On our own invitations, the free version has the same design, buttons and RSVP as the paid one. The differences are the watermark, which every guest sees until it is removed, and a button at the end that suggests making an invitation like yours; a paid one has only a small credit line there.",
+          "On our own invitations, the free version has the same design, wedding page, buttons and RSVP as the paid one. The differences are the watermark, which every guest sees until it is removed, and a button at the end that suggests making an invitation like yours; a paid one has only a small credit line there.",
         ],
       },
       {
@@ -197,7 +199,7 @@ export const GUIDES_WEBSITE: Guide[] = [
         blocks: [
           "Two sellers can quote the same number and mean different things. Find out which of these you are paying by:",
           { list: [
-            "Per invitation or link: one payment covers one invitation. Five functions on five links are five payments, unless one invitation can hold them all.",
+            "Per invitation or link: one payment covers one invitation. Five functions on five links are five payments, unless one link can hold them all.",
             "Per month: cheap if you finish in one month. Put a reminder in your phone to cancel.",
             "Per wedding: one larger payment that covers the functions.",
             "Per message or by number of guests: the total grows with your list. In Weddingkart's plans, for example, one message to an Indian number uses one credit, and the Basic plan includes 2,000 credits.",
@@ -238,7 +240,7 @@ export const GUIDES_WEBSITE: Guide[] = [
             "Mostly elders, or guests without smartphones: printed cards, even if they cost more.",
             "You want your own faces, your house or your love story drawn: a designer. A template, ours included, cannot do that.",
             "You want to post it as a Status or a Reel: a video or an image. An invitation page gives you a link, not a video file.",
-            "Several functions, guests in many cities and a caterer asking for numbers: an invitation page with RSVP. See [how one works](/guides/wedding-invitation-website-with-rsvp-india).",
+            "Several functions, guests in many cities and a caterer asking for numbers: an invitation with a page for all of it and an RSVP. See [how one works](/guides/wedding-invitation-website-with-rsvp-india).",
             "Hundreds of guests with rooms, pick-ups and ID cards to collect: a guest management service, or a cousin with a spreadsheet and plenty of patience.",
           ] },
           "Whatever you choose, try the free version first and send it to two relatives. If they find the time and the venue without asking you, it works.",
@@ -247,7 +249,7 @@ export const GUIDES_WEBSITE: Guide[] = [
       {
         h: "What do you get for our price?",
         blocks: [
-          "One payment of {{PRICE}} removes the watermark from one invitation link. The address stays the same, every design costs the same, and there is no subscription. If you make a separate link for the haldi or the reception, each link is paid for on its own. To keep to one payment, use one of the [designs that hold all the functions](/invitations/all-functions).",
+          "One payment of {{PRICE}} removes the watermark from one invitation link and the wedding page under it. The address stays the same, every wedding design costs the same, and there is no subscription. All your functions can go on that one page, so one payment is enough. If you also want the haldi or the reception to have an animated invitation and a link of its own, each of those links is paid for on its own.",
           "You can make the whole invitation and send it before you decide. The details are under [pricing](/#pricing).",
         ],
       },

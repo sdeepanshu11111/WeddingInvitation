@@ -1,8 +1,8 @@
 # Invite Studio: project context for Claude
 
-Wedding / Indian-function **video invitation** maker. The user picks a template, fills in fields
-(names, dates, photos, video, music) and exports a real **MP4** in **9:16** (Reels / WhatsApp Status)
-and/or **16:9** (YouTube / TV). Target market: **India** (Hindu, South Indian, Muslim, Sikh, Christian, modern).
+Wedding / Indian-function **invitation** maker. The user picks a template, fills in fields (names, dates, photos, music) and
+gets **one link**: the animated invitation, and under it the couple's scrolling **wedding page**. Never call it a video. Where Chrome + ffmpeg
+run (not on Vercel) it also exports an **MP4** in **9:16** and/or **16:9**. Target market: **India** (Hindu, South Indian, Muslim, Sikh, Christian, modern).
 The owner is building this as a product. Keep the UI in English; templates use Indian scripts.
 
 ## Run
@@ -145,7 +145,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     portrait screens and 16:9 on landscape, mute/replay. **Interactive like stories** (since 2026-10-21): one progress segment per
     scene at the top, tap the right 70% = next scene, left 30% = back, hold = pause (`onDown/onUp`, music re-synced on seek), arrow keys,
     a one-time "Tap to skip · Hold to pause" hint, and "N days to go" on the cover (computed in the browser; the cover HTML is cached).
-    When it ends, `GuestDetails.tsx` shows each function with **Add to calendar** (Google Calendar link; iPhones get
+    When it ends, the wedding page opens (see "Wedding page"); on a link without one, `GuestDetails.tsx` shows each function with **Add to calendar** (Google Calendar link; iPhones get
     `/e/<name>/calendar.ics`, every function in one file) and **Directions** (Google Maps search), **RSVP on WhatsApp** when any field holds an
     Indian mobile (the families' RSVP lines), a countdown and Watch again; ✕ tucks it into a pill. All read from the invite's fields by
     `lib/inviteDetails.ts` (shared field names: weddingDate/Time, venueName/Address/City, events, receptionDate/Time/Venue/`receptionLabel`,
@@ -162,7 +162,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   - On localhost the dialog shows the Wi-Fi IP URL so phones on the same network can open it.
 - **Paid links** (Razorpay, `lib/server/razorpay.ts`, `lib/pay.ts`, `app/api/pay/*`): with `PAYMENTS` on (keys set), free links
   show a watermark (`<Watermark>` in LiveInvite: diagonal BRAND · PREVIEW pattern + stripe + badge, always on). Every link is created
-  free; the couple pays ₹`LINK_PRICE_INR` in the owner sheet on their invite (since 2026-10-21; the studio's Preview/Premium plan cards
+  free; the couple pays `priceForLink()` in the owner sheet on their invite (since 2026-10-21; the studio's Preview/Premium plan cards
   are gone). Brand name for guests/buyers: `lib/brand.ts`. `POST /api/pay/order {name}` creates an order and records
   `shares/<name>/order-<id>.json`; Checkout → `POST /api/pay/verify` checks the HMAC signature, that the order record belongs
   to that name (so one payment can't unlock other links), and with Razorpay's API that the payment is captured (captures
@@ -194,7 +194,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   except `next dev`, and every admin response is `no-store`, noindex, no-referrer, see the comment in `middleware.ts`) lists leads with WhatsApp / Email buttons (wa.me or mailto + ready message, marks "Messaged"), "Replied STOP" (same number/email)
   and Delete. `/privacy` shows its lead paragraphs only while `LEADS` is on.
 - Feature flags (`lib/features.ts`, set in `next.config.mjs` at build time): `VIDEO_EXPORT` (off on Vercel: the Export MP4 button is hidden, since the site promotes the free invitation page and never mentions
-  video, and every export API returns 501), `SHARE_STORE`, `PAYMENTS`, `LINK_PRICE_INR` and `LEADS`. Deploy steps: README "Deploy to Vercel". `lib/server/paths.ts`
+  video, and every export API returns 501), `SHARE_STORE`, `PAYMENTS` and `LEADS`. Deploy steps: README "Deploy to Vercel". `lib/server/paths.ts`
   holds `EXPORT_DIR` so share code does not import render.ts (that would pull Chrome/ffmpeg into its function bundle).
 - **Analytics** (Mixpanel, `lib/analytics.ts`; tracking plan and rules in `AGENTS.md`): typed `track()`, started on site pages
   (`<SiteAnalytics>`, surface `site`, keeps an ad's `utm_*` tags), the editor and the guest page (never `/render`, `/admin`), production deploy only (`MIXPANEL=1` to test locally), US residency
@@ -321,7 +321,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   owner keys required and the same `coupleBase` (link name minus number and function suffix, `lib/slug.ts`), so it never works for
   another couple or device. `coverByPack()` writes paid.json with `covers` 149 and `pack`; no money, `recordPayment(via "pack", ₹0)`.
   Cleared: at purchase (all owned links of the couple), at Get link for a new one, and on the owner's visit to a still-marked link.
-  Terms section 6, Refunds, FAQ and the home pricing card describe it; change them together.
+  Terms section 6 and Refunds describe it. It counts for ₹149 per link (`Paid.part`), so a ₹499 link still owes the rest. It can no longer be bought through the API either.
 - **Flowers and blessings are gone** (2026-12-25, owner: "dont add engaging thing like flower. which not working properly"): the
   tap-to-shower moment, "Send blessings" and the home hero's shower are removed for EVERY invite, old and new, and no page may promise them.
   Don't add playful extras like these again. Stored `guest.moment` / `guest.blessings` are ignored; old blessing totals stay on the link
@@ -407,15 +407,14 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Reviews from every couple** (2026-11-17): the owner sheet's rating box shows for unpaid invites too (it was clean invites only),
   and the `/admin/leads` follow-ups ask for a rating. The hero shows "N invitations made here in the last 30 days" from the link records
   (`recentLinkCount`, test links left out) once N ≥ 20; never a made-up number.
-- **Per-design prices** (SUPERSEDED for new links by the flat price, ₹59 since 2026-12-24, see "Get wedding link" below; still how links made before
+- **Per-design prices** (SUPERSEDED for new links by the flat price, see "Price" below; still how links made before
   the flat price (no `flat` in share.json) are priced, the table is `LEGACY` now) (2026-11-14, owner: some designs free, paid ones ₹29-600; the floor went from ₹30 to ₹29 on 2026-11-16 when
   Haldi, Mehendi and Polaroid dropped from ₹49 to ₹29): `lib/pricing.ts` is the one table (`priceOf(id)`,
-  0 = free; unlisted = `LINK_PRICE_INR`). Dependency-free, so the server reads it without the templates. The amount charged is
+  0 = free; unlisted = ₹59). Dependency-free, so the server reads it without the templates. The amount charged is
   always the server's: `/api/pay/order` reads the link's `templateId` and charges `amountDue()` (price minus `Paid.covers`).
   `paid.json` now holds `covers` (rupees) and `payments`; one WITHOUT `covers` predates this and counts as paid in full. Moving a
   paid link to a dearer design brings the watermark back for the difference only. Free designs: no watermark, no pay UI, and
-  their guests see "Make your own invitation". The invite page gets `price` (rupees due) and `free` as props. Never print
-  `LINK_PRICE_INR` in UI: use `priceOf`, `PRICE_MIN`, `PRICE_RANGE`, `FREE_COUNT`. A new template needs a line in `pricing.ts`.
+  their guests see "Make your own invitation". The invite page gets `price` (rupees due) and `free` as props. In UI use `priceOf`, `PRICE_MIN`, `PRICE_RANGE`. A new template needs nothing in `pricing.ts`.
 - **`Stage` measures before paint** (`components/Frame.tsx`, layout effect, hidden until measured), by layout size (`getComputedStyle`),
   not `getBoundingClientRect`: inside a scaled card that returns the shrunken size and the invite stays too small. It used to draw at scale 0.3
   and jump a frame later: the flicker on every player mount.
@@ -427,8 +426,8 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   couple's Haldi replaced their (paid) wedding invite and a second purchase was impossible. Links from before keep matching plain
   names for the wedding only; any other function gets a new link rather than risk an overwrite. Once an invite is clean, the owner
   sheet offers the other functions (`OwnerNext`, `lib/nextInvites.ts`: same language and state rituals; opens `/create?template=`
-  with the names carried from the device's draft; event `next_invite_clicked`). This is the main organic revenue lever (owner,
-  2026-11-17: sell organically, no ads).
+  with the names carried from the device's draft; event `next_invite_clicked`). It was the main organic revenue lever (owner,
+  2026-11-17: sell organically, no ads); since the wedding page holds every function, a second link is only for a function with guests of its own.
 - **A link can be edited by its owner** (2026-11-14, owner's decision): Get link in the studio republishes to the link this browser
   made for the same couple and function (`ownedFor()` in `lib/owner.ts`, see above; `POST /api/share {update, key}` →
   `updateLiveShare`, which overwrites project.json / share.json, sets `updatedAt` (versions the preview card) and keeps `paid.json`).
@@ -486,34 +485,54 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   `soundLocked` shows "🔊 Tap for music" and the first touch anywhere turns the sound on (`unlockSound`).
 - **The couple's photo stays longer**: with a photo of their own, scenes `photo|portrait|couple|names|hero|spread` get +2.5 s
   (`PHOTO_EXTRA_MS` in `buildTimeline`, lib/project.ts; the Ken Burns pan stretches with it; MP4 too).
-- **Watch again is always there at the end**: with the details card closed, `GuestDetails` shows "Event details" and "↻ Watch again".
+- **Watch again is always there at the end** (links without a wedding page): with the details card closed, `GuestDetails` shows "Event details" and "↻ Watch again".
 - **"Get wedding link" flow** (2026-11-23, owner: "remove these stoppers, mobile number mandatory, don't show price anywhere, 30 second
   watermark counter, then ask to pay 99rs for each template"):
-  - **Flat price per new link (₹59 since 2026-12-24, was ₹99)**: `priceOf()` = `FLAT_PRICE_INR` (59) for every design. `createLiveShare` writes `flat: true` into share.json,
-    and `priceForLink(templateId, share)` charges it for those; links made before this release (no `flat`) keep their old price
-    (LEGACY table, FREE_UNTIL), and a republish keeps what the link had. No cut-off clock: it follows the deploy exactly. Verify + webhook pass `priceForLink(templateId, share)` to
-    `markPaid` (they used `priceOf`). Always price a real link with `priceForLink`.
-  - **No price before the couple has their link** (REVERSED 2026-12-24, see "₹59 upfront" below; this is how it was): no ₹ on the site (cards, template pages, hero, promo strip, home "How it's free" section,
-    FAQ, landing copy) or in the studio. The ₹ shows only on the couple's own invite after the preview (pay sheet, owner bar) and on the
-    legal pages (Terms 6, Refunds: Razorpay needs the price stated). The guest bar's pay button says "Remove".
+  - One price per new link, said upfront: see "Price" below. (From 23 Nov to 24 Dec 2026 no ₹ was shown before the link existed.)
   - **Studio**: every button says "Get wedding link"; no SampleCheck; `GetLink` (ShareDialog.tsx) creates the link at once, **no mobile
     step** (it was required 2026-11-23 → 2026-12-03; the owner removed it). A number this device already gave (`savedPhone()`) still goes
     with the link: `POST /api/share {phone}` → lead store with consent `CONTACT_NOTICE`.
-  - **30-second clean preview** (LiveInvite.tsx, `PREVIEW_S`): on the couple's device (owner key) an unpaid invite plays WITHOUT the watermark
-    for 30 s of playing time (`previewLeft`, counts only while playing and no sheet is open; kept per link in localStorage `fp.preview`, so a
+  - **Clean preview** (LiveInvite.tsx, `PREVIEW_S` 30 s; `PREVIEW_PAGE_S` 90 s with a wedding page, where the clock runs on the page too): on the couple's device (owner key) an unpaid invite plays WITHOUT the watermark
+    for that long (`previewLeft`, counts only while it plays or the page is open, and no sheet is; kept per link in localStorage `fp.preview`, so a
     reload doesn't restart it; no storage = no preview). A pill under the story bar counts down ("No watermark for 24s"); the owner bar is
-    hidden meanwhile. At 0 or when the invite ends first: watermark on, the invite pauses, the pay sheet opens ("Your free preview is over",
-    "Pay ₹59 · Remove watermark"). Events `free_preview_ended {reason}`, `owner_sheet_opened {trigger: "preview_end"}`. Guests always see
+    hidden meanwhile. At 0, or when an invite without a page ends first: watermark on, the invite pauses, the pay sheet opens ("Your free preview is over",
+    "Pay ₹N · Remove watermark"). Events `free_preview_ended {reason}`, `owner_sheet_opened {trigger: "preview_end"}`. Guests always see
     the watermark until it is paid. Terms section 1 and Privacy section 5 describe it.
 - **The couple's pay sheet is focused** (2026-11-23, owner: "simpler so they easily pay, without distraction"): while the invite has the
   watermark the owner sheet shows one message, "Pay ₹N · Remove watermark", the payment logos, and "Not now" (no pack line since 2026-11-23);
   sharing, personal links, RSVP counts, rating and contact appear only after "Not now" (`more`) or once paid. Guests' end screen on free /
   unpaid invites has a clear "Make an invitation like this" button (`.end-make`); paid invites keep the quiet credit line.
-- **₹59 upfront** (2026-12-24, owner: "lets do the price 59rs", "show 59 rs upfront"): `FLAT_PRICE_INR` = 59 (`lib/pricing.ts`), the one
-  number to change. Unpaid links made before it cost at most that. The price is said on the hero, promo strip, header ("Price"),
-  the home pricing cards, `/templates`, template pages, FAQ, function pages, the studio's Get-link button, `/llms.txt` and the legal pages; always
-  through `PRICE_RANGE` / `priceOf`, never typed. `GuestBar` asks "Your invite? Remove the watermark" with the price: the one checkout
-  opened 12-24 Dec 2026 was on a phone without the owner key, minutes after the invite was made on a laptop in the same city.
+- **Price** (2026-12-25, owner: one price of ₹499 with the wedding page, no ₹59 tier): `FLAT_PRICE_INR` in `lib/pricing.ts` is the one number to
+  change; `priceOf(id)` = what a link made today costs (the two New Year greeting cards have no page and stay at ₹59). Said on the hero, promo
+  strip, header, home pricing, `/templates`, design pages, FAQ, function and state pages, Get-link button, `/llms.txt` and the legal pages, always through
+  `PRICE_RANGE` / `priceOf` / `<PriceTag>`, never typed.
+  - **A new price never makes an existing link dearer**: share.json keeps the `price` a link was made at and `priceForLink(templateId, share)` takes that or
+    today's, whichever is lower. `flat` without `price` (23 Nov to 25 Dec 2026): ₹59 at most. No `flat` (older): its design's old price (`LEGACY`,
+    `FREE_UNTIL`), ₹59 at most. A republish keeps what the link had, so an old link gets the wedding page at its old price. Price a real link only with `priceForLink`.
+    A greeting card keeps `cardPrice`; turned into a wedding it owes the difference (`Paid.part`).
+  - **No crossed-out price, no countdown, no "New Year price"**: nothing dearer was ever charged. Until 25 Dec 2026 only two real payments had come in (owner).
+  - `GuestBar` asks "Your invite? Remove the watermark" with the price: the one checkout opened 12-24 Dec 2026 was on a phone without the owner
+    key, minutes after the invite was made on a laptop in the same city.
+- **Wedding page** (2026-12-25): what guests scroll through under the invitation and come back to: all functions, map, dress code, welcome, story, photos,
+  good to know, RSVP.
+  - **Data**: `Project.page` (`PageOptions`, `lib/weddingPage.ts`, limits in `PAGE_MAX`). Names, parents, date and venue stay in the design's fields: nothing is asked
+    twice. `pageModel()` is what guests get; an empty part does not exist, and no example of ours may stand on a real page. `allEvents()` = the design's own functions
+    plus the page's, for the page, RSVP form, end card and `calendar.ics`; use it, not `inviteDetails().events`, wherever guests act on functions.
+  - **On by default in a draft** (`pageWanted`: unless `page.on === false`), **in a link only with `page.on === true`** (`pageOn`), so links from before have none until
+    their couple publishes again. `canHavePage`: every design but the greeting cards. `pageWorth`: with no date of theirs and nothing written, the invite ends on
+    `GuestDetails` instead.
+  - **Who may see it**: anyone with the link; no password. `forLink` (`lib/carry.ts`) publishes it, without undated functions or empty notes, and nothing at all while it is
+    off (the draft keeps the text). Its photos go to public storage like all media and are never deleted. Terms 5 and Privacy 1, 4, 5 say so: change them together.
+  - **Guest side** (`LiveInvite.tsx`): opens when the invite ends, with "Details" while it plays, or at once for a guest who saw it before (`fp.seen`; never for the couple). If its
+    code cannot load, `GuestDetails` stands in. The phone's Back closes a sheet, then the page, then leaves (`history.state.wp`); `ReturnGate` keeps the cover from flashing. Unpaid: `PageMark` lies over it. Paid: only the "Made with" line at its foot. Event `wedding_page_opened`.
+  - **Files**: `components/wedding/WeddingPage.tsx` + `page.module.css` (look), `components/editor/PagePanel.tsx` (studio form, `pageState`), `PagePreview.tsx` ("See your page"), `/sample/<design>`
+    (made-up couple, noindex, `samplePage`), `/wedding-website` (the search page that sells it), `components/site/PageShowcase.tsx` (its pictures on the site: `public/wedding-shots/`,
+    `node scripts/page-shots.mjs` with the dev server running; re-run after changing the look).
+  - **Themes** (`components/wedding/art.ts`): `BY_DESIGN` gives every design one of six places: palace, temple, mehrab, punjab, chapel, garden (`themes/<id>.ts`), `themeFor()` adds the mood
+    and colours from the design's palette. A Nikah, Sikh or church page must never fall back to the palace (diyas, mandap). Pictures: `public/wedding/<theme>/`, drawn by
+    `scripts/wedding-art.mjs` (one file per theme in `scripts/wedding-art/`). **A new design goes in `BY_DESIGN`.**
+  - **Traps**: change the page with `setPage(patch)`, which merges, or a photo still being shrunk undoes what was typed. Google's map loads only on a tap (Privacy 4
+    promises that nothing goes to Google before). `lib/weddingPage.ts` is read by the server: import no templates there. The page is not in the MP4 (`onlyInvite`).
 - **Who comes (Mixpanel export, 12-24 Dec 2026, bots and the owner left out)**: 49 site visitors, 42 of them from ChatGPT, 4 from Google. 21
   opened the studio, 14 of those never edited a field, 7 made a link, no owner started a payment. So `/llms.txt`, `robots.ts` and the sitemap matter,
   and pickers show real pictures (`components/PosterThumb.tsx`), not the abstract `thumb` swatch.
@@ -539,11 +558,8 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     file at a template's top level: the type check passes and `next build` fails in the sitemap ("ec is not a function").
 - **New Year** (2026-12-24): category `new-year`, `lib/templates/new-year.tsx` (`new-year-wishes`, `new-year-party`, `new-year-resolutions`).
   Not a wedding, so guest page, preview card, studio button and WhatsApp text take their words from `lib/occasion.ts` (`occasionOf`; null =
-  the usual words). `newYearSeason()` (24 Dec 2026 to 7 Jan 2027, IST) turns on the home section, the hero chip and the price label,
+  the usual words). `newYearSeason()` (24 Dec 2026 to 7 Jan 2027, IST) turns on the home section and the hero chip,
   and turns them off by itself.
-- **"~~₹99~~ ₹59 · New Year price"** (`components/PriceTag.tsx`, `WAS_PRICE_INR`): the struck price is what links really cost until 24 Dec
-  2026. The owner asked for "599 to 59"; ₹599 was never charged, and a made-up "was" price is misleading advertising (and a
-  Razorpay risk), so never show one. No countdown either: ₹59 stays after the season.
 - **`/watch`** (2026-12-24, `app/watch/Feed.tsx`, noindex): the designs full screen, one per swipe, playing with the visitor's names; tap = next
   scene, double tap or ♥ = save (`lib/saved.ts`, `fp.saved`, this device only), "Ask my partner" sends `/watch?pick=<ids>` (ids only, never
   names). Only the slide on screen renders live. Linked from the hero, `/templates` and the phone menu. Events `feed_*`.
@@ -582,9 +598,8 @@ WhatsApp chat preview, Preview link / After payment toggle).
 
 Policy pages for Meta ads + Razorpay review (`app/(legal)/`, `lib/legal.ts`) carry the owner's real details since 12 Oct 2026:
 sole proprietor Deepanshu Sharma, Gurugram; **not GST-registered** (Terms say no GST is added; don't write "inclusive of taxes");
-refunds only when a paid link was not delivered (link not created, watermark not removed, duplicate charge). Change those
+refunds only when a paid link was not delivered (link not created, watermark not removed, wedding page does not open, duplicate charge). Change those
 details only on the owner's word. Still to do: give the live URLs to Razorpay (website details) and Meta (privacy policy URL).
 
-Ideas (from README roadmap): Bengali / Marathi / Gujarati / Kerala-Christian / Parsi templates; optional functions list on every template;
-personalised per-guest videos from a CSV; RSVP page + QR on the end card; WhatsApp preset (<16 MB, 1:1 square); face-aware photo crop;
+Ideas (from README roadmap): Bengali / Marathi / Gujarati / Kerala-Christian / Parsi templates; personalised per-guest videos from a CSV; a QR code for the link; WhatsApp preset (<16 MB, 1:1 square); face-aware photo crop;
 scene reorder/hide; custom accent colour; undo/redo; AI-written lines via the Claude API; queue worker + S3 for scale; Remotion as an alternative engine.

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { PAYMENTS } from "@/lib/features";
 import { PACK_COVERS } from "@/lib/pricing";
 import { recordPayment } from "@/lib/server/links";
+import { dueOn } from "@/lib/server/settlePayment";
 import { coverByPack, getShare, hasPack, isOwnerKey } from "@/lib/server/share";
 import { coupleBase } from "@/lib/slug";
 
@@ -14,8 +15,9 @@ export const dynamic = "force-dynamic";
  * Clears the couple's other invites from the wedding pack bought on `from` (lib/pricing.ts). Every link must be
  * proven: the owner key of the pack's link AND of each link to clear, which only the phone that made them holds,
  * and the same couple's names (coupleBase: "1-aarav-ananya-haldi" and "2-aarav-ananya" are one couple). So a pack
- * cannot be lent to another couple or used from another phone. Safe to repeat. `covered`: the links that are clear
- * of the pack now (some may have been already).
+ * cannot be lent to another couple or used from another phone. Safe to repeat. `covered`: the links with nothing
+ * left to pay now (some may have been already). The pack covers PACK_COVERS of each, so a dearer invite is not in it:
+ * its owner is asked for the rest.
  */
 export async function POST(req: Request) {
   if (!PAYMENTS) return NextResponse.json({ error: "Payments are not set up" }, { status: 404 });
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
         revalidatePath("/e/" + name); // drop the cached watermarked page
         await recordPayment(name, { paymentId: "pack:" + from, orderId: "pack", amountInr: 0, via: "pack" }).catch((e) => console.error("Pack cover not recorded:", e?.message));
       }
-      covered.push(name);
+      if ((await dueOn(name)) <= 0) covered.push(name);
     }
     return NextResponse.json({ covered });
   } catch (e: any) {

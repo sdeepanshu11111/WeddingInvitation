@@ -6,6 +6,7 @@ import { BlobNotFoundError, get, head, list, put } from "@vercel/blob";
 import type { Project } from "../types";
 import { SHARE_STORE } from "../features";
 import { MEDIA_TYPES, allSrcs, mapDataUrls, mimeOfDataUrl } from "../media";
+import { pricesNow } from "../pricing";
 import { SLUG_RE } from "../slug";
 import { EXPORT_DIR } from "./paths";
 
@@ -34,9 +35,10 @@ export type Share =
   /** origin: the site the share was created on (e.g. https://x.vercel.app), for the absolute preview-card URL. */
   /** ownerHash: sha256 of the key only the creator's browser got back (see ownerKey below); missing on older links. */
   /** updatedAt: set when the owner republished the invite to this same link; versions the preview card. */
-  /** flat: made by the "Get wedding link" release (2026-11-23) or later, so it costs FLAT_PRICE_INR (lib/pricing.ts, priceForLink);
-      a link without it keeps the per-design price it was made with. A republish keeps whatever the link had. */
-  | { token: string; kind: "live"; title: string; createdAt: number; updatedAt?: number; card: Card; origin?: string; ownerHash?: string; flat?: true }
+  /** flat: made by the "Get wedding link" release (2026-11-23) or later: one price whatever the design; a link without it
+      keeps the per-design price it was made with. price, cardPrice: rupees, what an invite and a greeting card cost when
+      this link was made (missing before the ₹499 release); it never costs more later (lib/pricing.ts, priceForLink). A republish keeps whatever the link had. */
+  | { token: string; kind: "live"; title: string; createdAt: number; updatedAt?: number; card: Card; origin?: string; ownerHash?: string; flat?: true; price?: number; cardPrice?: number }
   | { token: string; kind: "video"; title: string; createdAt: number; file: string; vertical: boolean };
 
 export const SHARE_DIR = path.join(EXPORT_DIR, "shares");
@@ -243,7 +245,7 @@ export async function createLiveShare(project: Project, title: string, card: Par
     origin: origin && /^https?:\/\/[\w.-]+(:\d+)?$/.test(origin) ? origin : undefined,
     ownerHash,
     card: cardOf(card, stored),
-    flat: true,
+    ...pricesNow(),
   };
   await store.writeJSON(token + "/share.json", share);
   return share;
@@ -304,20 +306,22 @@ export async function updateLiveShare(name: string, key: unknown, project: Proje
 
 /** paymentId / orderId / amount (paise) / paidAt: the first payment. covers: rupees paid on this link in all
     (payments lists every confirmed payment id). A record without `covers` is from before per-design prices
-    (2026-11-14) and counts as paid in full, whatever its design costs today. */
-export type Paid = { orderId: string; paymentId: string; amount: number; paidAt: number; covers?: number; payments?: string[]; pack?: string };
+    (2026-11-14) and counts as paid in full, whatever its design costs today. part: only a greeting card's price was
+    paid, or a wedding pack stepped in: on a `flat` link `covers` then counts, instead of "paid once, clear for good". */
+export type Paid = { orderId: string; paymentId: string; amount: number; paidAt: number; covers?: number; payments?: string[]; pack?: string; part?: true };
 const ORDER_ID = /^order_\w{6,40}$/;
 
-/** Remembers which share a Razorpay order was made for, so one payment unlocks exactly one link. `pack`: the order is
-    for the wedding pack (lib/pricing.ts), so its payment also makes this link the couple's pack (markPack). */
-export async function recordOrder(name: string, orderId: string, amountInr: number, pack = false) {
+/** Remembers which share a Razorpay order was made for, so one payment unlocks exactly one link. card: it was a greeting
+    card then (lib/pricing.ts, isCard). Kept with the order, since the design can change before the money comes. */
+export async function recordOrder(name: string, orderId: string, amountInr: number, card = false) {
   if (!ID.test(name) || !ORDER_ID.test(orderId)) throw new Error("Bad order");
-  await store.writeJSON(name + "/order-" + orderId + ".json", { orderId, createdAt: Date.now(), amountInr, ...(pack ? { pack: true } : null) });
+  await store.writeJSON(name + "/order-" + orderId + ".json", { orderId, createdAt: Date.now(), amountInr, ...(card ? { card: true } : null) });
 }
 
 const ORDER_FILE = /^order-(order_\w{6,40})\.json$/;
-/** amountInr: missing on orders from before 2026-12-25. */
-export type OrderRecord = { orderId: string; createdAt: number; amountInr?: number; pack?: boolean };
+/** amountInr: missing on orders from before 2026-12-25. pack: for the wedding pack (sold until 23 Nov 2026), so its
+    payment also makes this link the couple's pack (markPack). */
+export type OrderRecord = { orderId: string; createdAt: number; amountInr?: number; pack?: boolean; card?: boolean };
 
 /**
  * The newest orders made for this link in the last 3 days, which is how long a payment can still turn good. Whoever
@@ -339,10 +343,9 @@ export async function recentOrders(name: string, max = 3): Promise<OrderRecord[]
   return all.filter((o): o is OrderRecord => !!o);
 }
 
-/** Whether an order recorded on this link was for the wedding pack. */
-export async function orderIsPack(name: string, orderId: string) {
-  if (!ID.test(name) || !ORDER_ID.test(orderId)) return false;
-  return (await store.readJSON<{ pack?: boolean }>(name + "/order-" + orderId + ".json"))?.pack === true;
+/** What was written down about an order of this link. */
+export async function orderRecord(name: string, orderId: string): Promise<OrderRecord | null> {
+  return ID.test(name) && ORDER_ID.test(orderId) ? store.readJSON<OrderRecord>(name + "/order-" + orderId + ".json") : null;
 }
 
 /* ---- Wedding pack: one link holds it (pack.json, written once its payment is confirmed); every other link of the
@@ -369,7 +372,7 @@ export async function hasPack(name: string): Promise<boolean> {
  */
 export async function coverByPack(name: string, packLink: string, covers: number): Promise<boolean> {
   const id = "pack:" + packLink;
-  const rec: Paid = { orderId: "pack", paymentId: id, amount: 0, paidAt: Date.now(), covers, payments: [id], pack: packLink };
+  const rec: Paid = { orderId: "pack", paymentId: id, amount: 0, paidAt: Date.now(), covers, payments: [id], pack: packLink, part: true };
   try {
     await store.writeJSON(name + "/paid.json", rec);
     return true;
@@ -399,13 +402,13 @@ export async function isPaid(name: string): Promise<boolean> {
  * Rupees still to pay before this link loses its watermark, for a design that costs `price` (lib/pricing.ts).
  * 0 = clear: a free design, paid in full, or paid before per-design prices existed. After moving a paid link to a
  * dearer design it is the difference. flat (share.json): every design costs the same on such a link, so once paid it
- * stays clear, also when the flat price goes up later.
+ * stays clear, whatever happens to the price later; only what was paid in `part` is counted.
  */
 export async function amountDue(name: string, price: number, flat?: boolean): Promise<number> {
   if (price <= 0 || !ID.test(name)) return 0;
   if (!(await isPaid(name))) return price; // the API answer first: readJSON below goes through the CDN
-  if (flat) return 0;
   const paid = await store.readJSON<Paid>(name + "/paid.json");
+  if (flat) return paid?.part ? Math.max(0, price - (paid.covers ?? 0)) : 0;
   if (!paid) return price;
   if (typeof paid.covers !== "number") return 0;
   return Math.max(0, price - paid.covers);
@@ -415,7 +418,7 @@ export async function amountDue(name: string, price: number, flat?: boolean): Pr
  * Records a confirmed payment (checkout callback or webhook; the same payment twice is a no-op). The first one
  * creates paid.json with no-overwrite; a later, different payment (the difference after moving to a dearer design)
  * adds to `covers`. `price` is what the link's design costs now: money beyond it is a double payment to give back,
- * and is logged as REFUND NEEDED. On a `flat` link the first payment is all there is to pay (amountDue).
+ * and is logged as REFUND NEEDED. On a `flat` link the first payment is all there is to pay, unless it is in `part` (amountDue).
  * Returns true when this payment was not recorded before: the checkout callback and the webhook both report every
  * payment, and whoever comes first gets true (that is what sends the one `payment_confirmed` event).
  */
@@ -432,9 +435,11 @@ export async function markPaid(name: string, paid: Paid, price: number, flat?: b
   const seen = first.payments ?? [first.paymentId];
   if (seen.includes(paid.paymentId)) return false;
   const legacy = typeof first.covers !== "number"; // paid in full under the old single price
-  const before = legacy || flat ? price : first.covers!;
-  if (before + rupees > price) console.error("REFUND NEEDED: payment " + paid.paymentId + " (Rs " + rupees + ") on link " + name + " which had Rs " + before + " of Rs " + price + " covered");
+  const before = legacy || (flat && !first.part) ? price : first.covers!;
+  const over = Math.min(rupees, before + rupees - price);
+  if (over > 0) console.error("REFUND NEEDED: Rs " + over + " of payment " + paid.paymentId + " (Rs " + rupees + ") on link " + name + " which had Rs " + before + " of Rs " + price + " covered");
   const next: Paid = { ...first, payments: [...seen, paid.paymentId] };
+  if (!paid.part) delete next.part; // the rest is paid: from here on it is clear for good
   if (!legacy) next.covers = first.covers! + rupees;
   await store.writeJSON(name + "/paid.json", next, true);
   return true;

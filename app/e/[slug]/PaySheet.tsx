@@ -14,8 +14,8 @@ import { askPayment, chromeUrl, countPayment, followPayment, forgetPayment, inAp
     while, still no answer. none: Razorpay knows of no payment (we go on asking for a minute). received: Razorpay told this
     browser the money is taken, our server has not confirmed it; late: still not, after a while. elsewhere: a payment for
     this link, perhaps from another phone, is with a bank. part: paid, but a dearer design left something due.
-    paid: by this browser. cleared: somebody else had paid. */
-type PayState = "idle" | "opening" | "open" | "checking" | "slow" | "none" | "received" | "late" | "elsewhere" | "part" | "paid" | "cleared" | { error: string };
+    paid: by this browser. cleared: somebody else had paid. clean: paid, we could not find out by whom. */
+type PayState = "idle" | "opening" | "open" | "checking" | "slow" | "none" | "received" | "late" | "elsewhere" | "part" | "paid" | "cleared" | "clean" | { error: string };
 /** price: what is still due. pay(true): go on although a payment is pending. seen: the good news was read (its sheet is
     closed), so opening the sheet again doesn't celebrate again. */
 export type Payment = { state: PayState; price: number; pay: (anyway?: boolean) => void; check: () => void; seen: () => void };
@@ -35,7 +35,7 @@ export function usePayment({ name, title, price, due, onPaid, onShow }: { name?:
   const cb = useRef({ onPaid, onShow });
   cb.current = { onPaid, onShow };
 
-  const tell = useCallback((how: "paid" | "cleared", left = 0) => {
+  const tell = useCallback((how: "paid" | "cleared" | "clean", left = 0) => {
     if (clean.current) return;
     asking.current?.abort();
     checkout.current?.abort(); // Checkout may be open again: they tapped Pay once more before the answer came
@@ -94,7 +94,7 @@ export function usePayment({ name, title, price, due, onPaid, onShow }: { name?:
       checkout.current = null;
       if (clean.current) return;
       if (r.is === "paid") tell("paid", r.due);
-      else if (r.is === "cleared") tell("cleared");
+      else if (r.is === "cleared" || r.is === "clean") tell(r.is);
       else if (r.is === "cancelled") follow("dismiss");
       else if (r.is === "received") follow("received");
       else if (r.is === "elsewhere") {
@@ -139,12 +139,16 @@ export function usePayment({ name, title, price, due, onPaid, onShow }: { name?:
 
   // Only now, with the news on screen: a tab that dies earlier asks again next time.
   useEffect(() => {
-    if (name && (state === "paid" || state === "part")) forgetPayment(name);
+    if (!name) return;
+    if (state === "paid" || state === "part") forgetPayment(name);
+    // Told, but not whose payment it was: ask again on the next visit, without opening the sheet every time.
+    const p = state === "clean" ? pendingPayment(name) : null;
+    if (p) notePayment(name, p.orderId, { closed: true });
   }, [name, state]);
 
   useEffect(() => () => asking.current?.abort(), []);
 
-  return { state, price: rest ?? price, pay, check: () => follow("return"), seen: () => setState((s) => (s === "paid" || s === "cleared" ? "idle" : s)) };
+  return { state, price: rest ?? price, pay, check: () => follow("return"), seen: () => setState((s) => (s === "paid" || s === "cleared" || s === "clean" ? "idle" : s)) };
 }
 
 /** WhatsApp with the pay link: parents often pay, and a couple on a laptop pays on their phone. */
@@ -292,21 +296,30 @@ export function setPayParam(on: boolean) {
 }
 
 /** The pay sheet for anybody without the owner key. Nothing of the couple's tools in it. */
-export function PaySheet({ payment, name, title, fromLink, onClose }: { payment: Payment; name: string; title: string; fromLink: boolean; onClose: () => void }) {
+export function PaySheet({ payment, name, title, fromLink, doneLabel, onClose }: { payment: Payment; name: string; title: string; fromLink: boolean; doneLabel?: string; onClose: () => void }) {
   const paid = payment.state === "paid";
   const cleared = payment.state === "cleared"; // somebody else paid: no thanks to give, and perhaps a refund
+  const clean = payment.state === "clean";
   return (
     <div className="owner-back" onClick={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => sheetKeys(e, onClose)}>
       {paid ? <Confetti y={30} /> : null}
-      <div className="owner-sheet" ref={focusSheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={paid ? "Payment received" : cleared ? "Already paid" : "Remove the watermark"}>
+      <div className="owner-sheet" ref={focusSheet} tabIndex={-1} role="dialog" aria-modal="true" aria-label={paid ? "Payment received" : cleared || clean ? "Already paid" : "Remove the watermark"}>
         <button className="os-x" onClick={onClose} aria-label="Close">
           ✕
         </button>
-        {paid || cleared ? (
+        {paid || cleared || clean ? (
           <section className="os-pay simple" role="status">
             <h3>{paid ? "Watermark removed 🎉" : "This invite is already paid"}</h3>
             {paid ? (
               <p className="os-sub">Payment received, thank you. Every guest now sees the clean invite, on the same link.</p>
+            ) : clean ? (
+              <p className="os-sub">
+                The watermark is gone for every guest, and there is nothing more to pay. If it was paid twice,{" "}
+                <a href="/refunds" target="_blank" rel="noopener">
+                  we refund one
+                </a>
+                .
+              </p>
             ) : (
               <p className="os-sub">
                 Every guest sees it without the watermark. If you were charged too,{" "}
@@ -317,11 +330,11 @@ export function PaySheet({ payment, name, title, fromLink, onClose }: { payment:
               </p>
             )}
             <button className="btn primary os-cta big" onClick={onClose}>
-              Watch the invite
+              {doneLabel ?? "Watch the invite"}
             </button>
           </section>
         ) : (
-          <PayPanel payment={payment} name={name} title={title} kicker={title} heading="Remove the watermark" sub="One payment. This invite turns clean for every guest." sendable={!fromLink}>
+          <PayPanel payment={payment} name={name} title={title} kicker={title} heading="Remove the watermark" sub="One payment for everything on this link. Every guest sees it clean." sendable={!fromLink}>
             <button className="os-later" onClick={onClose}>
               Not now
             </button>

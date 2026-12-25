@@ -1,6 +1,6 @@
 # Invite Studio
 
-Animated wedding invitation **videos**, built with HTML/CSS transitions in React (Next.js 14), exported as real **MP4** in **9:16** (Reels, Stories, WhatsApp Status) and **16:9** (YouTube, TV, email).
+Animated wedding invitations on a web page of their own: guests open one link, the invitation plays in their browser, and under it is the couple's **wedding page** (functions, map, dress code, story, photos, RSVP). Built with HTML/CSS transitions in React (Next.js 14). Where Chrome + ffmpeg can run (not on Vercel) an invitation also exports as **MP4** in **9:16** and **16:9**.
 
 ```bash
 npm install        # also downloads headless Chrome + ffmpeg (no system installs needed)
@@ -11,7 +11,8 @@ npm run dev        # http://localhost:4321
 
 | | |
 |---|---|
-| **23 templates** | Built for the Indian market, every function covered (see the table below) |
+| **Templates** | Built for the Indian market, every function covered (`lib/templates/index.ts` is the full list; the table below shows the first ones) |
+| **Wedding page** | Scrolls under every invitation on the same link, on by default: all functions, directions, dress code, story, photos, good to know, RSVP (`lib/weddingPage.ts`). Not for the two New Year greeting cards |
 | **Categories** | Wedding · All Functions · Engagement · Haldi · Mehendi · Sangeet · Reception · Save the Date, plus community filters (Hindu / North Indian, South Indian, Muslim, Sikh, Christian, Modern). The gallery plays each template live on hover |
 | **Scripts** | Devanagari, Gurmukhi (ੴ), Arabic (Bismillah, wedding dua), Tamil, Telugu, Malayalam, Kannada |
 | **4 palettes each** | One click recolours the whole video |
@@ -94,27 +95,26 @@ On Vercel you get the editor, **Share** links (the invitation plays in the guest
 3. **Settings → Environment Variables** → `SITE_URL` = the domain guests should see, e.g. `https://invitestudio.in`. Set it if your production domain isn't live yet: without it, link previews point at the production domain.
 4. **Lead capture** (optional): set `MONGODB_URI` to a MongoDB connection string (MongoDB Atlas, free M0 cluster, region
    Mumbai; in Atlas → **Network Access** allow `0.0.0.0/0`, since Vercel has no fixed IPs). Leads go to the database
-   `invite_studio` (or `MONGODB_DB`), collection `leads`. Then set `ADMIN_PASSWORD` (see below). The Share step asks for the couple's WhatsApp number or email, and `/admin/leads`
-   lists everyone who made a link.
+   `invite_studio` (or `MONGODB_DB`), collection `leads`. Then set `ADMIN_PASSWORD` (see below). The couple can leave a WhatsApp number or an email in the sheet on their own invite (optional),
+   `/admin/leads` lists them, and `/admin/links` lists every link.
 5. **Redeploy** after connecting Blob or a database or changing variables: the share and lead modes are fixed at build time.
-6. Check: open the editor → **Get invite link** → **Get my invite link** → open it on a phone, then paste it into WhatsApp to see the preview card.
-   With lead capture on, open `/admin/leads`, sign in as `admin` (or `ADMIN_USER`) with `ADMIN_PASSWORD`, and find the link you made.
+6. Check: open the editor → **Get wedding link** → open it on a phone, let it play on to the wedding page, then paste it into WhatsApp to see the preview card.
+   With the database on, open `/admin/links`, sign in as `admin` (or `ADMIN_USER`) with `ADMIN_PASSWORD`, and find the link you made.
 
 | Variable | Set by | Purpose |
 |---|---|---|
 | `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | Vercel, when Blob is connected | Share media + data go to Vercel Blob instead of `exports/` |
 | `SITE_URL` | you | Absolute URLs in link previews (defaults to the production domain) |
 | `VIDEO_EXPORT` | you (optional) | `1`/`0` forces MP4 export on/off (default: off on Vercel, on elsewhere) |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | you (Razorpay → Account & Settings → API Keys) | Turns on paid links: free links get a "Preview" watermark, removing it costs `LINK_PRICE_INR` |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | you (Razorpay → Account & Settings → API Keys) | Turns on paid links: free links get a "Preview" watermark, removing it costs `FLAT_PRICE_INR` (`lib/pricing.ts`) |
 | `RAZORPAY_WEBHOOK_SECRET` | you (Razorpay → Webhooks) | Backup confirmation if the buyer closes the tab mid-payment. Webhook URL `<site>/api/pay/webhook`, event **order.paid**, same secret |
-| `LINK_PRICE_INR` | you (optional) | Price of a link without watermark, default `59` |
-| `MONGODB_URI` | you (MongoDB Atlas → Connect → Drivers) | Turns on the private database. Collection `links`: a record of every invite link (address, design, source, checkouts, payments, guest opens), listed on `/admin/links`. Collection `leads`, lead capture: WhatsApp number or email in the Share step, payers' contacts, `/admin/leads` |
+| `MONGODB_URI` | you (MongoDB Atlas → Connect → Drivers) | Turns on the private database. Collection `links`: a record of every invite link (address, design, source, checkouts, payments, guest opens), listed on `/admin/links`. Collection `leads`, lead capture: the WhatsApp number or email a couple left on their invite, payers' contacts, `/admin/leads` |
 | `MONGODB_DB` | you (optional) | Database name for leads, default `invite_studio` |
 | `ADMIN_PASSWORD` | you | Password for `/admin` (every link, and the leads with phone numbers). Use a long random one (20+ characters). Without it `/admin` is a 404 everywhere except `npm run dev` |
 | `ADMIN_USER` | you (optional) | User name for `/admin`, default `admin`: set your own, a guessable name leaves only the password to find |
 | `LEADS` | you (optional) | `0` turns lead capture off even with a database |
 
-Paid links: the Share dialog offers **Free preview link** (watermarked) and **Without watermark · ₹59** (Razorpay Checkout: UPI, cards, netbanking). The server checks the Checkout signature, that the order was made for that link, and with Razorpay that the payment was captured, then writes `paid.json` and revalidates `/e/<name>`. Keys only ever live in Vercel env vars; changing them or the price needs a redeploy.
+Paid links: every link is made free, with a watermark on the invitation and its wedding page. The couple removes it from the sheet on their own invite with one payment of `FLAT_PRICE_INR` (Razorpay Checkout: UPI, cards, netbanking); a link that exists already never gets dearer (`priceForLink` in `lib/pricing.ts`). The server checks the Checkout signature, that the order was made for that link, and with Razorpay that the payment was captured, then writes `paid.json` and revalidates `/e/<name>`. Keys only ever live in Vercel env vars; changing them or the price needs a redeploy.
 
 `vercel.json` pins functions to Mumbai (`bom1`); `.puppeteerrc.cjs` skips the Chrome download on Vercel builds.
 

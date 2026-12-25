@@ -57,7 +57,7 @@ export function SiteHeader() {
         <span className="promo-long">
           {PAYMENTS ? (
             <>
-              <b><PriceTag label /></b> removes the watermark, once, on any design. Making your invite is free.
+              <b><PriceTag /></b> once for your invitation and wedding page, without the watermark. Making them is free.
             </>
           ) : (
             <>Create your invitation free and share it on WhatsApp in minutes.</>
@@ -66,7 +66,7 @@ export function SiteHeader() {
         <span className="promo-short">
           {PAYMENTS ? (
             <>
-              Free to make · <b><PriceTag label /></b> without watermark
+              Free to make · <b><PriceTag /></b> without watermark
             </>
           ) : (
             <>Create free · share on WhatsApp</>
@@ -134,6 +134,7 @@ export function SiteHeader() {
           </Link>
           <div className="m-sep" />
           <Link href="/#how">How it works</Link>
+          <Link href="/wedding-website">Your wedding page</Link>
           <Link href="/#pricing">{PAYMENTS ? "Price: " + PRICE_RANGE : "Free"}</Link>
           <Link href="/guides">Wedding guides</Link>
           <Link href="/#faq">FAQ</Link>
