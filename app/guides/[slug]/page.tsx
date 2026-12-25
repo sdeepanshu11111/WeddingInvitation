@@ -95,6 +95,15 @@ export default function GuidePage({ params }: { params: { slug: string } }) {
           <Link href="/templates" className="cta-btn">
             Browse designs →
           </Link>
+          {g.designs?.length ? (
+            <div className="lang-row guide-designs">
+              {g.designs.map((d) => (
+                <Link key={d.href} href={d.href} prefetch={false} className="chip-o">
+                  {d.text}
+                </Link>
+              ))}
+            </div>
+          ) : null}
         </aside>
 
         {related.length ? (

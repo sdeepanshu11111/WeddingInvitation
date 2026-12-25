@@ -310,9 +310,33 @@ const ORDER_ID = /^order_\w{6,40}$/;
 
 /** Remembers which share a Razorpay order was made for, so one payment unlocks exactly one link. `pack`: the order is
     for the wedding pack (lib/pricing.ts), so its payment also makes this link the couple's pack (markPack). */
-export async function recordOrder(name: string, orderId: string, pack = false) {
+export async function recordOrder(name: string, orderId: string, amountInr: number, pack = false) {
   if (!ID.test(name) || !ORDER_ID.test(orderId)) throw new Error("Bad order");
-  await store.writeJSON(name + "/order-" + orderId + ".json", { orderId, createdAt: Date.now(), ...(pack ? { pack: true } : null) });
+  await store.writeJSON(name + "/order-" + orderId + ".json", { orderId, createdAt: Date.now(), amountInr, ...(pack ? { pack: true } : null) });
+}
+
+const ORDER_FILE = /^order-(order_\w{6,40})\.json$/;
+/** amountInr: missing on orders from before 2026-12-25. */
+export type OrderRecord = { orderId: string; createdAt: number; amountInr?: number; pack?: boolean };
+
+/**
+ * The newest orders made for this link in the last 3 days, which is how long a payment can still turn good. Whoever
+ * pays next may be on another phone or in another browser, so only the server can see that somebody already did.
+ */
+export async function recentOrders(name: string, max = 3): Promise<OrderRecord[]> {
+  if (!ID.test(name)) return [];
+  let files: { file: string; at: number }[] = [];
+  if (SHARE_STORE === "blob") {
+    const prefix = "shares/" + name + "/";
+    const r = await list({ prefix: prefix + "order-", limit: 1000 }); // the Blob API, not the CDN
+    files = r.blobs.map((b) => ({ file: b.pathname.slice(prefix.length), at: +new Date(b.uploadedAt) }));
+  } else {
+    const dir = path.join(SHARE_DIR, name);
+    for (const file of await fs.readdir(dir)) if (ORDER_FILE.test(file)) files.push({ file, at: (await fs.stat(path.join(dir, file))).mtimeMs });
+  }
+  const newest = files.filter((f) => ORDER_FILE.test(f.file) && Date.now() - f.at < 3 * 86_400_000).sort((a, b) => b.at - a.at).slice(0, max);
+  const all = await Promise.all(newest.map((f) => store.readJSON<OrderRecord>(name + "/" + f.file)));
+  return all.filter((o): o is OrderRecord => !!o);
 }
 
 /** Whether an order recorded on this link was for the wedding pack. */
@@ -374,11 +398,13 @@ export async function isPaid(name: string): Promise<boolean> {
 /**
  * Rupees still to pay before this link loses its watermark, for a design that costs `price` (lib/pricing.ts).
  * 0 = clear: a free design, paid in full, or paid before per-design prices existed. After moving a paid link to a
- * dearer design it is the difference.
+ * dearer design it is the difference. flat (share.json): every design costs the same on such a link, so once paid it
+ * stays clear, also when the flat price goes up later.
  */
-export async function amountDue(name: string, price: number): Promise<number> {
+export async function amountDue(name: string, price: number, flat?: boolean): Promise<number> {
   if (price <= 0 || !ID.test(name)) return 0;
   if (!(await isPaid(name))) return price; // the API answer first: readJSON below goes through the CDN
+  if (flat) return 0;
   const paid = await store.readJSON<Paid>(name + "/paid.json");
   if (!paid) return price;
   if (typeof paid.covers !== "number") return 0;
@@ -389,11 +415,11 @@ export async function amountDue(name: string, price: number): Promise<number> {
  * Records a confirmed payment (checkout callback or webhook; the same payment twice is a no-op). The first one
  * creates paid.json with no-overwrite; a later, different payment (the difference after moving to a dearer design)
  * adds to `covers`. `price` is what the link's design costs now: money beyond it is a double payment to give back,
- * and is logged as REFUND NEEDED.
+ * and is logged as REFUND NEEDED. On a `flat` link the first payment is all there is to pay (amountDue).
  * Returns true when this payment was not recorded before: the checkout callback and the webhook both report every
  * payment, and whoever comes first gets true (that is what sends the one `payment_confirmed` event).
  */
-export async function markPaid(name: string, paid: Paid, price: number): Promise<boolean> {
+export async function markPaid(name: string, paid: Paid, price: number, flat?: boolean): Promise<boolean> {
   const rupees = Math.round(paid.amount / 100);
   try {
     await store.writeJSON(name + "/paid.json", { ...paid, covers: rupees, payments: [paid.paymentId] });
@@ -406,10 +432,10 @@ export async function markPaid(name: string, paid: Paid, price: number): Promise
   const seen = first.payments ?? [first.paymentId];
   if (seen.includes(paid.paymentId)) return false;
   const legacy = typeof first.covers !== "number"; // paid in full under the old single price
-  const before = legacy ? price : first.covers!;
+  const before = legacy || flat ? price : first.covers!;
   if (before + rupees > price) console.error("REFUND NEEDED: payment " + paid.paymentId + " (Rs " + rupees + ") on link " + name + " which had Rs " + before + " of Rs " + price + " covered");
   const next: Paid = { ...first, payments: [...seen, paid.paymentId] };
-  if (!legacy) next.covers = before + rupees;
+  if (!legacy) next.covers = first.covers! + rupees;
   await store.writeJSON(name + "/paid.json", next, true);
   return true;
 }

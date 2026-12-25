@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { useArt } from "@/components/Drawn";
-import { useDemoTimeline } from "@/components/LivePreview";
+import { useDemoTimeline, useSteady } from "@/components/LivePreview";
 import { NamesForm, useStartNames } from "@/components/site/NamesForm";
 import { templateKind } from "@/components/site/TemplateCard";
 import { useRegion } from "@/components/site/StatePicker";
@@ -188,6 +188,7 @@ export function Feed() {
                 t={t}
                 on={i === at}
                 near={Math.abs(i - at) <= 2}
+                beside={Math.abs(i - at) <= 1}
                 paused={!!sheet}
                 names={names}
                 edited={edited}
@@ -324,7 +325,7 @@ export function Feed() {
 }
 
 /** One design. Taps: right side = the next part, left third = back, double tap = save (with a burst of hearts). */
-function Slide({ t, on, near, paused, names, edited, paletteId, saved, onSave, children }: { t: TemplateDef; on: boolean; near: boolean; paused: boolean; names: StartNames; edited: number; paletteId: string; saved: boolean; onSave: (on: boolean) => void; children: React.ReactNode }) {
+function Slide({ t, on, near, beside, paused, names, edited, paletteId, saved, onSave, children }: { t: TemplateDef; on: boolean; near: boolean; beside: boolean; paused: boolean; names: StartNames; edited: number; paletteId: string; saved: boolean; onSave: (on: boolean) => void; children: React.ReactNode }) {
   const p = t.palettes[0];
   const skip = useRef<(d: 1 | -1) => void>(() => {});
   const last = useRef<{ at: number; id: ReturnType<typeof setTimeout> | null }>({ at: 0, id: null });
@@ -346,7 +347,9 @@ function Slide({ t, on, near, paused, names, edited, paletteId, saved, onSave, c
     <section className="feed-slide" aria-label={t.name}>
       <div className="feed-art" style={{ background: "linear-gradient(180deg, " + p.bg2 + ", " + p.bg + ")" }}>
         {near ? <img src={"/posters/" + t.id + ".webp"} alt="" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} /> : null}
-        {on && drawn ? <Playing key={paletteId} t={t} names={names} edited={edited} paletteId={paletteId} paused={paused} skip={skip} /> : null}
+        {/* The slides above and below are drawn too, standing still: swiping to one shows the design itself, not a poster
+            that changes under the thumb, and the one leaving keeps its picture until it is off the screen. */}
+        {beside && drawn ? <Playing t={t} names={names} edited={edited} paletteId={paletteId} paused={paused || !on} skip={skip} /> : null}
         <div className="feed-tap" onClick={tap} />
         {heart ? (
           <span key={heart.id} className="feed-heart" style={{ left: heart.x, top: heart.y }} aria-hidden>
@@ -366,7 +369,7 @@ function Playing({ t, names, edited, paletteId, paused, skip }: { t: TemplateDef
   const { project, tl } = useDemoTimeline(t, "vertical", paletteId, names);
   const box = useRef<HTMLDivElement | null>(null);
   const [H, setH] = useState(1920);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const fit = () => setH(Math.max(1920, Math.min(2400, Math.round((1080 * el.clientHeight) / Math.max(1, el.clientWidth)))));
@@ -382,10 +385,7 @@ function Playing({ t, names, edited, paletteId, paused, skip }: { t: TemplateDef
   }, [tl]);
   const clock = useRef(namesAt.from);
   const [T, setT] = useState(namesAt.from);
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    setShown(true);
-  }, []);
+  const steady = useSteady();
   useEffect(() => {
     if (!edited) return;
     clock.current = namesAt.hold; // names being typed: show them
@@ -400,20 +400,20 @@ function Playing({ t, names, edited, paletteId, paused, skip }: { t: TemplateDef
     };
   }, [tl, skip]);
   useEffect(() => {
-    if (paused) return;
+    if (paused || !steady) return;
     let raf = 0, before = performance.now();
     const loop = (now: number) => {
-      clock.current = (clock.current + Math.min(100, now - before)) % tl.total;
+      clock.current = (clock.current + Math.max(0, Math.min(100, now - before))) % tl.total;
       before = now;
       setT(clock.current);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [tl.total, paused]);
+  }, [tl.total, paused, steady]);
   const scene = tl.slots.reduce((a, s, i) => (T >= s.start ? i : a), 0);
   return (
-    <div ref={box} className={"feed-live" + (shown ? " in" : "")}>
+    <div ref={box} className={"feed-live" + (steady ? " in" : "")}>
       <Stage W={1080} H={H}>
         <Frame project={project} template={tl.template} theme={tl.theme} scenes={tl.scenes} slots={tl.slots} total={tl.total} T={T} height={H} />
       </Stage>

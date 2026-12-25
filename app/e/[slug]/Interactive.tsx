@@ -4,14 +4,14 @@ import type { Theme } from "@/lib/types";
 import { inviteId, track } from "@/lib/analytics";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
-/* The guest page's interactive extras (owner, 2026-11-17: "more interactive and engaging"). Each one is switchable per
-   invite in the studio (Project.guest, `guestOn`). They live on the guest page only, never inside a template's scenes,
+/* The guest page's extras: buttons on the scenes (switchable per invite, Project.guest.actions), the couple's quiz (only
+   when they wrote one) and the personal greeting. The tap-to-shower moment and "Send blessings" were removed on
+   2026-12-25 (owner: "don't add engaging things like flowers"); don't bring them back. They live on the guest page only, never inside a template's scenes,
    so the "pure function of time" rule and the MP4 export are untouched; CSS animation and Math.random are fine here.
 
-   - Envelope: the cover's open button becomes a sealed envelope; the guest taps the wax seal and it opens.
-   - Scratch card: on the date scene a gold foil covers the screen and the guest scratches the date free. The story
+   - Envelope (off for every invite): the cover's open button becomes a sealed envelope; the guest taps the wax seal.
+   - Scratch card (off for every invite): on the date scene a gold foil covers the screen and the guest scratches the date free. The story
      waits for it, and the foil dissolves by itself if nobody touches it, so nobody gets stuck.
-   - Blessings: "Send blessings" at the end, a shower of petals, and a count of everyone's blessings on the invite.
    - Personal greeting: /e/<name>?to=Sharma%20ji puts "Dear Sharma ji" on the cover. The couple makes these links in
      their sheet. The name is read in the browser only: never stored, never sent to analytics (the guest page strips
      its address from Mixpanel, and no other tracker runs on /e/). */
@@ -82,8 +82,7 @@ const initials = (title: string) =>
 /** A sealed envelope in the invite's colours. The whole cover is the tap target (LiveInvite). Calm on purpose (owner,
     2026-11-23: the faster version with a cracking seal and a ripple felt unprofessional): sealed, it floats very
     slightly with a faint sheen; `opening`: the seal lifts away, the flap opens slowly, the card rises, and LiveInvite
-    fades the cover into the invite (`.cover-leaving`), about 3 s in all (OPEN_MS). CSS: `.env` in globals.css; the
-    home page's demo (GuestDemo) uses it too. */
+    fades the cover into the invite (`.cover-leaving`), about 3 s in all (OPEN_MS). CSS: `.env` in globals.css. */
 export function Envelope({ theme, title, opening }: { theme: Theme; title: string; opening: boolean }) {
   const mono = initials(title) || "♥";
   return (
@@ -202,92 +201,6 @@ export function ScratchCard({ theme, onDone }: { theme: Theme; onDone: (complete
   );
 }
 
-/* ---------------- blessings ---------------- */
-
-const BLESSED = "fp.blessed"; // links this device already blessed: one blessing per guest
-const blessedHere = (name: string) => {
-  try {
-    return (JSON.parse(localStorage.getItem(BLESSED) || "[]") as string[]).includes(name);
-  } catch {
-    return false;
-  }
-};
-const rememberBlessing = (name: string) => {
-  try {
-    const all = (JSON.parse(localStorage.getItem(BLESSED) || "[]") as string[]).filter((x) => x !== name).slice(-200);
-    localStorage.setItem(BLESSED, JSON.stringify([...all, name]));
-  } catch {}
-};
-
-/** "Send blessings" at the end of the invite: a shower of petals, and one more on the invite's count (shown from 3, so
-    a lone number never looks sad). The couple's own taps are not counted (`counts` false), but they see the count. */
-/** words: the button before and after a tap, and what is counted ("blessings so far"). */
-export function Blessings({ name, counts, words = ["🌸 Send blessings", "🌸 Blessings sent", "blessings so far"] }: { name: string; counts: boolean; words?: [string, string, string] }) {
-  const [total, setTotal] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const [burst, setBurst] = useState(0);
-  useEffect(() => {
-    setDone(blessedHere(name));
-    fetch("/api/share/" + name + "/seen", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((r) => setTotal(typeof r.blessings === "number" ? r.blessings : 0))
-      .catch(() => setTotal(0));
-  }, [name]);
-  const bless = () => {
-    setBurst((b) => b + 1);
-    if (done) return; // more petals, but one blessing per guest
-    setDone(true);
-    rememberBlessing(name);
-    track("guest_action_clicked", { action: "blessing" });
-    if (!counts) return;
-    setTotal((t) => (t ?? 0) + 1);
-    fetch("/api/share/" + name + "/seen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "blessing" }), keepalive: true }).catch(() => {});
-  };
-  return (
-    <>
-      <button className={"bless-btn" + (done ? " done" : "")} onClick={bless}>
-        {done ? words[1] : words[0]}
-        {total !== null && total >= 3 ? <small>{total} {words[2]}</small> : null}
-      </button>
-      {burst ? <Petals key={burst} /> : null}
-    </>
-  );
-}
-
-/** A one-off shower of petals across the screen (CSS animation, guest page only). */
-function Petals() {
-  const petals = useRef(
-    Array.from({ length: 34 }, () => ({
-      left: Math.random() * 100,
-      delay: Math.random() * 0.6,
-      dur: 2.2 + Math.random() * 1.6,
-      size: 14 + Math.random() * 16,
-      drift: (Math.random() - 0.5) * 160,
-      spin: (Math.random() - 0.5) * 720,
-      glyph: ["🌸", "🌼", "🌺", "✿"][Math.floor(Math.random() * 4)],
-    })),
-  ).current;
-  return (
-    <div className="petal-rain" aria-hidden>
-      {petals.map((p, i) => (
-        <span
-          key={i}
-          style={{
-            left: p.left + "%",
-            fontSize: p.size,
-            animationDelay: p.delay + "s",
-            animationDuration: p.dur + "s",
-            ["--drift" as any]: p.drift + "px",
-            ["--spin" as any]: p.spin + "deg",
-          }}
-        >
-          {p.glyph}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 /* ---------------- action buttons inside the scenes ---------------- */
 
 /** A button over the scene that shows what it is about: "Add to calendar" on the date scene, "Directions" on the
@@ -341,125 +254,6 @@ export function useCountdown(date?: string, time?: string): string {
     return () => clearInterval(id);
   }, [date, time]);
   return s;
-}
-
-/* ---------------- tap moment ---------------- */
-
-/** What guests shower on the couple, by function. Plain emoji and dots: nothing religious is drawn. */
-export type MomentKind = "flowers" | "roses" | "haldi" | "henna" | "party" | "sparklers" | "rings" | "love" | "crackers";
-const MOMENT: Record<MomentKind, { prompt: string; glyphs: string[] }> = {
-  flowers: { prompt: "Tap to shower flowers on the couple", glyphs: ["🌸", "🌼", "🌺", "🏵️"] },
-  roses: { prompt: "Tap to shower roses on the couple", glyphs: ["🌹", "🥀", "✨", "🌸"] },
-  haldi: { prompt: "Tap to throw some haldi!", glyphs: ["🌼", "💛", "🟡", "✨"] },
-  henna: { prompt: "Tap to send henna blessings", glyphs: ["🌿", "🍃", "🌸", "✨"] },
-  party: { prompt: "Tap to start the party!", glyphs: ["🎉", "🎶", "✨", "💃"] },
-  sparklers: { prompt: "Tap to light the sparklers", glyphs: ["✨", "🎇", "🌟", "💫"] },
-  rings: { prompt: "Tap to cheer for the rings", glyphs: ["💍", "✨", "💖", "🥂"] },
-  crackers: { prompt: "Tap to light a cracker!", glyphs: ["🎆", "✨", "🎇", "🎉"] },
-  love: { prompt: "Tap to send some love", glyphs: ["💕", "💖", "✨", "🌸"] },
-};
-
-/** The kind for an invite: its function's name first (Floral Rangoli and Shaadi Utsav name theirs), then the design's
-    first category and community. */
-export function momentKind(fn: string, categories: string[], communities: string[]): MomentKind {
-  const f = fn.toLowerCase();
-  if (categories[0] === "new-year") return "crackers";
-  if (/haldi|holud|maiyan|nalangu|pasupu|halad|arishina/.test(f)) return "haldi";
-  if (/mehendi|mehndi|mylanchi|gorintaku|madarangi/.test(f)) return "henna";
-  if (/sangeet|jaago|party|cocktail/.test(f)) return "party";
-  if (/reception|walima|bou bhat|swagat|varaverppu|salkkaram|aratakshate/.test(f)) return "sparklers";
-  if (/engage|sagai|roka|mangni|ring|nischay|sakharpuda|nichayathartham/.test(f)) return "rings";
-  const c = categories[0];
-  if (c === "haldi") return "haldi";
-  if (c === "mehendi") return "henna";
-  if (c === "sangeet") return "party";
-  if (c === "reception") return "sparklers";
-  if (c === "engagement") return "rings";
-  if (c === "save-the-date") return "love";
-  if (communities.includes("muslim") || communities.includes("christian")) return "roses";
-  return "flowers";
-}
-
-/** The glyphs of a kind, for other places that shower (the home hero's phone). */
-export const momentGlyphs = (k: MomentKind) => MOMENT[k].glyphs;
-
-type Burst = { id: number; x: number; y: number; bits: { dx: number; dy: number; rot: number; size: number; glyph: string; delay: number }[] };
-
-/** How long the story stays after the FIRST tap: long enough to see the shower, then it moves on by itself. */
-const AFTER_TAP_MS = 1400;
-
-/** The story pauses on the couple's names and guests tap to shower them (each tap a burst where they tapped).
-    ONE tap is enough (owner, 2026-11-18: guests had to tap many times to get past it, because every tap restarted a
-    2.5 s wait and guests tap expecting the story to move on): the first tap showers and the story goes on
-    AFTER_TAP_MS later; more taps in that moment add bursts but never hold it longer. Without a tap it goes on after
-    `idleMs`, or with "Continue". */
-export function TapMoment({ kind, onDone, idleMs = 3500 }: { kind: MomentKind; onDone: (taps: number) => void; idleMs?: number }) {
-  const m = MOMENT[kind];
-  const [bursts, setBursts] = useState<Burst[]>([]);
-  const [leaving, setLeaving] = useState(false);
-  const taps = useRef(0);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const finished = useRef(false);
-  const finish = () => {
-    if (finished.current) return;
-    finished.current = true;
-    setLeaving(true);
-    setTimeout(() => onDone(taps.current), 380);
-  };
-  const arm = (ms: number) => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(finish, ms);
-  };
-  useEffect(() => {
-    arm(idleMs);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const tap = (e: React.PointerEvent) => {
-    if (finished.current) return;
-    taps.current++;
-    const id = Date.now() + Math.random();
-    const bits = Array.from({ length: 12 }, (_, i) => {
-      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.5;
-      const r = 70 + Math.random() * 90;
-      return { dx: Math.cos(a) * r, dy: Math.sin(a) * r + 40, rot: (Math.random() - 0.5) * 540, size: 18 + Math.random() * 16, glyph: m.glyphs[i % m.glyphs.length], delay: Math.random() * 0.08 };
-    });
-    // Relative to this layer: full screen on the invite, a phone frame in the home page's demo.
-    const r = e.currentTarget.getBoundingClientRect();
-    setBursts((b) => [...b.slice(-6), { id, x: e.clientX - r.left, y: e.clientY - r.top, bits }]);
-    if (taps.current === 1) arm(AFTER_TAP_MS); // only the first tap sets the clock; later ones never extend it
-  };
-  return (
-    <div className={"tap-moment" + (leaving ? " gone" : "")} onPointerDown={tap} onContextMenu={(e) => e.preventDefault()}>
-      <div className="tm-prompt">
-        <span className="tm-hand" aria-hidden>
-          👆
-        </span>
-        {taps.current ? "Beautiful! ✨" : m.prompt}
-      </div>
-      {bursts.map((b) => (
-        <div key={b.id} className="tm-burst" style={{ left: b.x, top: b.y }} aria-hidden>
-          {b.bits.map((x, i) => (
-            <span key={i} style={{ fontSize: x.size, animationDelay: x.delay + "s", ["--dx" as any]: x.dx + "px", ["--dy" as any]: x.dy + "px", ["--rot" as any]: x.rot + "deg" }}>
-              {x.glyph}
-            </span>
-          ))}
-        </div>
-      ))}
-      <button
-        className="tm-skip"
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          finish();
-        }}
-      >
-        Continue ›
-      </button>
-    </div>
-  );
 }
 
 /* ---------------- quiz ---------------- */

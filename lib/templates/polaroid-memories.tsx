@@ -55,7 +55,7 @@ export const polaroidMemories: TemplateDef = {
         { key: "weddingDate", type: "date", label: "Wedding date" },
         { key: "weddingTime", type: "time", label: "Ceremony time" },
         { key: "venueName", type: "text", label: "Venue", placeholder: "The Old Granary", max: 36 },
-        { key: "venueCity", type: "text", label: "City", placeholder: "Goa", max: 30 },
+        { key: "venueCity", type: "text", label: "City", placeholder: "Goa", max: 50 },
       ],
     },
     {

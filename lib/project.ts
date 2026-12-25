@@ -2,7 +2,6 @@ import type { Orientation, Project, Scene, TemplateDef, Theme } from "./types";
 import { getTemplate } from "./templates";
 import { layout } from "./anim";
 import { quizOf, quizScene } from "./quiz";
-import { isSampleValue } from "./inviteDetails";
 
 export { SIZES, FPS } from "./sizes";
 
@@ -11,62 +10,10 @@ export function makeTheme(t: TemplateDef, paletteId: string): Theme {
   return { ...p, fontDisplay: t.fonts.display, fontScript: t.fonts.script, fontBody: t.fonts.body, ...(t.lang ? { lang: t.lang } : null) };
 }
 
-export function defaultProject(templateId: string, prev?: Project): Project {
+/** A design with its own examples, nothing of the couple's in it yet. To another design with their things: moveTo (lib/carry.ts). */
+export function defaultProject(templateId: string): Project {
   const t = getTemplate(templateId);
-  // Carry over facts (names, date, venue, uploaded media) — not template-specific copy,
-  // since e.g. "kicker" means a different line in each template.
-  const carried: Record<string, any> = {};
-  if (prev) {
-    const fields = t.groups.flatMap((g) => g.fields);
-    const keys = new Set(fields.map((f) => f.key));
-    const FACTS = new Set(["brideName", "groomName", "nameA", "nameB", "groomParents", "brideParents", "weddingDate", "weddingTime", "venueName", "venueAddress", "venueCity", "rsvpLine", "hashtag", "events", "hosts"]);
-    // The old design's untouched sample date or venue is not a fact: carried over, it would no longer equal the new
-    // design's sample, so guests would get a calendar button for a wedding nobody is having (sampleKeys).
-    const was = getTemplate(prev.templateId).defaults;
-    // The same goes for its sample people: they showed up in the next design as if the couple had typed them.
-    const ex = (k: string) => was[k] != null && JSON.stringify(prev.data[k]) === JSON.stringify(was[k]);
-    // Each name on its own: with only one typed, the other sample would otherwise arrive as a real person. A time counts as an
-    // example only while its date is one: 7 pm may well be theirs.
-    const sample = (k: string) =>
-      ex(k) && (/^(brideName|groomName|nameA|nameB)$|parents$|^hosts$|^hashtag$/i.test(k) || (k === "weddingTime" && isSampleValue("weddingDate", prev.data.weddingDate, was)));
-    const media = new Set(fields.filter((f) => f.type === "image" || f.type === "gallery" || f.type === "video").map((f) => f.key));
-    for (const [k, v] of Object.entries(prev.data)) {
-      if (keys.has(k) && (FACTS.has(k) || media.has(k)) && v != null && v !== "" && !isSampleValue(k, v, was) && !sample(k)) carried[k] = v;
-    }
-    // Common aliases between templates
-    const alias: Record<string, string[]> = {
-      nameA: ["brideName", "groomName"], nameB: ["groomName", "brideName"],
-      brideName: ["nameA"], groomName: ["nameB"],
-    };
-    for (const [k, from] of Object.entries(alias)) {
-      if (!keys.has(k) || carried[k]) continue;
-      // The second choice is for a design with one name only; never the same person twice.
-      const src = from.find((f, i) => (i === 0 || !(from[0] in was)) && prev.data[f] && !sample(f));
-      if (src) carried[k] = prev.data[src];
-    }
-    // Uploaded photos follow the couple: fill empty image slots in order, galleries get them all.
-    const photos: any[] = Object.values(prev.data)
-      .flatMap((v) => (Array.isArray(v) ? v : [v]))
-      .filter((v) => v && typeof v === "object" && v.kind === "image");
-    let next = 0;
-    for (const f of fields) {
-      if (carried[f.key]) continue;
-      if (f.type === "image" && photos.length) carried[f.key] = photos[next++ % photos.length];
-      if (f.type === "gallery" && photos.length) carried[f.key] = photos.slice(0, f.max);
-    }
-  }
-  return {
-    templateId: t.id,
-    paletteId: t.palettes[0].id,
-    orientation: prev?.orientation ?? "vertical",
-    data: { ...t.defaults, ...carried },
-    music: prev?.music ?? null,
-    speed: prev?.speed ?? 1,
-    // The couple's guest-page choices, RSVP and quiz belong to the invite, not the design: they follow a design switch.
-    ...(prev?.guest ? { guest: prev.guest } : null),
-    ...(prev?.rsvp ? { rsvp: prev.rsvp } : null),
-    ...(prev?.quiz ? { quiz: prev.quiz } : null),
-  };
+  return { templateId: t.id, paletteId: t.palettes[0].id, orientation: "vertical", data: { ...t.defaults }, music: null, speed: 1, mine: [] };
 }
 
 /** Extra time on a scene that shows the couple's photo, when they added one. */
@@ -97,7 +44,7 @@ export function buildTimeline(project: Project) {
 }
 
 /** Names typed before the studio (home hero, template page). Bride → brideName / nameA, groom → groomName / nameB
-    (the same pairing as defaultProject's aliases); only keys the template has are set, empty names are left alone. */
+    (the same pairing as lib/carry.ts); only keys the template has are set, empty names are left alone. */
 export type StartNames = { bride: string; groom: string };
 export function withNames(t: TemplateDef, data: Record<string, any>, n: Partial<StartNames>): Record<string, any> {
   const keys = new Set(t.groups.flatMap((g) => g.fields.map((f) => f.key)));

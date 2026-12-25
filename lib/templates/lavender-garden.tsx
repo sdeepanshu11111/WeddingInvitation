@@ -89,7 +89,7 @@ export const lavenderGarden: TemplateDef = {
         { key: "weddingDate", type: "date", label: "Date" },
         { key: "weddingTime", type: "time", label: "Time" },
         { key: "venueName", type: "text", label: "Venue", placeholder: "The Garden Courtyard", max: 40 },
-        { key: "venueCity", type: "text", label: "City", placeholder: "Goa", max: 30 },
+        { key: "venueCity", type: "text", label: "City", placeholder: "Goa", max: 60 },
       ],
     },
     {

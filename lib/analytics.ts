@@ -66,34 +66,40 @@ export type Events = {
   invite_link_updated: { invite_id: string; template_id: string };
   /** "Export MP4" (only where export is on: the hosted site hides it and doesn't mention video). */
   video_export_clicked: { is_available: boolean };
-  payment_started: { invite_id: string; amount_inr: number };
+  /** is_in_app: inside another app's browser (ChatGPT, Instagram), where UPI apps often cannot open. */
+  payment_started: { invite_id: string; amount_inr: number; is_in_app: boolean };
   /** Razorpay Checkout is on screen (the order exists). Started without opened = the order or Checkout failed. */
   checkout_opened: { invite_id: string; amount_inr: number };
   payment_completed: { invite_id: string; amount_inr: number };
   payment_cancelled: { invite_id: string };
   payment_failed: { invite_id: string };
+  /** A payment was found by asking again (lib/pay.ts): this tab never got Checkout's answer, e.g. it was killed while the
+      UPI app was open. Followed by payment_completed. trigger: when we asked. */
+  payment_recovered: { invite_id: string; trigger: "checkout" | "load" | "return" | "dismiss" | "received" | "retry" };
+  /** The pay sheet opened for somebody without the owner key: from the bar, or from a ?pay=1 link sent to them. */
+  pay_sheet_opened: { invite_id: string; trigger: "bar" | "pay_link" };
+  /** "Someone else is paying?": WhatsApp opened with the pay link. */
+  pay_link_sent: { invite_id: string };
+  /** "Open in Chrome" in the pay sheet, from inside another app's browser. */
+  pay_in_chrome_clicked: { invite_id: string };
   /** A guest tapped "Open invitation" on the cover. */
   invite_opened: { orientation: Orientation };
   /** A guest watched to the end (once per visit). */
   invite_watched: {};
   invite_shared: { channel: "whatsapp" | "native_share" | "copy"; invite_id?: string };
   /** A guest used the card at the end of an invite (app/e/[slug]/GuestDetails.tsx), or "Make your own invitation". */
-  guest_action_clicked: { action: "calendar" | "directions" | "rsvp" | "call" | "make_own" | "blessing"; where?: "scene" };
+  guest_action_clicked: { action: "calendar" | "directions" | "rsvp" | "call" | "make_own"; where?: "scene" };
   /** A guest sent an RSVP from the form (lib/rsvp.ts). people: 0 unless attending. No name, no answers beyond these. */
   rsvp_sent: { response: "yes" | "maybe" | "no"; people: number; changed: boolean };
-  /** The tap moment on the names scene ended: how many times the guest tapped (0 = it went on by itself). */
-  tap_moment: { kind: string; taps: number };
   /** A guest answered the couple's quiz. */
   quiz_answered: { correct: boolean };
   /** Home page: a call to action was tapped; `section` says which part of the page it was in. */
-  home_cta_clicked: { section: "hero" | "watch" | "designs" | "guest_demo" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
+  home_cta_clicked: { section: "hero" | "watch" | "designs" | "link" | "how" | "pricing" | "pricing_pack" | "final" };
   /** Home hero: the visitor started typing their names (once per page view; the names are never sent). */
   hero_names_typed: {};
   /** Home hero: a design card was picked, or a function chip ("What are you inviting for?"). */
   hero_design_picked: { template_id: string; function: string };
   hero_function_picked: { function: string };
-  /** Home hero: the playing invite was tapped (flowers shower over it), once per page view. */
-  hero_phone_tapped: { template_id: string };
   /** /watch, the swipe view of the designs (app/watch): opened (is_shortlist: from a "which one?" link someone sent), a
       design stayed on screen for over a second (position = how many so far), hearted, sent, and "Use this". */
   feed_opened: { function: string; is_shortlist: boolean };
@@ -101,14 +107,12 @@ export type Events = {
   feed_design_saved: { template_id: string; count: number };
   feed_shared: { count: number };
   feed_design_chosen: { template_id: string; position: number };
-  /** Home page: the visitor tried a step of the "What your guests will do" demo (components/site/GuestDemo.tsx). */
-  home_demo_step: { step: "open" | "scratch" | "shower" | "quiz" | "rsvp" };
   /** The scratch-to-reveal date card on a guest's invite was cleared by the guest (completed) or dissolved by itself. */
   date_scratched: { completed: boolean };
   /** The couple made a personal link for one guest (?to=<name>). The name is never sent. */
   invite_personalised: { invite_id: string; channel: "whatsapp" | "copy" };
   /** The couple's sheet (remove watermark, share) came up: by itself on the cover or at the end, or from their bar. */
-  owner_sheet_opened: { trigger: "cover" | "end" | "bar" | "preview_end" };
+  owner_sheet_opened: { trigger: "cover" | "end" | "bar" | "preview_end" | "pay_link" };
   /** The couple's 30-second watermark-free preview of their own new invite ended: the watermark came on and the pay sheet opened. */
   free_preview_ended: { reason: "timer" | "end" };
 };
@@ -121,8 +125,8 @@ type Super = { invite_id?: string; template_id?: string; is_watermarked?: boolea
 const PAGE_KEYS = ["invite_id", "template_id", "is_watermarked", "is_owner"] as const;
 /** Tags on the link that brought the visitor, e.g. a Meta ad's utm_source=meta&utm_campaign=... */
 const UTM = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
-/** A guest page's URL and title carry the couple's names. */
-const blacklist = (surface: Surface) => (surface === "guest_page" ? ["$current_url", "current_page_title", "current_url_path"] : []);
+/** A guest page's URL and title carry the couple's names, and its query a guest's (?to=). */
+const blacklist = (surface: Surface) => (surface === "guest_page" ? ["$current_url", "current_page_title", "current_url_path", "current_url_search"] : []);
 
 let sdk: Promise<Mixpanel | null> | null = null;
 

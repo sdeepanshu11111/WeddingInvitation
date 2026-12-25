@@ -3,6 +3,8 @@ import { Row } from "./Scroll";
 import React, { useRef, useState } from "react";
 import type { Asset, EventItem, Field, FieldGroup } from "@/lib/types";
 import { compressImage, mediaDuration, readAsDataURL } from "@/lib/project";
+import { changeEvent } from "@/lib/mine";
+import { eventSample, fit, isExample, isFact, splitVenue, type Held } from "@/lib/steps";
 
 type Setter = (key: string, value: any) => void;
 
@@ -11,12 +13,14 @@ const MAX_VIDEO_MB = 80;
 /** Renders a template's field groups. Adding a new field type = one case below. */
 export function FieldGroups({
   groups,
-  data,
+  project,
+  defaults,
   set,
   onError,
 }: {
   groups: FieldGroup[];
-  data: Record<string, any>;
+  project: Held;
+  defaults: Record<string, any>;
   set: Setter;
   onError: (msg: string) => void;
 }) {
@@ -28,7 +32,7 @@ export function FieldGroups({
           <div className="group-body">
             {g.fields.map((f) => (
               <div key={f.key} data-field={f.key} style={{ display: "contents" }}>
-                <FieldInput field={f} value={data[f.key]} set={set} onError={onError} />
+                <FieldInput field={f} value={project.data[f.key]} set={set} onError={onError} {...hintsFor(f, project, defaults)} />
               </div>
             ))}
           </div>
@@ -48,15 +52,18 @@ function Label({ field, value }: { field: Field; value: any }) {
   );
 }
 
-/** `sample` (phone studio): while the field still holds the design's example, the box is empty with the example as its
-    hint, so nobody has to delete someone else's name first. */
-export function FieldInput({ field, value, set, onError, sample, one }: { field: Field; value: any; set: Setter; onError: (m: string) => void; sample?: string; one?: OneEvent }) {
-  const [typed, setTyped] = useState(false); // someone really called what the example is called keeps their letters
-  const shown = !typed && sample !== undefined && value === sample ? "" : value ?? "";
-  const type = (v: string) => {
-    setTyped(true);
-    set(field.key, v);
-  };
+/** What a field shows of the design's example: names, parents, venue, dates and functions that are somebody else's stand as a
+    hint in an empty box, never as text to delete first or a date that looks chosen. */
+export function hintsFor(f: Field, p: Held, defaults: Record<string, any>): { sample?: any; example?: boolean } {
+  if (f.type === "events") return { sample: defaults[f.key] };
+  if (f.type === "date" || f.type === "time") return { example: isExample(f.key, p, defaults) };
+  return isFact(f.key) && typeof defaults[f.key] === "string" && defaults[f.key] ? { sample: defaults[f.key], example: isExample(f.key, p, defaults) } : {};
+}
+
+/** `sample`, `example`: see hintsFor. `phone`: the phone studio's date boxes (one big button that opens the phone's picker). */
+export function FieldInput({ field, value, set, onError, sample, example, one, phone }: { field: Field; value: any; set: Setter; onError: (m: string) => void; sample?: any; example?: boolean; one?: OneEvent; phone?: boolean }) {
+  const shown = example ? "" : value ?? "";
+  const type = (v: string) => set(field.key, v);
   switch (field.type) {
     case "text":
       return (
@@ -66,6 +73,7 @@ export function FieldInput({ field, value, set, onError, sample, one }: { field:
             className="input"
             enterKeyHint="next"
             autoComplete="off"
+            autoCapitalize={sample ? "words" : undefined}
             value={shown}
             maxLength={field.max}
             placeholder={sample ? "e.g. " + sample : field.placeholder}
@@ -77,7 +85,7 @@ export function FieldInput({ field, value, set, onError, sample, one }: { field:
     case "textarea":
       return (
         <div className="field">
-          <Label field={field} value={value} />
+          <Label field={field} value={shown} />
           <textarea
             className="input"
             rows={sample === undefined ? 3 : 2}
@@ -94,7 +102,11 @@ export function FieldInput({ field, value, set, onError, sample, one }: { field:
       return (
         <div className="field">
           <Label field={field} value={value} />
-          <input className="input" type={field.type} value={value ?? ""} onChange={(e) => set(field.key, e.target.value)} />
+          {phone ? (
+            <PickBox type={field.type} label={field.label} value={shown} onPick={type} />
+          ) : (
+            <input className="input" type={field.type} value={shown} onChange={(e) => type(e.target.value)} />
+          )}
         </div>
       );
     case "select":
@@ -130,8 +142,65 @@ export function FieldInput({ field, value, set, onError, sample, one }: { field:
     case "video":
       return <VideoField field={field} value={value} set={set} onError={onError} />;
     case "events":
-      return <EventsField field={field} value={value} set={set} one={one} />;
+      return <EventsField field={field} value={value} set={set} one={one} samples={sample} phone={phone} />;
   }
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "2027-02-14" → "Sun, 14 Feb 2027", "19:00" → "7:00 PM". */
+function pretty(v: string): string {
+  const d = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v);
+  if (d) return DAYS[new Date(Date.UTC(+d[1], +d[2] - 1, +d[3])).getUTCDay()] + ", " + +d[3] + " " + MONTHS[+d[2] - 1] + " " + d[1];
+  const t = /^(\d\d):(\d\d)/.exec(v);
+  return t ? (+t[1] % 12 || 12) + ":" + t[2] + (+t[1] < 12 ? " AM" : " PM") : v;
+}
+
+/** The phone's own date or time picker behind one plain button. The native box is there, over the words but unseen: empty, it
+    says "dd/mm/yyyy" on Android and nothing at all on iPhones. Empty, the picker opens on this month. */
+function PickBox({ type, label, value, onPick }: { type: "date" | "time"; label: string; value: string; onPick: (v: string) => void }) {
+  return (
+    <div className="pick">
+      <span className={"input" + (value ? "" : " none")} aria-hidden>
+        {value ? pretty(value) : "Choose " + type}
+      </span>
+      <input type={type} aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} />
+    </div>
+  );
+}
+
+/** Venue and address in one box (phone studio), told apart by the first comma or line (lib/steps.ts, splitVenue). */
+export function VenueBox({ name, rest, project, defaults, set }: { name: Extract<Field, { type: "text" }>; rest: Extract<Field, { type: "text" | "textarea" }>; project: Held; defaults: Record<string, any>; set: Setter }) {
+  const { data } = project;
+  const [raw, setRaw] = useState<string | null>(null); // as they type it: a comma stays a comma
+  const joined = [data[name.key], data[rest.key]].filter(Boolean).join("\n");
+  const hint = [defaults[name.key], defaults[rest.key]].filter(Boolean).join(", ").replace(/\n/g, ", ");
+  const [, typed] = splitVenue(raw ?? "", name.max ?? 40);
+  const kept = fit(typed, rest.max ?? 100);
+  return (
+    <div className="field">
+      <Label field={{ ...name, max: undefined }} value="" />
+      <textarea
+        className="input"
+        rows={2}
+        value={raw ?? (isExample(name.key, project, defaults) && (!data[rest.key] || isExample(rest.key, project, defaults)) ? "" : joined)}
+        placeholder={hint ? "e.g. " + hint : name.placeholder}
+        autoComplete="off"
+        autoCapitalize="words"
+        onChange={(e) => {
+          const [n, r] = splitVenue(e.target.value, name.max ?? 40);
+          setRaw(e.target.value);
+          set(name.key, n);
+          set(rest.key, fit(r, rest.max ?? 100));
+        }}
+      />
+      {kept !== typed ? (
+        <div className="hint" role="status">
+          Too long for this design. Guests see it up to &ldquo;{kept.slice(-28).replace(/^\S*\s/, "")}&rdquo;.
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 /* ---------------- media fields ---------------- */
@@ -323,11 +392,11 @@ function VideoField({ field, value, set, onError }: { field: Extract<Field, { ty
 /** The phone studio shows one function at a time, picked from a row of chips (`at` = items.length: adding one). */
 export type OneEvent = { at: number; open: (i: number) => void };
 
-function EventsField({ field, value, set, one }: { field: Extract<Field, { type: "events" }>; value: EventItem[] | null; set: Setter; one?: OneEvent }) {
+function EventsField({ field, value, set, one, samples, phone }: { field: Extract<Field, { type: "events" }>; value: EventItem[] | null; set: Setter; one?: OneEvent; samples?: EventItem[]; phone?: boolean }) {
   const items: EventItem[] = Array.isArray(value) ? value : [];
   const listId = "presets-" + field.key;
   const put = (next: EventItem[]) => set(field.key, next);
-  const patch = (i: number, p: Partial<EventItem>) => put(items.map((e, k) => (k === i ? { ...e, ...p } : e)));
+  const patch = (i: number, p: Partial<EventItem>) => put(items.map((e, k) => (k === i ? changeEvent(e, p) : e)));
   const move = (i: number, d: number) => {
     const j = i + d;
     if (j < 0 || j >= items.length) return;
@@ -340,7 +409,8 @@ function EventsField({ field, value, set, one }: { field: Extract<Field, { type:
     if (items.length >= field.max) return;
     const last = items[items.length - 1];
     one?.open(items.length);
-    put([...items, { name, date: last?.date ?? "", time: "", venue: last?.venue ?? "" }]);
+    // Beside the last one, as far as that is theirs: an example's day and place stay an example.
+    put([...items, { name, date: last?.date ?? "", time: "", venue: last?.venue ?? "", mine: (last?.mine ?? []).filter((k) => k === "date" || k === "venue") }]);
   };
   const unused = field.presets.filter((p) => !items.some((e) => e.name.toLowerCase() === p.toLowerCase()));
   return (
@@ -371,7 +441,12 @@ function EventsField({ field, value, set, one }: { field: Extract<Field, { type:
         </Row>
       ) : null}
       <div className="events">
-        {items.map((e, i) => one && i !== one.at ? null : (
+        {items.map((e, i) => {
+          if (one && i !== one.at) return null;
+          const x = eventSample(e, samples), date = x.date ? "" : e.date, time = x.time ? "" : e.time;
+          // Most families use one place for several functions: one tap instead of typing it again.
+          const same = phone && (x.venue || !e.venue) ? items.find((o, k) => k !== i && o.venue && !eventSample(o, samples).venue) : undefined;
+          return (
           <div className="event" key={i} data-event={i}>
             <div className="event-head">
               <span className="event-n">{i + 1}</span>
@@ -381,13 +456,28 @@ function EventsField({ field, value, set, one }: { field: Extract<Field, { type:
               <button className="mini" title="Remove" aria-label={"Remove " + (e.name || "this function")} onClick={() => { put(items.filter((_, k) => k !== i)); one?.open(Math.max(0, i - 1)); }}>✕</button>
             </div>
             <div className="row2">
-              <input className="input" type="date" value={e.date} onChange={(x) => patch(i, { date: x.target.value })} />
-              <input className="input" type="time" value={e.time} onChange={(x) => patch(i, { time: x.target.value })} />
+              {phone ? (
+                <>
+                  <PickBox type="date" label="Date" value={date} onPick={(v) => patch(i, { date: v })} />
+                  <PickBox type="time" label="Time" value={time} onPick={(v) => patch(i, { time: v })} />
+                </>
+              ) : (
+                <>
+                  <input className="input" type="date" value={date} onChange={(x) => patch(i, { date: x.target.value })} />
+                  <input className="input" type="time" value={time} onChange={(x) => patch(i, { time: x.target.value })} />
+                </>
+              )}
             </div>
-            <input className="input" value={e.venue} placeholder="Venue" maxLength={50} onChange={(x) => patch(i, { venue: x.target.value })} />
+            <input className="input" value={x.venue ? "" : e.venue} placeholder={x.was?.venue ? "Venue, e.g. " + x.was.venue : "Venue"} maxLength={50} onChange={(x) => patch(i, { venue: x.target.value })} />
+            {same ? (
+              <button type="button" className="chip add-chip same" onClick={() => patch(i, { venue: same.venue })}>
+                Same place: {same.venue}
+              </button>
+            ) : null}
             <input className="input" value={e.note ?? ""} placeholder="Note (optional), e.g. Baraat at 6:30 PM" maxLength={50} onChange={(x) => patch(i, { note: x.target.value })} />
           </div>
-        ))}
+          );
+        })}
       </div>
       {items.length < field.max && (!one || one.at >= items.length) ? (
         <div className="chips" style={{ marginTop: 10 }}>

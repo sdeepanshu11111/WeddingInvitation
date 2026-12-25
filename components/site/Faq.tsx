@@ -35,7 +35,7 @@ export function faqItems(): QA[] {
     },
     {
       q: "What can guests do on the invitation?",
-      a: "More than watch it. They tap to shower you with flowers, answer a question about the two of you and send blessings. When it ends they can add every function to their calendar and open directions to the venue. You can switch each of these off.",
+      a: "It plays by itself. They can tap to skip ahead and hold to pause. As it plays, and again at the end, they can add your functions to their calendar and open directions to the venue, and if you add a mobile number they can RSVP on WhatsApp. If you like, you can also ask them one question about the two of you.",
     },
     {
       q: "Can guests RSVP?",

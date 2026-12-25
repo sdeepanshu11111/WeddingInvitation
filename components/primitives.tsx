@@ -243,6 +243,7 @@ export function Photo({
           src={src}
           alt=""
           draggable={false}
+          decoding="sync" // the scene never shows an empty frame first (each scene mounts its photo afresh)
           style={{
             width: "100%",
             height: "100%",
@@ -526,8 +527,8 @@ export function Petals({ t, color, count = 16, W, H, seed = 3 }: { t: number; co
 }
 
 /** Film grain + vignette overlay for the cinematic template. */
-export function Grain({ t, W, H, intensity = 0.07 }: { t: number; W: number; H: number; intensity?: number }) {
-  const shift = (Math.floor(t / 83) % 7) * 37;
+export function Grain({ W, H, intensity = 0.07 }: { W: number; H: number; intensity?: number }) {
+  const shift = 37; // still: grain that changed 12 times a second read as a flickering screen, and cost a full redraw each time
   return (
     <>
       <svg width={W} height={H} style={{ position: "absolute", inset: 0, opacity: intensity, mixBlendMode: "overlay", pointerEvents: "none" }}>

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import type { Orientation, Project } from "@/lib/types";
+import { forFile, onlyInvite } from "@/lib/carry";
 import { buildTimeline, coupleTitle } from "@/lib/project";
 import { SharePanel, type ShareResult } from "./ShareDialog";
 
@@ -50,7 +51,7 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
       const res = await fetch("/api/render", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ project: { ...project, orientation: o }, quality, fps }),
+        body: JSON.stringify({ project: { ...onlyInvite(project), orientation: o }, quality, fps }),
       });
       const j = await res.json();
       if (!res.ok) {
@@ -132,11 +133,11 @@ export function ExportDialog({ project, onClose }: { project: Project; onClose: 
   const [projectSaved, setProjectSaved] = useState<string | null>(null);
   const downloadJSON = () => {
     // Server copy first: some embedded browsers silently block downloads.
-    fetch("/api/project", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(project) })
+    fetch("/api/project", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(forFile(project)) })
       .then((r) => r.json())
       .then((r) => r.savedAs && setProjectSaved(r.savedAs))
       .catch(() => {});
-    const blob = new Blob([JSON.stringify(project)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify(forFile(project))], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "invite-project.json";

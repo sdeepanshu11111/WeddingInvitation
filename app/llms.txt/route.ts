@@ -8,6 +8,7 @@ import { REGIONS } from "@/lib/regions";
 import { SITE_URL } from "@/lib/site";
 import { STATE_TEXT } from "@/lib/stateText";
 import { DESIGNS } from "@/lib/templates";
+import { VERSION_TEXT, VERSION_TITLE } from "@/lib/versionText";
 
 /* /llms.txt: what the site is, in plain words, for AI assistants (ChatGPT, Perplexity, Gemini, Claude…) that answer
    questions like "where can I make an animated Tamil wedding invitation to send on WhatsApp". The llms.txt convention:
@@ -45,6 +46,9 @@ export function GET() {
     "",
     "## Designs",
     ...DESIGNS.map((t) => "- [" + t.name + "](" + SITE_URL + "/templates/" + t.id + "): " + t.tagline),
+    "",
+    "## Function invitations in Indian languages",
+    ...Object.entries(VERSION_TITLE).map(([id, title]) => "- [" + title + "](" + SITE_URL + "/templates/" + id + ")" + (VERSION_TEXT[id] ? ": " + VERSION_TEXT[id].description : "")),
     "",
     "## Guides for Indian wedding invitations",
     ...GUIDES.map((g) => "- [" + g.title + "](" + SITE_URL + "/guides/" + g.slug + "): " + g.description),

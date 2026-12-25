@@ -2,7 +2,7 @@
 import Link from "next/link";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Frame, Stage } from "@/components/Frame";
+import { Frame } from "@/components/Frame";
 import { LanguagePicker, languageOptions } from "@/components/LanguagePicker";
 import { LegalLinks } from "@/components/LegalLinks";
 import { AgreeNote } from "@/components/PayTrust";
@@ -12,13 +12,13 @@ import { Logo } from "@/components/site/SiteHeader";
 import { track } from "@/lib/analytics";
 import { CATEGORIES, countIn } from "@/lib/catalog";
 import { PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
-import { sceneForField } from "@/lib/fieldScene";
+import { STILL, momentOf, sceneForField } from "@/lib/fieldScene";
 import { SIZES, type buildTimeline } from "@/lib/project";
-import { isFact, stepsFor, untouched, type StepId } from "@/lib/steps";
+import { chainOf, eventDone, isDone as stepDone, isExample, leftovers, stepsFor, type StepId } from "@/lib/steps";
 import { DESIGNS } from "@/lib/templates";
-import type { CategoryId, EventItem, Project } from "@/lib/types";
+import type { CategoryId, EventItem, Field, Project } from "@/lib/types";
 import { baseOf } from "@/lib/variants";
-import { FieldInput, MusicPanel } from "./Fields";
+import { FieldInput, MusicPanel, VenueBox, hintsFor } from "./Fields";
 import { MoreBelow, Row } from "./Scroll";
 import { GuestExperience, QuizPanel, RsvpPanel } from "./GuestPanels";
 
@@ -27,9 +27,11 @@ import { GuestExperience, QuizPanel, RsvpPanel } from "./GuestPanels";
  * Of 21 visitors who opened the studio that month, 14 never changed a field: under a small preview, a time slider and
  * scene chips the form got a quarter of the screen, beside two "Get link" buttons.
  *
- * Now the invitation is the screen. Under it is one small step at a time (lib/steps.ts: Design, Names, Date, Venue,
- * Photo), one or two boxes each, and one button that leads to the next and, at the end, to the link. Everything
- * optional is behind "More", one tile per subject, in the same place, so the invitation never leaves the screen.
+ * Now the invitation is the screen. Under it is one small step at a time (lib/steps.ts), one or two boxes each, and one
+ * button that leads to the next and, at the end, to the link. For lazy thumbs (owner, 2026-12-25): the button and the
+ * keyboard's own "next" go through names, date and venue only, skip what is already filled in, and open the next box
+ * with its keyboard or date picker, so nothing has to be tapped twice. The photo has its tab; everything else optional is
+ * behind "More", one tile per subject, in the same place, so the invitation never leaves the screen.
  * Tapping words on the invitation opens the box they come from. While the keyboard is up the bars step aside and the
  * invitation zooms to the words being typed.
  *
@@ -41,6 +43,9 @@ type Props = {
   T: number;
   playing: boolean;
   start: StepId;
+  /** They came without choosing a design: the first step offers to change it. */
+  undecided: boolean;
+  saved: boolean;
   linkLabel: string;
   seek: (t: number) => void;
   setPlaying: (on: boolean) => void;
@@ -56,7 +61,6 @@ type Props = {
   say: (m: string) => void;
 };
 
-const AT = 0.72; // how far into its scene the invitation stands still: the words are all in (as on the posters)
 const TYPES = "input:not([type]),input[type=text],input[type=tel],textarea"; // what brings up a keyboard
 
 const ICONS: Record<StepId, React.ReactNode> = {
@@ -74,8 +78,12 @@ export function PhoneStudio(props: Props) {
   const { project, main, T, playing, linkLabel, seek, setPlaying, togglePlay, setField, update, chooseTemplate, getLink, say } = props;
   const tpl = main.template;
   const { steps, extras } = useMemo(() => stepsFor(tpl), [tpl]);
-  const [step, setStep] = useState<StepId>(props.start);
-  const [tile, setTile] = useState<string | null>(null); // under More: which subject is open
+  const chain = useMemo(() => chainOf(steps), [steps]);
+  // A design switch can take the open step or tile away (a design with one function has no "Functions").
+  const [stepNow, setStep] = useState<StepId>(props.start);
+  const step = stepNow === "more" || steps.some((s) => s.id === stepNow) ? stepNow : chain[0].id;
+  const [tileNow, setTile] = useState<string | null>(null); // under More: which subject is open
+  const tile = tileNow?.startsWith("x-") && !extras.some((e) => e.id === tileNow) ? null : tileNow;
   const [full, setFull] = useState(false);
   const [menu, setMenu] = useState(false);
   const [typing, setTyping] = useState(false);
@@ -89,18 +97,18 @@ export function PhoneStudio(props: Props) {
   const art = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLDivElement | null>(null);
 
-  // A design switch can take the open step away (a design with one function has no "Functions").
-  useEffect(() => {
-    if (step !== "more" && !steps.some((s) => s.id === step)) setStep(steps[1]?.id ?? "design");
-    setTile((x) => (x?.startsWith("x-") && !extras.some((e) => e.id === x) ? null : x));
-  }, [steps, extras, step]);
+  // The venue and where it is: one box (Fields.tsx, VenueBox).
+  const venueBox = useMemo(() => {
+    const f = steps.find((s) => s.id === "venue")?.fields ?? [];
+    return f.length === 2 && f[0].type === "text" && (f[1].type === "text" || f[1].type === "textarea") ? ([f[0], f[1]] as const) : null;
+  }, [steps]);
 
   const seen = useRef(new Set<StepId>());
   useEffect(() => {
-    if (seen.current.has(step) || (step !== "more" && !steps.some((s) => s.id === step))) return; // not a step of this design: about to change
+    if (seen.current.has(step)) return;
     seen.current.add(step);
     track("studio_step_viewed", { template_id: tpl.id, step });
-  }, [step, steps, tpl.id]);
+  }, [step, tpl.id]);
 
   /* ---------- the screen: what the keyboard and the browser's bars leave ---------- */
   useEffect(() => {
@@ -132,10 +140,9 @@ export function PhoneStudio(props: Props) {
   /* ---------- scenes ---------- */
   const showScene = useCallback(
     (key: string) => {
-      const i = sceneForField(key, main.scenes);
+      const at = momentOf(key, main);
       setPlaying(false); // also with no clear scene: words must not move on while they are typed
-      if (i < 0) return;
-      seek(main.slots[i].start + main.scenes[i].duration * AT);
+      if (at != null) seek(at);
     },
     [main, seek, setPlaying],
   );
@@ -143,7 +150,7 @@ export function PhoneStudio(props: Props) {
     const i = main.scenes.findIndex((s) => s.id === "event-" + n);
     if (i < 0) return false;
     setPlaying(false);
-    seek(main.slots[i].start + main.scenes[i].duration * AT);
+    seek(main.slots[i].start + main.scenes[i].duration * STILL);
     return true;
   };
   const openEvent = (n: number) => {
@@ -157,24 +164,49 @@ export function PhoneStudio(props: Props) {
   const active = Math.max(0, main.slots.reduce((n, s, i) => (T >= s.start ? i : n), 0));
   const toScene = (i: number) => {
     if (i < 0 || i >= main.scenes.length) return;
-    seek(main.slots[i].start + (playing ? (main.scenes[i].in?.dur ?? 0) + 100 : main.scenes[i].duration * AT));
+    seek(main.slots[i].start + (playing ? (main.scenes[i].in?.dur ?? 0) + 100 : main.scenes[i].duration * STILL));
   };
 
-  const go = (id: StepId) => {
-    setStep(id);
-    setTile(null);
-    setTyping(false);
-    (document.activeElement as HTMLElement | null)?.blur?.();
+  /** `open`: they asked for this step with its button, so its first empty box opens at once: the keyboard, or the date picker.
+      Now, not on the next render: phones allow both only inside the tap (or key) itself. */
+  const go = (id: StepId, open = false) => {
     const s = steps.find((x) => x.id === id);
-    if (id === "design") {
-      if (T >= main.total - 50) seek(0); // it had ended
-      setPlaying(true);
-    }
-    else if (id === "events" && showEvent(fn)) return;
-    else if (s?.fields[0]) showScene(s.fields[0].key);
+    const ask = open && !!s && /^(names|date|venue)$/.test(id) && !isDone(s); // a New Year's wish is there to read first
+    if (!ask) (document.activeElement as HTMLElement | null)?.blur?.();
+    flushSync(() => {
+      setStep(id);
+      setTile(null);
+      setTyping(ask && id !== "date");
+      if (id === "design") {
+        if (T >= main.total - 50) seek(0); // it had ended
+        setPlaying(true);
+      } else if (id === "events" && showEvent(fn)) return;
+      else if (s?.fields[0]) showScene(s.fields[0].key);
+    });
+    if (!ask) return;
+    const boxes = [...(panel.current?.querySelectorAll<HTMLInputElement>("[data-field] input:not([type=file]),[data-field] textarea") ?? [])];
+    const box = boxes.find((b) => !b.value) ?? boxes[0];
+    box?.focus({ preventScroll: true });
+    if (box?.type === "date")
+      try {
+        box.showPicker();
+      } catch {} // an older phone: the focus opened it, or one tap will
   };
-  const at = steps.findIndex((s) => s.id === step);
-  const after = at >= 0 ? steps[at + 1] : undefined;
+  const isDone = (s: (typeof steps)[number]) => stepDone(s, project, tpl.defaults);
+  // What the button leads to: the next step they have not filled in; none left = the link.
+  const here = chain.findIndex((s) => s.id === step);
+  const after = chain.slice(here + 1).find((s) => !isDone(s));
+  // Several functions: the button goes through them too, or four strangers' functions would go out after the first.
+  const evField = step === "events" ? now?.fields.find((f) => f.type === "events") : undefined;
+  const events = (evField ? project.data[evField.key] ?? [] : []) as EventItem[];
+  const nextFn = events.findIndex((e, i) => i > fn && !eventDone(e));
+  /** The first function that is still an example, wherever they are now. */
+  const toFunctions = () => {
+    const s = steps.find((x) => x.id === "events")!;
+    go("events");
+    openEvent(Math.max(0, ((project.data[s.fields[0].key] ?? []) as EventItem[]).findIndex((e) => !eventDone(e))));
+  };
+  const last = !after && nextFn < 0 && step !== "more";
 
   // A photo just added: show it.
   const photoKey = steps.find((s) => s.id === "photo")?.fields[0]?.key;
@@ -199,7 +231,6 @@ export function PhoneStudio(props: Props) {
     setFocusKey(ev != null ? "event-" + ev : key);
     if (el.matches(TYPES)) {
       setTyping(true);
-      setHint(false);
     } else leave.current = setTimeout(() => setTyping(false), 250); // a date, a switch, a button: no keyboard any more
   };
   // Wait a moment: the next box may be about to take over, and a tap must land before the page moves back.
@@ -214,6 +245,7 @@ export function PhoneStudio(props: Props) {
     const boxes = [...(panel.current?.querySelectorAll<HTMLElement>(TYPES) ?? [])];
     const next = boxes[boxes.indexOf(el) + 1];
     if (next) next.focus();
+    else if (here >= 0 && after && step !== "events") go(after.id, true);
     else el.blur();
   };
 
@@ -223,7 +255,8 @@ export function PhoneStudio(props: Props) {
     const el = canvas.current!;
     const fit = () => setBox({ w: el.clientWidth, h: el.clientHeight });
     fit();
-    const ro = new ResizeObserver(fit);
+    // In the same frame: a step with a taller panel used to show the invitation cut off first, then at its new size.
+    const ro = new ResizeObserver(() => flushSync(fit));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -259,11 +292,12 @@ export function PhoneStudio(props: Props) {
   const down = useRef<{ x: number; y: number } | null>(null);
   const openField = (key: string) => {
     const s = steps.find((x) => x.fields.some((f) => f.key === key));
+    if (s?.id === "venue" && venueBox) key = venueBox[0].key; // one box for both
     const e = extras.find((x) => x.fields.some((f) => f.key === key));
     if (!s && !e) return false;
     // Now, not on the next render: iPhones open the keyboard only for a focus inside the tap itself.
     flushSync(() => {
-      setHint(false);
+      setHint(false); // they know
       setPlaying(false);
       setStep(s ? s.id : "more");
       setTile(s ? null : e!.id);
@@ -298,13 +332,14 @@ export function PhoneStudio(props: Props) {
       const s = steps.find((x) => x.fields.some((f) => sceneForField(f.key, main.scenes) === active));
       if (s) {
         setHint(false);
-        return go(s.id);
+        return go(s.id, true);
       }
     }
     togglePlay();
   };
 
   /* ---------- pieces ---------- */
+  const languages = languageOptions(project.templateId).length > 0;
   const pal = tpl.palettes.find((p) => p.id === project.paletteId) ?? tpl.palettes[0];
   const chosen = baseOf(project.templateId);
   const pick = useRef(chooseTemplate);
@@ -323,7 +358,7 @@ export function PhoneStudio(props: Props) {
     [cat, chosen],
   );
   const cats = useMemo(() => (["all", ...CATEGORIES.map((c) => c.id)] as (CategoryId | "all")[]).filter((c) => c === "all" || countIn(DESIGNS, c) > 0), []);
-  const field = (f: (typeof steps)[number]["fields"][number]) => (
+  const field = (f: Field) => (
     <div key={f.key} data-field={f.key} className={"ps-f t-" + f.type}>
       <FieldInput
         field={f}
@@ -331,36 +366,26 @@ export function PhoneStudio(props: Props) {
         set={setField}
         onError={say}
         one={f.type === "events" ? { at: fn, open: openEvent } : undefined}
-        sample={isFact(f.key) && typeof tpl.defaults[f.key] === "string" && tpl.defaults[f.key] ? tpl.defaults[f.key] : undefined}
+        phone
+        {...hintsFor(f, project, tpl.defaults)}
       />
     </div>
   );
-  // What still shows the design's example (names, date, venue, functions): said once, at the end, as a shortcut. No stopper.
-  const isDone = (id: StepId) => {
-    const s = steps.find((x) => x.id === id);
-    if (!s || !s.fields.length) return id === "design";
-    if (id === "photo") return s.fields.some((f) => (Array.isArray(project.data[f.key]) ? project.data[f.key].length : project.data[f.key]));
-    const own = (f: (typeof s.fields)[number]) => !untouched(f.key, project.data[f.key], tpl.defaults);
-    if (id === "names" || id === "venue") {
-      // One of two names typed still leaves a stranger on the invitation, and so does a new hall at the example's address.
-      const facts = s.fields.filter((f) => tpl.defaults[f.key]);
-      const filled = facts.filter((f) => String(project.data[f.key] ?? "").trim());
-      return facts.every(own) && filled.length >= (id === "names" && !s.fields.some((f) => /one name/i.test(f.hint ?? "")) ? facts.length : 1);
-    }
-    if (id === "date") return own(s.fields.find((f) => f.type === "date") ?? s.fields[0]);
-    return s.fields.some(own);
-  };
-  const examples = steps.filter((s) => s.id !== "design" && s.id !== "photo" && !isDone(s.id));
+  // What still shows the design's example (names, date, venue, functions, a programme's hours): said once, at the end, as a
+  // shortcut. No stopper.
+  const examples: { label: string; open: () => void }[] = [
+    ...chain.filter((s) => s.id !== "photo" && s.fields[0].key !== "message" && !isDone(s) && !(typing && s.id === step)).map((s) => ({ label: s.label, open: () => (s.id === "events" ? toFunctions() : go(s.id, true)) })),
+    ...leftovers(tpl, project, extras).map((x) => ({ label: x.label, open: () => { setStep("more"); setTile(x.extra); showScene(x.key); } })),
+  ];
   const parents = extras.find((e) => e.fields.some((f) => /parents$/i.test(f.key)));
 
-  const languages = languageOptions(project.templateId).length > 0;
   const tiles: { id: string; title: string; note: string }[] = [
     ...extras.map((e) => ({ id: e.id, title: e.title, note: noteOf(e.fields.map((f) => project.data[f.key])) })),
     { id: "music", title: "Music", note: project.music?.name ?? "Add a song" },
     { id: "rsvp", title: "RSVP", note: project.rsvp?.mode === "off" ? "Off" : project.rsvp?.mode === "form" ? "A short form" : "On WhatsApp" },
     ...(languages ? [{ id: "language", title: "Language", note: languageOptions(project.templateId).find((o) => o.id === project.templateId)?.label ?? "" }] : []),
     { id: "quiz", title: "Couple quiz", note: project.quiz?.on ? "On" : "Off" },
-    { id: "guest", title: "Guest extras", note: "Tap to shower, buttons" },
+    { id: "guest", title: "Guest extras", note: "Buttons on the scenes" },
     { id: "pace", title: "Speed & shape", note: tall ? "Phone shape" : "TV shape" },
   ];
 
@@ -395,11 +420,12 @@ export function PhoneStudio(props: Props) {
     );
   };
 
-  const last = !after && step !== "more";
+  const photoStep = steps.find((s) => s.id === "photo");
   return (
     <div ref={root} className={"ps" + (typing ? " typing" : "") + (full ? " full" : "")}>
       <header className="ps-top">
         <Logo />
+        {props.saved ? <small className="ps-saved">Saved on this phone</small> : null}
         <div className="ps-top-r">
           <button className="ps-link" onClick={getLink}>
             Get link
@@ -447,9 +473,10 @@ export function PhoneStudio(props: Props) {
         >
           {box.w ? (
             <div ref={art} className="ps-art" style={{ width: artW, height: artH, transform: "translate(" + ((box.w - artW) / 2).toFixed(1) + "px, " + top.toFixed(1) + "px)" }}>
-              <Stage W={W} H={H}>
+              {/* Not <Stage>: that one measures its box a frame later, and the size is known here. */}
+              <div className="stage-surface" style={{ width: W, height: H, transform: "scale(" + artW / W + ")", transformOrigin: "0 0" }}>
                 <Frame project={project} template={tpl} theme={main.theme} scenes={main.scenes} slots={main.slots} total={main.total} T={Math.min(T, main.total)} height={full && tall ? H : undefined} playing={playing} />
-              </Stage>
+              </div>
             </div>
           ) : null}
         </div>
@@ -497,7 +524,13 @@ export function PhoneStudio(props: Props) {
             Language: {languageOptions(project.templateId).find((o) => o.id === project.templateId)?.label} ›
           </button>
         ) : null}
-        {hint && step === steps[1]?.id && !full && !typing ? <div className="ps-hint">Tap any words to change them</div> : null}
+        {full || typing ? null : props.undecided && here === 0 ? (
+          <button className="ps-lang" onClick={() => go("design")}>
+            Change design ›
+          </button>
+        ) : hint && last && step !== "design" ? (
+          <div className="ps-hint">Tap any words to change them</div>
+        ) : null}
       </main>
 
       {/* ---------- one step at a time ---------- */}
@@ -558,10 +591,23 @@ export function PhoneStudio(props: Props) {
           )
         ) : (
           <div className="ps-scroll" key={step}>
-            <div className={"ps-fields " + step}>{now?.fields.map(field)}</div>
+            <div className={"ps-fields " + step}>
+              {step === "venue" && venueBox ? (
+                <div data-field={venueBox[0].key} className="ps-f">
+                  <VenueBox key={tpl.id} name={venueBox[0]} rest={venueBox[1]} project={project} defaults={tpl.defaults} set={setField} />
+                </div>
+              ) : (
+                now?.fields.map(field)
+              )}
+            </div>
             {step === "names" && parents && !typing ? (
               <button className="ps-side" onClick={() => { setStep("more"); setTile(parents.id); showScene(parents.fields.find((f) => /parents$/i.test(f.key))!.key); }}>
-                Parents&rsquo; names{parents.fields.some((f) => /parents$/i.test(f.key) && project.data[f.key] && untouched(f.key, project.data[f.key], tpl.defaults)) ? " (now an example)" : ""} ›
+                Parents&rsquo; names{parents.fields.some((f) => /parents$/i.test(f.key) && isExample(f.key, project, tpl.defaults)) ? " (now an example)" : " (optional)"} ›
+              </button>
+            ) : null}
+            {last && photoStep?.optional && step !== "photo" && !isDone(photoStep) && !typing ? (
+              <button className="ps-side" onClick={() => go("photo")}>
+                Add a photo (optional) ›
               </button>
             ) : null}
             <MoreBelow />
@@ -572,22 +618,26 @@ export function PhoneStudio(props: Props) {
           // Pressing the button must not close the keyboard first: the page would move and the tap would miss.
           <div className="ps-go" onPointerDown={(e) => typing && e.preventDefault()}>
             <button className="btn primary" onClick={() => {
-              if (!last) return go(after!.id);
+              if (nextFn >= 0) {
+                openEvent(nextFn);
+                return (document.activeElement as HTMLElement | null)?.blur?.();
+              }
+              if (after) return go(after.id, true);
               (document.activeElement as HTMLElement | null)?.blur?.(); // or the dialog opens behind the keyboard
               setTyping(false);
               getLink();
             }}>
-              {last ? linkLabel : step === "photo" ? "Next" : step === "design" ? "Use this design" : "Next: " + after!.next} →
+              {last ? linkLabel : step === "design" ? "Use this design" : "Next: " + (nextFn >= 0 ? events[nextFn].name || "next function" : after!.next)} →
             </button>
-            {last && !typing ? (
+            {last ? (
               <>
                 {examples.length ? (
                   <p>
                     Still an example:{" "}
-                    {examples.map((s, i) => (
-                      <React.Fragment key={s.id}>
+                    {examples.map((x, i) => (
+                      <React.Fragment key={x.label}>
                         {i ? ", " : ""}
-                        <button onClick={() => go(s.id)}>{s.label.toLowerCase()}</button>
+                        <button onClick={x.open}>{x.label.toLowerCase()}</button>
                       </React.Fragment>
                     ))}
                   </p>
@@ -597,7 +647,7 @@ export function PhoneStudio(props: Props) {
                     The link is free. <b><PriceTag /> once</b> removes the watermark.
                   </p>
                 ) : null}
-                <AgreeNote creating />
+                {typing ? null : <AgreeNote creating />}
               </>
             ) : null}
           </div>
@@ -611,7 +661,7 @@ export function PhoneStudio(props: Props) {
               {ICONS[s.id]}
             </svg>
             {s.label}
-            {s.id !== "design" && s.id !== "more" && isDone(s.id) ? <i aria-label="done">✓</i> : null}
+            {"fields" in s && s.id !== "design" && isDone(s) ? <i aria-label="done">✓</i> : null}
           </button>
         ))}
       </nav>
@@ -651,7 +701,6 @@ function* words(root: Element): Generator<{ node: Text; rect: DOMRect }> {
 function whereIs(art: Element, text: string): number | null {
   const want = squash(text.split("\n")[0]);
   if (!want) return null;
-  // The drawing itself, not its box: the box has its new size at once, the drawing (Stage) a moment later.
   const all = (art.querySelector(".stage-surface") ?? art).getBoundingClientRect();
   let best: { y: number; n: number } | null = null;
   for (const { node, rect } of words(art)) {

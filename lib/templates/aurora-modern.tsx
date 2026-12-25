@@ -52,7 +52,7 @@ export const auroraModern: TemplateDef = {
         { key: "weddingDate", type: "date", label: "Wedding date" },
         { key: "weddingTime", type: "time", label: "Ceremony time" },
         { key: "venueName", type: "text", label: "Venue", placeholder: "The Glasshouse", max: 32 },
-        { key: "venueCity", type: "text", label: "City", placeholder: "Mumbai", max: 28 },
+        { key: "venueCity", type: "text", label: "City", placeholder: "Mumbai", max: 60 },
       ],
     },
     {

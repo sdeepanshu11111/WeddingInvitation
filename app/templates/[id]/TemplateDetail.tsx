@@ -4,7 +4,7 @@ import { functionPath, statePath } from "@/lib/landing";
 import React, { useEffect, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { Drawn } from "@/components/Drawn";
-import { useDemoTimeline } from "@/components/LivePreview";
+import { useDemoTimeline, useSteady } from "@/components/LivePreview";
 import { PalettePicker } from "@/components/PalettePicker";
 import { PayIcons } from "@/components/PayIcons";
 import { Arrow } from "@/components/site/Landing";
@@ -63,16 +63,19 @@ export function TemplateDetail({ id }: { id: string }) {
       <section className="detail">
         <header className="detail-title">
           <span className="kicker">
-            {templateKind(t)}
+            {region ? t.name : templateKind(t)}
             {t.isNew ? " · New" : ""}
           </span>
-          <h1>{t.name}</h1>
+          {/* A language version is found by its ritual ("Gaye Holud invitation in Bengali"); its design name goes above. */}
+          <h1>{region && t.ritual ? t.ritual + " invitation in " + region.language : t.name}</h1>
           <p className="lead">{t.tagline}</p>
         </header>
 
         <div className={"player " + o}>
           <div className="player-box" style={{ background: "linear-gradient(160deg, " + p.bg + ", " + p.bg2 + ")" }}>
-            {mounted ? <Drawn t={t}><Player key={t.id + o + pal} t={t} orientation={o} paletteId={pal} names={names} edited={edited} /></Drawn> : null}
+            {/* The poster is in the server's HTML, so the design is there at once; the player starts on the same picture. */}
+            {o === "vertical" && pal === t.palettes[0].id ? <img className="player-poster" src={"/posters/" + t.id + ".webp"} alt={t.name + " invitation"} draggable={false} onError={(e) => (e.currentTarget.style.display = "none")} /> : null}
+            {mounted ? <Drawn t={t}><Player key={t.id + o} t={t} orientation={o} paletteId={pal} names={names} edited={edited} /></Drawn> : null}
           </div>
           <div className="player-opts">
             <span className="opt-label">
@@ -211,14 +214,16 @@ export function TemplateDetail({ id }: { id: string }) {
   );
 }
 
-/** The large preview: plays on load, holds on the names while they type, tap to pause, scrub to any scene. */
+/** The large preview: plays on load from the names (what the poster shows), holds on the names while they type, tap to pause, scrub to any scene. */
 function Player({ t, orientation, paletteId, names, edited }: { t: TemplateDef; orientation: Orientation; paletteId: string; names: StartNames; edited: number }) {
   const { project, tl } = useDemoTimeline(t, orientation, paletteId, names);
-  const [T, setT] = useState(0);
-  const [playing, setPlaying] = useState(true);
-  const live = useRef({ total: tl.total, edited, namesAt: -1 });
   const at = sceneForField("brideName", tl.scenes);
-  live.current = { total: tl.total, edited, namesAt: at < 0 ? -1 : tl.slots[at].start + tl.scenes[at].duration * 0.6 };
+  const namesAt = at < 0 ? -1 : tl.slots[at].start + tl.scenes[at].duration * 0.6;
+  const [T, setT] = useState(Math.max(0, namesAt));
+  const [playing, setPlaying] = useState(true);
+  const steady = useSteady();
+  const live = useRef({ total: tl.total, edited, namesAt });
+  live.current = { total: tl.total, edited, namesAt };
 
   // Typing plays again from the names scene, even if it was paused.
   useEffect(() => {
@@ -226,11 +231,11 @@ function Player({ t, orientation, paletteId, names, edited }: { t: TemplateDef; 
   }, [edited]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !steady) return;
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(100, now - last);
+      const dt = Math.max(0, Math.min(100, now - last));
       last = now;
       const { total, edited, namesAt } = live.current;
       if (edited && now - edited < HOLD_MS && namesAt >= 0) setT(namesAt);
@@ -239,13 +244,13 @@ function Player({ t, orientation, paletteId, names, edited }: { t: TemplateDef; 
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  }, [playing, steady]);
 
   const shown = Math.min(T, tl.total);
   const { W, H } = SIZES[orientation];
   return (
     <>
-      <div className="player-hit" onClick={() => setPlaying((x) => !x)} aria-label={playing ? "Pause" : "Play"} role="button">
+      <div className="player-hit" onClick={() => setPlaying((x) => !x)} aria-label={playing ? "Pause" : "Play"} role="button" style={steady ? undefined : { visibility: "hidden" }}>
         <Stage W={W} H={H}>
           <Frame project={project} template={tl.template} theme={tl.theme} scenes={tl.scenes} slots={tl.slots} total={tl.total} T={shown} playing={playing} />
         </Stage>

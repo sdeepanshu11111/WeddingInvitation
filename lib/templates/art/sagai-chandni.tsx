@@ -363,10 +363,12 @@ function RingBox({ t, W, H, v, p }: { t: number; W: number; H: number; v: boolea
   const w = 218, light = tw(t, 1250, 1500, E.inOutQuad), flood = Math.pow(clamp((t - 2850) / 750), 2.6), open = clamp((a - 0.42) / 0.4);
   const face = (d: string, fill: string, s = 26) => <path d={d} fill={fill} stroke={fill} strokeWidth={s} strokeLinejoin="round" />;
   const by = v ? H * 0.56 : H * 0.66;
-  // the light then gathers into the moon, and the terrace is there around it
-  const g = geo(H, v), ball = <circle cx={f1(mix(out, W / 2, g.cx))} cy={f1(mix(out, by - 190 * k, g.moon + 30))} r={f1(mix(out, Math.max(W, H) * 0.95, g.mr * 1.3))} fill="url(#sc-ball)" opacity={1 - tw(t, 4800, 700, E.inOutQuad)} />;
+  // The room goes dark around the ring's glow, and the glow becomes the moon over the terrace. (The glow used to fill the
+  // whole screen: dark blue to white and back within a second, which read as a flash.)
+  const dusk = <rect width={W} height={H} fill={p.velvet[1]} opacity={(t > 3600 ? 1 - tw(t, 3600, 1000, E.inOutQuad) : flood).toFixed(3)} />;
+  const g = geo(H, v), ball = <circle cx={f1(mix(out, W / 2, g.cx))} cy={f1(mix(out, by - 190 * k, g.moon + 30))} r={f1(mix(out, Math.min(W, H) * 0.42, g.mr * 1.3))} fill="url(#sc-ball)" opacity={1 - tw(t, 4800, 700, E.inOutQuad)} />;
   const defs = <defs><radialGradient id="sc-ball"><stop offset="0" stopColor="#FFFFFF" /><stop offset="0.5" stopColor="#FFF8E6" /><stop offset="0.72" stopColor="#FFF1D2" /><stop offset="1" stopColor={p.halo} stopOpacity={0} /></radialGradient></defs>;
-  if (t > 3600) return <svg {...full(W, H)}>{defs}{ball}</svg>;
+  if (t > 3600) return <svg {...full(W, H)}>{defs}{dusk}{ball}</svg>;
   return (
     <svg {...full(W, H)}>
       {defs}
@@ -408,6 +410,7 @@ function RingBox({ t, W, H, v, p }: { t: number; W: number; H: number; v: boolea
         <g transform={"translate(0 " + f1((-hb * co + (D / 2) * si) * 1.09 + 14) + ")"}><rect x={-26} y={-12} width={52} height={34} rx={9} fill="url(#sc-brass)" /><circle cy={5} r={6} fill={p.metal[3]} /></g>
       </g>
       <circle cx={W / 2} cy={by - 190 * k} r={f1(120 + light * 260 + flood * 900)} fill="url(#sc-pour)" opacity={(light * 0.55 + flood * 0.45).toFixed(3)} />
+      {dusk}
       <g opacity={flood}>{ball}</g>
     </svg>
   );

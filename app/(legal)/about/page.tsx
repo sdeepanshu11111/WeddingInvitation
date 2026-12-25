@@ -38,7 +38,7 @@ export default function About() {
       <ul>
         <li>Designs for Hindu, South Indian, Muslim, Sikh, Christian and modern weddings, with versions written in Hindi, Tamil, Telugu, Malayalam, Kannada, Marathi, Bengali and Punjabi.</li>
         <li>A design for each function, so the haldi or the reception can go out on its own link.</li>
-        <li>Invitation pages guests can interact with: they can send blessings, answer a question about the couple, open directions, add the date to their calendar and RSVP on WhatsApp.</li>
+        <li>Invitation pages that help guests: they can add the date to their calendar, open directions to the venue and RSVP on WhatsApp. The couple can also ask them one question about the two of them.</li>
         <li>
           Free to make and to watch. Removing the preview watermark costs {PRICE_RANGE}, once per invitation, as described in our <Link href="/terms">Terms</Link>.
         </li>

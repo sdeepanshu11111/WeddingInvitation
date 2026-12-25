@@ -28,15 +28,17 @@ export type Guide = {
   intro: string[];
   sections: { h: string; blocks: GuideBlock[] }[];
   related: string[];
+  /** Designs and pages that fit this guide, under the box at the end. Real paths only. */
+  designs?: { href: string; text: string }[];
 };
 
 export const GUIDES: Guide[] = [
   {
     slug: "when-to-send-wedding-invitations",
-    title: "When to send wedding invitations in India: a simple timeline",
+    title: "When should you send wedding invitations? A timeline for India",
     description:
-      "A month-by-month timeline for save-the-dates, the main invitation, function invites and reminders, with extra time for outstation guests and elders.",
-    updated: "3 December 2026",
+      "Four to six weeks before for the main invitation, earlier for guests who travel. When to send the save-the-date, function invites and reminders, week by week.",
+    updated: "24 December 2026",
     minutes: 6,
     answer:
       "Send the main wedding invitation four to six weeks before the wedding, and a save-the-date three to six months ahead to guests who travel. Invitations for haldi, mehendi, sangeet and the reception usually go two to four weeks before; follow up on RSVPs two weeks before, and send a short reminder with the location two or three days before each function.",
@@ -106,6 +108,11 @@ export const GUIDES: Guide[] = [
       },
     ],
     related: ["how-to-invite-guests-on-whatsapp", "how-to-collect-rsvps", "what-to-write-on-a-wedding-invitation"],
+    designs: [
+      { href: "/invitations/save-the-date", text: "Save the date designs" },
+      { href: "/invitations/wedding", text: "Wedding invitations" },
+      { href: "/invitations/all-functions", text: "All functions in one invite" },
+    ],
   },
 
   {
@@ -189,13 +196,13 @@ export const GUIDES: Guide[] = [
 
   {
     slug: "wedding-invitation-wording-samples",
-    title: "Wedding invitation wording samples in English (formal, modern and short)",
+    title: "Wedding invitation wording in English: samples and closing lines",
     description:
-      "Copy-ready English wording for Indian wedding invitations: hosted by parents, by both families or by the couple, plus function invites and a short WhatsApp message.",
-    updated: "3 December 2026",
+      "Wording to copy for Indian weddings: from the parents, both families or the couple, for every function, plus closing lines and what \"gracious presence\" means.",
+    updated: "24 December 2026",
     minutes: 6,
     answer:
-      "Formal Indian wedding invitations in English are written in the parents' names (\"request the pleasure of your company at the wedding of their daughter\"), by both families together, or, for modern weddings, by the couple themselves. Below are copy-ready lines for each, for the haldi, mehendi, sangeet and reception, for RSVP and closing lines, and for the short WhatsApp message that goes with a digital invitation.",
+      "Formal Indian wedding invitations in English are written in the parents' names (\"request the pleasure of your company at the wedding of their daughter\"), by both families together, or, for modern weddings, by the couple themselves. Below are copy-ready lines for each, for the haldi, mehendi, sangeet and reception, for RSVP and closing lines with their meanings, and for the short WhatsApp message that goes with a digital invitation.",
     intro: [
       "Finding the right words is often the slowest part of making an invitation. Below are sample lines for the most common situations. Change the names, add your family's invocation at the top, and adjust the tone until it sounds like your family.",
       "All the samples use placeholder names. Replace them with your own and read the result aloud once: if a sentence feels stiff when spoken, it will feel stiff to your guests too.",
@@ -243,6 +250,22 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
+        h: "What do \"gracious presence\" and \"highly solicited\" mean?",
+        blocks: [
+          "Printed cards in India use a few formal phrases that nobody says aloud. They all mean the same thing: please come.",
+          { list: [
+            "\"Your gracious presence is highly solicited\": we sincerely request you to come. \"Solicited\" simply means requested.",
+            "\"We await your gracious presence\" or \"Awaiting your gracious presence\": we look forward to welcoming you. It usually stands at the end, above the names of the hosts.",
+            "\"Request the pleasure of your company\": we would be happy to have you with us. This one belongs at the start, after the hosts' names.",
+            "\"Request the honour of your presence\": the most formal of these, and also an opening line.",
+            "\"With best compliments from\": the names of relatives who join in the invitation, often siblings, uncles and aunts.",
+          ] },
+          "Use one such phrase, not three. If your family does not speak this way, \"We would love you to be there\" is just as polite.",
+          { sample: "We look forward to celebrating with you.\nYour blessings will make our day complete.\nPlease join us, and stay for dinner.\nCome early, dance late.", label: "Simpler closing lines" },
+          "For more lines, part by part, see [wedding invitation wording in English](/wording/english) and [wedding card matter in Hindi](/wording/hindi).",
+        ],
+      },
+      {
         h: "The message that goes with a digital invitation",
         blocks: [
           "When you send an invitation link or image on WhatsApp, the message around it matters as much as the invitation itself. A personal line with the guest's name feels like an invitation; a bare forward feels like a circular.",
@@ -253,14 +276,20 @@ export const GUIDES: Guide[] = [
       },
     ],
     related: ["what-to-write-on-a-wedding-invitation", "how-to-invite-guests-on-whatsapp", "haldi-mehendi-sangeet-invitations"],
+    designs: [
+      { href: "/templates/sandhya-mahal", text: "Palace wedding design" },
+      { href: "/templates/hindi-shubh-vivah", text: "Hindi wedding design" },
+      { href: "/templates/blush-botanical", text: "Minimal floral design" },
+      { href: "/invitations/wedding", text: "All wedding invitations" },
+    ],
   },
 
   {
     slug: "how-to-invite-guests-on-whatsapp",
-    title: "How to invite wedding guests on WhatsApp without seeming rude",
+    title: "How to invite guests to a wedding on WhatsApp, politely",
     description:
-      "Personal messages, broadcast lists or groups? How to send wedding invitations on WhatsApp so they feel personal, reach everyone and keep guests' numbers private.",
-    updated: "3 December 2026",
+      "Call elders first, then send a message with the guest's name. Steps, short messages for friends and family, and when to use a broadcast list or a group.",
+    updated: "24 December 2026",
     minutes: 6,
     answer:
       "Call elders and close relatives first, then send each guest a personal message that starts with their name and says whose wedding it is, the date and the city, with the invitation and who to call. Use broadcast lists rather than large groups so guests' numbers stay private, send during the day, and follow up a week or two before the wedding.",
@@ -300,6 +329,16 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
+        h: "How do you invite friends for a marriage on WhatsApp?",
+        blocks: [
+          "With friends you can be brief and warm. Say it is your wedding, give the date and the city, add the invitation, and ask one clear question.",
+          { sample: "Hi (name)! I'm getting married on (date) in (city) and I want you there. Invite with all the functions: (link). Can you make it?", label: "To a close friend" },
+          { sample: "Hello everyone, (name) and I are getting married on (date) at (venue). It would mean a lot to have you with us. The invitation is here: (link). Please tell me by (date) if you can come.", label: "To colleagues" },
+          { sample: "Hey! Long time. I'm getting married on (date) and I'd love to see you there. Sending the invite here: (link). Will call you this week.", label: "To an old friend" },
+          "There are many more, for elders, relatives and the family group, in [wedding invitation messages for WhatsApp](/guides/wedding-invitation-message-for-whatsapp).",
+        ],
+      },
+      {
         h: "Images, PDFs, videos or a link?",
         blocks: [
           "An image is quick to open but hard to read on a small screen if it is full of text. A PDF looks like a printed card but many people never open attachments. A video is lively but large videos are slow to download on weak connections and fill up phone storage. A link to an invitation page opens in the browser, can carry a map, a calendar button and an RSVP option, and can be corrected after sending; it does need a working internet connection to open.",
@@ -326,6 +365,12 @@ export const GUIDES: Guide[] = [
       },
     ],
     related: ["wedding-invitation-wording-samples", "how-to-collect-rsvps", "digital-vs-printed-wedding-invitations"],
+    designs: [
+      { href: "/invitations/wedding", text: "Wedding invitations for WhatsApp" },
+      { href: "/templates/shaadi-yatra", text: "All functions in one link" },
+      { href: "/templates/noor-e-nikah", text: "Nikah design" },
+      { href: "/templates/kalyana-gopuram", text: "South Indian design" },
+    ],
   },
 
   {
@@ -392,18 +437,34 @@ export const GUIDES: Guide[] = [
 
   {
     slug: "haldi-mehendi-sangeet-invitations",
-    title: "Haldi, mehendi, sangeet and reception: what each function is and how to invite for it",
+    title: "Haldi, mehendi, sangeet: which comes first and what each one means",
     description:
-      "A short explanation of the main pre-wedding and post-wedding functions, their regional names, who is usually invited and what each invitation should say.",
-    updated: "3 December 2026",
+      "The usual order of haldi, mehendi, sangeet, wedding and reception, what happens at each, who is invited, and what to write on every invitation.",
+    updated: "24 December 2026",
     minutes: 7,
     answer:
-      "Haldi and mehendi are usually small functions for close family and friends, while the sangeet and especially the reception have wider guest lists. Each invitation should give the time and place, whether a meal is served and any dress code (many guests wear yellow to a haldi, green is popular at a mehendi), and sangeet performers need weeks of notice to rehearse.",
+      "A common order is mehendi, then sangeet, then haldi close to the wedding, then the wedding and the reception, though many families do the haldi first or join two functions on one day. Haldi and mehendi are usually small, for close family and friends; the sangeet and especially the reception have wider guest lists. Each invitation should give the time and place, whether a meal is served and any dress code.",
     intro: [
       "An Indian wedding is often a series of functions over several days. Each has its own mood, its own guest list and its own customs, which differ from region to region and family to family. This guide gives a short description of the most common ones and practical advice for inviting guests to each.",
       "Customs vary widely, so take these descriptions as general and follow your own family's traditions where they differ.",
     ],
     sections: [
+      {
+        h: "Which comes first: haldi, mehendi or sangeet?",
+        blocks: [
+          "There is no single fixed order. This is one that many North Indian families follow:",
+          { steps: [
+            "Engagement, sometimes months earlier.",
+            "Mehendi, a day or two before the wedding, so the henna has time to darken.",
+            "Sangeet, often the same evening as the mehendi or the next one.",
+            "Haldi, often the day before or on the morning of the wedding.",
+            "The wedding.",
+            "The reception, the same evening or in the following days.",
+          ] },
+          "Other families hold the haldi first, before the mehendi, partly so that the turmeric does not touch fresh henna. Some join haldi and sangeet, or mehendi and sangeet, into one long day to spare guests a second journey. In the South and in Bengal the functions themselves differ, so ask the elders which ones your family keeps and in what order.",
+          { tip: "On the invitation, list the functions by date and time, not by importance. If two are on the same day, say whether guests can stay on for the second." },
+        ],
+      },
       {
         h: "Haldi",
         blocks: [
@@ -460,22 +521,36 @@ export const GUIDES: Guide[] = [
       },
     ],
     related: ["wedding-invitation-wording-samples", "when-to-send-wedding-invitations", "what-to-write-on-a-wedding-invitation"],
+    designs: [
+      { href: "/invitations/haldi", text: "Haldi invitations" },
+      { href: "/invitations/mehendi", text: "Mehendi invitations" },
+      { href: "/invitations/sangeet", text: "Sangeet invitations" },
+      { href: "/invitations/reception", text: "Reception invitations" },
+      { href: "/templates/haldi-marigold-bengali", text: "Gaye Holud, in Bengali" },
+      { href: "/templates/sangeet-night-punjabi", text: "Jaago, in Punjabi" },
+    ],
   },
 
   {
     slug: "how-to-collect-rsvps",
-    title: "How to collect RSVPs for an Indian wedding (and get people to reply)",
+    title: "RSVP for an Indian wedding: how to ask, collect and reply",
     description:
-      "Why RSVPs matter for catering and rooms, what to ask, how to ask without sounding demanding, and how to handle late replies and \"maybe\".",
-    updated: "3 December 2026",
+      "What RSVP means, what to ask guests and how to follow up politely, how to count a \"maybe\", and how to reply if you are the one invited, with messages to copy.",
+    updated: "24 December 2026",
     minutes: 6,
     answer:
-      "Ask as little as possible: will they attend, how many people, and which functions, plus food preference or travel details only if you need them. Give one named contact and a reply-by date, follow up personally about two weeks before (a phone call for elders), count a \"maybe\" as half, and ask your caterer what margin to add for guests who never reply.",
+      "RSVP on an invitation means \"please reply\". If you are hosting, ask as little as possible: will they attend, how many people, and which functions, plus food preference or travel details only if you need them. Give one named contact and a reply-by date, follow up personally about two weeks before (a phone call for elders), count a \"maybe\" as half, and ask your caterer what margin to add for guests who never reply.",
     intro: [
       "In many Indian families, replying to a wedding invitation is not a habit. Guests assume they are welcome and simply turn up, sometimes with family members who were not on the list. That generosity is part of the charm of an Indian wedding, but it makes planning hard when caterers charge per plate and hotels need room numbers weeks in advance.",
       "You will probably never get a reply from every guest. With a clear question and a little follow-up, you can get close enough to plan well.",
     ],
     sections: [
+      {
+        h: "What does RSVP mean?",
+        blocks: [
+          "RSVP is short for the French \"répondez s'il vous plaît\", which means \"please reply\". On an Indian wedding card it usually stands above the names and numbers of the relatives to call. Because the \"please\" is already inside it, \"please RSVP\" says please twice, though everyone understands it. \"Kindly confirm your presence\" means the same and is clearer to many guests.",
+        ],
+      },
       {
         h: "Why it is worth the effort",
         blocks: [
@@ -527,8 +602,23 @@ export const GUIDES: Guide[] = [
           { tip: "Keep one shared list (a simple spreadsheet is enough) that everyone in the family updates, so you do not count the same guest twice." },
         ],
       },
+      {
+        h: "How do you reply to an RSVP?",
+        blocks: [
+          "If you are the guest, reply within a few days, even if you are not sure yet. Say who you are, how many of you are coming and to which functions. A phone call is kind when the hosts are elders.",
+          { sample: "Congratulations to you both! We will be there, two of us, for the sangeet and the wedding. Looking forward to it.", label: "Yes" },
+          { sample: "Thank you for inviting us. We are travelling that week and cannot come, but we send our love and blessings to the couple.", label: "No" },
+          { sample: "Thank you for the invitation! I am waiting for my leave to be approved and will confirm by (date).", label: "Not sure yet" },
+          "If your plans change after you have said yes, tell the family as early as you can, so that they can correct their numbers.",
+        ],
+      },
     ],
     related: ["how-to-invite-guests-on-whatsapp", "when-to-send-wedding-invitations", "wedding-invitation-details-checklist"],
+    designs: [
+      { href: "/guides/wedding-invitation-website-with-rsvp-india", text: "Invitation website with RSVP" },
+      { href: "/invitations/wedding", text: "Wedding invitations" },
+      { href: "/invitations/reception", text: "Reception invitations" },
+    ],
   },
 
   {

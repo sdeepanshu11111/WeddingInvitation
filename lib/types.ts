@@ -18,7 +18,8 @@ export type Field =
   | { key: string; type: "events"; label: string; max: number; presets: string[]; hint?: string };
 
 /** One function in a multi-event invite (Haldi, Mehendi, Sangeet, Pheras, Reception ...). */
-export type EventItem = { name: string; date: string; time: string; venue: string; note?: string };
+/** `mine`: which of date / time / venue the couple set (lib/mine.ts). In the studio only, never in a published invite. */
+export type EventItem = { name: string; date: string; time: string; venue: string; note?: string; mine?: string[] };
 
 export type FieldGroup = { title: string; fields: Field[] };
 
@@ -122,9 +123,8 @@ export type Project = {
   data: Record<string, any>;
   music: { src: string; name: string; volume: number; offset: number } | null;
   speed: number; // 0.75 .. 1.5 — scales every scene duration
-  /** The guest page's interactive extras (app/e/[slug]/Interactive.tsx), each on unless set to false: a sealed envelope
-      on the cover, a scratch-to-reveal date, and a "Send blessings" button at the end. Guest page only: never in a
-      scene, so the MP4 export is unaffected. */
+  /** The guest page's extras (app/e/[slug]/Interactive.tsx): today only the buttons on the scenes, on unless set to
+      false. Guest page only: never in a scene, so the MP4 export is unaffected. */
   guest?: GuestOptions;
   /** How guests reply (lib/rsvp.ts). Missing = a WhatsApp button to the number written on the invite, as before. */
   rsvp?: RsvpOptions;
@@ -133,10 +133,32 @@ export type Project = {
   quiz?: QuizOptions;
   /** Set when a link is made: fields still equal to the template's sample date / venue (lib/inviteDetails.ts, sampleKeys). */
   sample?: string[];
+  /** The fields the couple set themselves (lib/mine.ts). Missing = saved before 2026-12-25: worked out when it is opened. */
+  mine?: string[];
+  /** What the designs they looked at before held and this one cannot show (lib/carry.ts). On this device only: `forLink`
+      takes it off before anything is published. */
+  stash?: Stash;
+};
+
+/** Everything of theirs, kept while they try other designs (lib/carry.ts). */
+export type Stash = {
+  /** Bride, groom, parents, reception, walima...: true for the couple, whatever the design. */
+  facts: Record<string, any>;
+  /** Date and place per function (wedding, haldi, ..., new-year). */
+  at: Record<string, Record<string, any>>;
+  events?: EventItem[];
+  /** Photos this design has no room for. */
+  photos: Asset[];
+  /** What the present design was given on arrival: anything different now is the couple's newer answer. */
+  placed: Record<string, any>;
+  /** Per design: its colours and the words that belong to it (title, closing line, dress code...). */
+  words: Record<string, { paletteId: string; data: Record<string, any>; mine: string[] }>;
 };
 
 export type Style = CSSProperties;
 
+/** Only `actions` does anything. `envelope`, `scratch` (off since 2026-11-23), `moment` and `blessings` (off since
+    2026-12-25) are off for every invite whatever is stored; the keys stay because saved projects and links hold them. */
 export type GuestOptions = { envelope?: boolean; scratch?: boolean; blessings?: boolean; actions?: boolean; moment?: boolean };
 
 /** RSVP settings, per invite (studio "RSVP" group; guest side app/e/[slug]/Rsvp.tsx). The contacts' numbers are shown

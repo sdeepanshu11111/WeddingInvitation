@@ -27,6 +27,7 @@ export function sceneForField(key: string, scenes: SceneLike[]): number {
   if (/^(year|local)$/.test(k)) return first(k === "local" ? /^names\b/ : /^title\b/);
   if (k === "list") return first(/^names\b/);
   if (/^honest/.test(k)) return first(/^honest\b/);
+  if (k === "details") return first(/^venue\b/); // the New Year party writes them under the place
   if (k === "message") return first(/^message\b/);
   if (k === "caption") return first(/photo/);
   if (/^inviteline$/.test(k)) return first(/\bnames?\b|couple/);
@@ -41,7 +42,15 @@ export function sceneForField(key: string, scenes: SceneLike[]): number {
   }
   if (/photo|image|portrait|hero|gallery|montage|clip|video/.test(k)) return first(/photo|hero|portrait|spread|montage|clip|henna/);
   if (/tagline/.test(k)) return first(/tagline/);
-  if (/lineup|programme|program|performer/.test(k)) return first(/lineup|programme|evening/);
+  if (/lineup|programme|program|performer|highlights/.test(k)) return first(/lineup|programme|evening|highlights/);
   if (/header|kicker|title|studio|opening|local|statement|hook|bismillah|translation/.test(k)) return 0;
   return -1;
+}
+
+/** How far into its scene the invitation stands still while something is asked: the words are all in (as on the posters). */
+export const STILL = 0.72;
+/** The moment that shows a field with its words in place, or null when no scene is clearly its own. */
+export function momentOf(key: string, main: { scenes: (SceneLike & { duration: number })[]; slots: { start: number }[] }): number | null {
+  const i = sceneForField(key, main.scenes);
+  return i < 0 ? null : main.slots[i].start + main.scenes[i].duration * STILL;
 }

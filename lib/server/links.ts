@@ -26,7 +26,7 @@ import { getLiveProject, getShare, listShareNames, paidRecord } from "./share";
  * `$min: paid_at` keeps the first payment's time; normalize() supplies the defaults when reading.
  * ===================================================================== */
 
-export type LinkPayment = { payment_id: string; order_id: string; amount_inr: number; at: string; via: "checkout" | "webhook" | "import" | "pack" }; // pack: cleared by the couple's wedding pack (no money of its own)
+export type LinkPayment = { payment_id: string; order_id: string; amount_inr: number; at: string; via: "checkout" | "webhook" | "status" | "import" | "pack" }; // pack: cleared by the couple's wedding pack (no money of its own)
 /** A checkout that was opened. device: the buyer's anonymous Mixpanel id, so the server can attribute `payment_confirmed`. */
 export type LinkCheckout = { order_id: string; amount_inr: number; at: string; device: string | null };
 
@@ -59,7 +59,7 @@ export type LinkRecord = {
   paid_at: string | null;
   opens: number; // guests who tapped "Open invitation" (the couple's own views are not counted)
   watched: number; // guests who reached the end
-  blessings: number; // guests who tapped "Send blessings" at the end (one per device, counted only)
+  blessings: number; // old counts only: the "Send blessings" button was removed on 2026-12-25
   quiz_right: number; // guests who answered the couple's quiz right (one answer per device)
   quiz_total: number;
   rsvp: RsvpCounts; // RSVP replies sent through the invite (lib/rsvp.ts): counts only, never who
@@ -239,7 +239,7 @@ export async function checkoutDevice(link: string, orderId: string): Promise<str
  * A confirmed payment (from the checkout callback or the webhook; both report every payment). Idempotent by
  * payment id. paid_inr is the total paid on the link and paid_at the first payment's time.
  */
-export async function recordPayment(link: string, p: { paymentId: string; orderId: string; amountInr: number; via: "checkout" | "webhook" | "pack" }) {
+export async function recordPayment(link: string, p: { paymentId: string; orderId: string; amountInr: number; via: "checkout" | "webhook" | "status" | "pack" }) {
   const payment_id = p.paymentId || p.orderId;
   if (LEADS === "mongo") {
     const c = await col();
@@ -263,12 +263,12 @@ export async function recordPayment(link: string, p: { paymentId: string; orderI
 
 /** A guest opened the invite, or watched it to the end. Counts only, nothing about the visitor. Only links that
     already have a record are counted: this is called by an open endpoint, and must not create documents. */
-export async function recordGuestEvent(link: string, kind: "open" | "watched" | "blessing") {
+export async function recordGuestEvent(link: string, kind: "open" | "watched") {
   if (!/^[\w-]{3,64}$/.test(link)) return;
   if (LEADS === "mongo") {
     await (await col()).updateOne(
       { _id: link },
-      kind === "open" ? { $inc: { opens: 1 }, $set: { last_opened_at: new Date() } } : { $inc: kind === "watched" ? { watched: 1 } : { blessings: 1 } },
+      kind === "open" ? { $inc: { opens: 1 }, $set: { last_opened_at: new Date() } } : { $inc: { watched: 1 } },
     );
   } else if (LEADS === "disk") {
     await editDisk(
@@ -277,8 +277,7 @@ export async function recordGuestEvent(link: string, kind: "open" | "watched" | 
         if (kind === "open") {
           r.opens = (r.opens ?? 0) + 1;
           r.last_opened_at = now;
-        } else if (kind === "watched") r.watched = (r.watched ?? 0) + 1;
-        else r.blessings = (r.blessings ?? 0) + 1;
+        } else r.watched = (r.watched ?? 0) + 1;
       },
       false,
     );
@@ -346,14 +345,6 @@ export async function rsvpCounts(link: string): Promise<RsvpCounts> {
   if (LEADS === "mongo") return rsvpOf(await (await col()).findOne({ _id: link }, { projection: { rsvp_yes: 1, rsvp_maybe: 1, rsvp_no: 1, rsvp_people: 1 } }));
   if (LEADS === "disk") return rsvpOf((await readDisk())[link]);
   return rsvpOf(null);
-}
-
-/** How many guests sent blessings to this invite: shown on the invite's end screen (a count only). 0 when unknown. */
-export async function blessingCount(link: string): Promise<number> {
-  if (!/^[\w-]{3,64}$/.test(link)) return 0;
-  if (LEADS === "mongo") return ((await (await col()).findOne({ _id: link }, { projection: { blessings: 1 } }))?.blessings as number) ?? 0;
-  if (LEADS === "disk") return (await readDisk())[link]?.blessings ?? 0;
-  return 0;
 }
 
 /** Links made by real visitors in the last `days` days: the owner's test links (`internal`) and broken folders are

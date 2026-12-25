@@ -83,8 +83,9 @@ export default function Privacy() {
         </li>
         {LEADS ? (
           <li>
-            <b>Invitation opens</b>: we count how many times each invitation is opened, watched to the end and blessed (the "Send blessings" button), to see how far it travelled.
-            It is a number only: nothing about the guest is stored with it.
+            <b>Invitation opens</b>: we count how many times each invitation is opened and watched to the end, to see how far it travelled.
+            It is a number only: nothing about the guest is stored with it. Invitations used to have a &ldquo;Send
+            blessings&rdquo; button too: we no longer count those taps, but the totals from before are still kept with the invitation.
           </li>
         ) : null}
         <li>
@@ -181,7 +182,8 @@ export default function Privacy() {
         device (a random key, so your invitation page shows you its owner options), to remember the state you picked and the designs you saved (and, in a
         cookie, the approximate state your connection comes from; see section 2) and to keep the anonymous analytics ID
         {LEADS ? ", the WhatsApp number or email you last entered, so you don't have to type it again (it also fills in the payment form)," : ""} and how much of the
-        watermark-free preview of each of your links you have watched. Google Analytics, and
+        watermark-free preview of each of your links you have watched. If you start a payment, its order number, the amount and how far it got are kept there too, so the page can
+        check for a day whether the payment went through. Google Analytics, and
         advertising tools such as {META_PIXEL_ID ? "the Meta Pixel and " : ""}Google AdSense, may set cookies. You can clear or block cookies and site data in your browser settings at any time; the editor still works, but
         an unsaved draft on that device will be lost. You can control{" "}
         {META_PIXEL_ID ? (

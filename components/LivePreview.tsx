@@ -31,24 +31,42 @@ export function useDemoTimeline(t: TemplateDef, orientation: Orientation, palett
   return { project, tl, poster };
 }
 
-/** A looping rAF clock: runs while `active`, else rests on `rest`. */
-export function useLoopClock(active: boolean, total: number, rest: number, from = 0) {
+/** A looping clock that starts on `rest` (what the poster shows) and stops where it is, so neither end jumps. A stalled
+    frame moves it 100 ms at most: it used to follow the wall clock, and a slow phone leapt over whole parts. */
+function useLoopClock(active: boolean, total: number, rest: number) {
   const [T, setT] = useState(rest);
   useEffect(() => {
-    if (!active) {
-      setT(rest);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now() - from;
+    if (!active) return;
+    let raf = 0, last = performance.now();
     const loop = (now: number) => {
-      setT((now - t0) % total);
+      const dt = Math.max(0, Math.min(100, now - last));
+      last = now;
+      setT((x) => (x + dt) % total);
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [active, rest, total, from]);
+  }, [active, total]);
   return T;
+}
+
+/** True once what is mounted now can be shown for good: laid out, and the fonts it asked for have arrived (2.5 s at
+    most). Until then keep it `visibility: hidden` over its poster and then swap at once. Fading it in, or showing it
+    early, is what flickered: two sets of names over each other, or the names jumping from a stand-in font. */
+export function useSteady(): boolean {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    let off = false;
+    const done = () => !off && setOk(true);
+    const cap = setTimeout(done, 2500);
+    let raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => document.fonts.ready.then(done, done))));
+    return () => {
+      off = true;
+      clearTimeout(cap);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+  return ok;
 }
 
 /** True once the element has scrolled near the viewport (and stays true), so off-screen cards cost nothing. */
@@ -68,19 +86,24 @@ export function useNearViewport<T extends Element>() {
 /** Live preview of a template with demo content: rests on the poster frame, plays while `active`. */
 export function LivePreview({ t, orientation, active, paletteId }: { t: TemplateDef; orientation: Orientation; active: boolean; paletteId?: string }) {
   const { project, tl, poster } = useDemoTimeline(t, orientation, paletteId);
-  const T = useLoopClock(active, tl.total, poster);
+  const steady = useSteady();
+  const T = useLoopClock(active && steady, tl.total, poster);
   const { W, H } = SIZES[orientation];
   return (
-    <Stage W={W} H={H}>
-      <Frame project={project} template={tl.template} theme={tl.theme} scenes={tl.scenes} slots={tl.slots} total={tl.total} T={T} />
-    </Stage>
+    <div style={{ position: "absolute", inset: 0, visibility: steady ? undefined : "hidden" }}>
+      <Stage W={W} H={H}>
+        <Frame project={project} template={tl.template} theme={tl.theme} scenes={tl.scenes} slots={tl.slots} total={tl.total} T={T} />
+      </Stage>
+    </div>
   );
 }
+
+const PUT_AWAY_MS = 350; // a card that stops playing fades back to its poster
 
 /**
  * A design card's picture. Portrait in the design's own colours: its poster image (public/posters/<id>.webp, made by
  * scripts/posters.mjs: the names scene with the sample photo), and the live preview only once the card is played
- * (hovered, or centred on a phone), then kept. A grid of 26 designs used to render 26 live invitations and download
+ * (hovered, or centred on a phone), put away again afterwards. A grid of 26 designs used to render 26 live invitations and download
  * every design's fonts on arrival. Landscape or another palette (no poster for those): the live preview mounts near
  * the viewport, as before. Until anything loads, the design's colours stand in.
  */
@@ -88,10 +111,12 @@ export function LazyPreview({ t, orientation, active, paletteId }: { t: Template
   const [ref, seen] = useNearViewport<HTMLDivElement>();
   const p = t.palettes.find((x) => x.id === paletteId) ?? t.palettes[0];
   const poster = orientation === "vertical" && (!paletteId || paletteId === t.palettes[0].id);
-  const [played, setPlayed] = useState(false);
+  const [played, setPlayed] = useState(active); // stays true while the preview fades away
   const [broken, setBroken] = useState(false); // no poster file (a design added since the posters were made)
   useEffect(() => {
-    if (active) setPlayed(true);
+    if (active) return setPlayed(true);
+    const id = setTimeout(() => setPlayed(false), PUT_AWAY_MS);
+    return () => clearTimeout(id);
   }, [active]);
   const live = poster && !broken ? played : seen;
   return (
@@ -107,7 +132,13 @@ export function LazyPreview({ t, orientation, active, paletteId }: { t: Template
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }}
         />
       ) : null}
-      {live ? <Drawn t={t}><LivePreview t={t} orientation={orientation} active={active} paletteId={paletteId} /></Drawn> : null}
+      {live ? (
+        <Drawn t={t}>
+          <div style={{ position: "absolute", inset: 0, ...(poster && !broken && !active ? { opacity: 0, transition: "opacity " + PUT_AWAY_MS + "ms ease" } : null) }}>
+            <LivePreview t={t} orientation={orientation} active={active} paletteId={paletteId} />
+          </div>
+        </Drawn>
+      ) : null}
     </div>
   );
 }

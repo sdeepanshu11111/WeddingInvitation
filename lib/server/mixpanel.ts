@@ -13,7 +13,7 @@ import { inviteId } from "../inviteId";
    No names: the link is identified by invite_id, as everywhere in Mixpanel. Never throws, never slows a payment
    by more than its timeout. Off wherever Mixpanel is off (no token outside production). */
 
-export async function trackPaymentConfirmed(link: string, p: { paymentId: string; orderId: string; amountInr: number; templateId: string; via: "checkout" | "webhook"; device: string | null }) {
+export async function trackPaymentConfirmed(link: string, p: { paymentId: string; orderId: string; amountInr: number; templateId: string; via: "checkout" | "webhook" | "status"; device: string | null }) {
   if (!MIXPANEL_TOKEN) return;
   const invite_id = inviteId(link);
   const device = p.device && /^[$\w:-]{8,80}$/.test(p.device) ? p.device : null;

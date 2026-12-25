@@ -1,10 +1,9 @@
 "use client";
 import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { momentGlyphs, momentKind } from "@/app/e/[slug]/Interactive";
 import { Drawn } from "@/components/Drawn";
 import { Frame, Stage } from "@/components/Frame";
-import { useDemoTimeline } from "@/components/LivePreview";
+import { useDemoTimeline, useSteady } from "@/components/LivePreview";
 import { PayIcons } from "@/components/PayIcons";
 import { PriceTag, useSeason } from "@/components/PriceTag";
 import { track } from "@/lib/analytics";
@@ -34,6 +33,7 @@ const HOLD_MS = 2600; // after a keystroke the preview stays on the names scene 
 /** Below this, "N invitations made" is not shown: a small number reads as a warning, not as proof. */
 const SHOW_MADE_FROM = 20;
 const PHONE = "(max-width: 860px)";
+const LEAVE_MS = 900; // the slide (0.5 s) and the fade after it: .deck-live.leaving in site.css
 
 /**
  * Home hero (rebuilt 2026-12-24; owner: "best possible ux"). The invitation is the hero: one large playing design in the
@@ -42,7 +42,7 @@ const PHONE = "(max-width: 860px)";
  *
  * Phones, while a name box has the keyboard open (`typing`): the headline and the chips step aside and the playing
  * design shows its upper part right above the boxes, so the names are seen appearing as they are typed.
- * Events: hero_function_picked, hero_design_picked, hero_names_typed, hero_phone_tapped, home_cta_clicked.
+ * Events: hero_function_picked, hero_design_picked, hero_names_typed, home_cta_clicked.
  */
 export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: number }) {
   const { region, picked } = useRegion();
@@ -159,7 +159,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
     <section className={"hero" + (typing ? " typing" : "")} ref={box}>
       <div className="hero-copy">
         <h1>
-          Wedding invites your guests can <em>play with.</em>
+          Your wedding invite, <em>ready in 2 minutes.</em>
         </h1>
         <p className="lead">
           One WhatsApp link with music, RSVP and maps.<span className="desk-txt"> Type your names and watch your own invite come alive. No app, no printing.</span>
@@ -197,7 +197,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
       </div>
 
       <div className="hero-stage">
-        <Deck list={list} at={at} idx={idx} live={live} names={names} edited={edited} fn={fn} onMove={move} onEnd={chosen ? undefined : () => setAt((n) => n + 1)} />
+        <Deck list={list} at={at} idx={idx} live={live} names={names} edited={edited} onMove={move} onEnd={chosen ? undefined : () => setAt((n) => n + 1)} />
         <div className="deck-cap">
           <b>{t.name}</b>
           <span className="deck-dots" aria-hidden>
@@ -269,7 +269,7 @@ export function Hero({ reviews, made = 0 }: { reviews?: ReviewSummary; made?: nu
  * card, or use the arrows (desktop). Places come from the index alone, so the server's HTML is already right and
  * nothing jumps when the script arrives; vertical swipes stay the page's own scroll (touch-action: pan-y).
  */
-function Deck({ list, at, idx, live, names, edited, fn, onMove, onEnd }: { list: TemplateDef[]; at: number; idx: number; live: boolean; names: StartNames; edited: number; fn: CategoryId; onMove: (d: number) => void; onEnd?: () => void }) {
+function Deck({ list, at, idx, live, names, edited, onMove, onEnd }: { list: TemplateDef[]; at: number; idx: number; live: boolean; names: StartNames; edited: number; onMove: (d: number) => void; onEnd?: () => void }) {
   const el = useRef<HTMLDivElement | null>(null);
   const drag = useRef<{ x: number; y: number; id: number; dx: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -281,6 +281,22 @@ function Deck({ list, at, idx, live, names, edited, fn, onMove, onEnd }: { list:
     io.observe(e);
     return () => io.disconnect();
   }, []);
+  // The design that just left the middle keeps its last picture while it slides away, then fades to its poster. It used
+  // to snap from its closing scene to the poster's names in the first frame of the slide.
+  const was = useRef(list[idx]);
+  const [leaving, setLeaving] = useState<TemplateDef | null>(null);
+  const middle = list[idx];
+  if (was.current !== middle) {
+    // During the render, not in an effect: one frame without it is the snap.
+    const old = was.current;
+    was.current = middle;
+    if (leaving !== old) setLeaving(list.includes(old) ? old : null);
+  }
+  useEffect(() => {
+    if (!leaving) return;
+    const id = setTimeout(() => setLeaving(null), LEAVE_MS);
+    return () => clearTimeout(id);
+  }, [leaving]);
   const pull = (dx: number) => el.current?.style.setProperty("--dx", dx + "px");
   const moved = useRef(false);
   const down = (e: React.PointerEvent) => {
@@ -324,13 +340,12 @@ function Deck({ list, at, idx, live, names, edited, fn, onMove, onEnd }: { list:
             onClick={() => !moved.current && !on && onMove(d)}
             aria-hidden={!on}
           >
-            {Math.abs(d) <= 2 ? <img src={"/posters/" + t.id + ".webp"} alt={on ? t.name + " invitation" : ""} decoding="async" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} {...(i === 0 ? { fetchpriority: "high" } : null)} /> : null}
-            {on && live ? (
+            {Math.abs(d) <= 2 ? <img src={"/posters/" + t.id + ".webp"} alt={on ? t.name + " invitation" : ""} decoding="async" draggable={false} onError={(e) => (e.currentTarget.style.visibility = "hidden")} {...(i === 0 ? { fetchPriority: "high" as const } : null)} /> : null}
+            {(on || t === leaving) && live ? (
               <Drawn t={t}>
-                <HeroPlayer key={t.id} t={t} names={names} edited={edited} running={seen && !dragging} onEnd={onEnd} />
+                <HeroPlayer key={t.id} t={t} names={names} edited={edited} running={on && seen && !dragging} leaving={!on} onEnd={onEnd} />
               </Drawn>
             ) : null}
-            {on && live ? <PhoneTap t={t} fn={fn} skip={moved} /> : null}
           </div>
         );
       })}
@@ -344,47 +359,13 @@ function Deck({ list, at, idx, live, names, edited, fn, onMove, onEnd }: { list:
   );
 }
 
-/** Taps on the playing invite shower flowers over it (haldi, henna, rings… for that function), like a guest's tap. */
-function PhoneTap({ t, fn, skip }: { t: TemplateDef; fn: CategoryId; skip: React.MutableRefObject<boolean> }) {
-  type Burst = { id: number; x: number; y: number; bits: { dx: number; dy: number; rot: number; size: number; glyph: string; delay: number }[] };
-  const [bursts, setBursts] = useState<Burst[]>([]);
-  const tapped = useRef(false);
-  const glyphs = momentGlyphs(momentKind(fn === "wedding" ? "" : fn, fn === "wedding" ? t.categories : [fn], t.communities));
-  const tap = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (skip.current) return; // the end of a swipe
-    const r = e.currentTarget.getBoundingClientRect();
-    const bits = Array.from({ length: 12 }, (_, k) => {
-      const a = (k / 12) * Math.PI * 2 + Math.random() * 0.5;
-      const d = 46 + Math.random() * 74;
-      return { dx: Math.cos(a) * d, dy: Math.sin(a) * d + 30, rot: (Math.random() - 0.5) * 540, size: 15 + Math.random() * 13, glyph: glyphs[k % glyphs.length], delay: Math.random() * 0.08 };
-    });
-    setBursts((b) => [...b.slice(-5), { id: Date.now() + Math.random(), x: e.clientX - r.left, y: e.clientY - r.top, bits }]);
-    if (!tapped.current) {
-      tapped.current = true;
-      track("hero_phone_tapped", { template_id: t.id });
-    }
-  };
-  return (
-    <div className="phone-tap" onClick={tap}>
-      {bursts.map((b) => (
-        <div key={b.id} className="tm-burst" style={{ left: b.x, top: b.y }} aria-hidden>
-          {b.bits.map((x, k) => (
-            <span key={k} style={{ fontSize: x.size, animationDelay: x.delay + "s", ["--dx" as any]: x.dx + "px", ["--dy" as any]: x.dy + "px", ["--rot" as any]: x.rot + "deg" }}>
-              {x.glyph}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /**
  * The playing invitation. It opens on the names scene (the poster shows the same moment, so nothing jumps): the first
  * thing a visitor sees is a couple's names in the design, their own once they type. Holds there while they type,
  * plays on, then moves to the next design, or loops once a design is chosen.
  */
-function HeroPlayer({ t, names, edited, running, onEnd }: { t: TemplateDef; names: StartNames; edited: number; running: boolean; onEnd?: () => void }) {
+function HeroPlayer({ t, names, edited, running, leaving, onEnd }: { t: TemplateDef; names: StartNames; edited: number; running: boolean; leaving: boolean; onEnd?: () => void }) {
+  const steady = useSteady();
   const { project, tl, poster } = useDemoTimeline(t, "vertical", undefined, names);
   const at = sceneForField("brideName", tl.scenes);
   const opening = at < 0 ? poster : tl.slots[at].start + tl.scenes[at].duration * 0.6; // names written out, as on the poster
@@ -404,20 +385,20 @@ function HeroPlayer({ t, names, edited, running, onEnd }: { t: TemplateDef; name
     setT(Math.min(pos.current, tl.total));
   }, []);
   useEffect(() => {
-    if (!running) return;
+    if (!running || !steady) return;
     let raf = 0, last = performance.now();
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
-      tick(Math.min(100, now - last), now);
+      tick(Math.max(0, Math.min(100, now - last)), now);
       last = now;
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [running, tick]);
+  }, [running, steady, tick]);
 
   const { W, H } = SIZES.vertical;
   return (
-    <div className="deck-live">
+    <div className={"deck-live" + (leaving ? " leaving" : "")} style={steady ? undefined : { visibility: "hidden" }}>
       <Stage W={W} H={H}>
         <Frame project={project} template={tl.template} theme={tl.theme} scenes={tl.scenes} slots={tl.slots} total={tl.total} T={T} playing />
       </Stage>

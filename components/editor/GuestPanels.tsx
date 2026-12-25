@@ -5,15 +5,15 @@ import { rsvpContacts, rsvpSetup } from "@/lib/rsvp";
 import { normalizePhone, typingPhone } from "@/lib/contact";
 import { LETTERS } from "@/lib/quiz";
 
-/* The studio's invite-level settings for the guest page, under the design's own fields: the interactive extras,
+/* The studio's invite-level settings for the guest page, under the design's own fields: the buttons on the scenes,
    how guests RSVP, and the couple's quiz. They follow the couple across a design switch (defaultProject). */
 
 type Props = { project: Project; update: (patch: Partial<Project>) => void };
 
+/* The envelope, scratch card, tap-to-shower moment and "Send blessings" are off for every invite (GuestOptions in
+   lib/types.ts), so they have no switch here. */
 const EXTRAS = [
-  ["moment", "Tap to shower the couple", "On your names, guests tap to shower flowers (haldi, confetti… by function)"],
   ["actions", "Buttons on the scenes", "Add to calendar on the date, Directions on the venue, RSVP at the end"],
-  ["blessings", "Send blessings", "A button at the end that showers petals and counts blessings"],
 ] as const;
 
 export function GuestExperience({ project, update }: Props) {

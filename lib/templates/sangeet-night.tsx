@@ -117,7 +117,6 @@ export const sangeetNight: TemplateDef = {
               <div style={{ display: "flex", flexDirection: v ? "column" : "row", alignItems: "center", gap: S(0, 50) }}>
                 {words.map((w: string, i: number) => {
                   const p = tw(t, 300 + i * 380, 900, E.outBack);
-                  const flick = i === words.length - 1 && t > 1600 && t < 2000 && Math.floor(t / 70) % 2 === 0 ? 0.35 : 1;
                   return (
                     <div
                       key={i}
@@ -127,7 +126,7 @@ export const sangeetNight: TemplateDef = {
                         fontSize: fitSize(theme, w, S(240, 230), S(900, 760)),
                         lineHeight: indic(theme, w) ? 1.3 : 1,
                         textShadow: glow(i % 2 ? theme.accent : theme.line),
-                        opacity: Math.min(1, p * 1.4) * flick,
+                        opacity: Math.min(1, p * 1.4),
                         transform: "scale(" + mix(p, 2.2, 1).toFixed(3) + ") rotate(" + mix(p, i % 2 ? 12 : -12, i % 2 ? 3 : -3).toFixed(2) + "deg)",
                       }}
                     >

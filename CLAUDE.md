@@ -36,7 +36,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   `TemplateDef`, `Scene`, `SceneCtx`, `CategoryId`, `CommunityId`, `EventItem`.
 - `lib/catalog.ts`: `CATEGORIES` (wedding, multi-event, engagement, haldi, mehendi, sangeet, reception, save-the-date,
   each with a Hindi label) and `COMMUNITIES`; `filterTemplates()`.
-- `lib/project.ts`: `defaultProject()` (carries names/dates/venue/photos/events across template switches),
+- `lib/project.ts`: `defaultProject()` (a design with its own examples; to another design with the couple's things: `moveTo` in `lib/carry.ts`),
   `buildTimeline()`, image compression on upload, IndexedDB autosave.
 - `lib/sizes.ts`: design space 1080×1920 / 1920×1080, kept dependency-free so server code can import it.
 - `components/Frame.tsx`: `<Frame>` draws one frame; `<Stage>` scales the design space to fit.
@@ -59,14 +59,13 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   sides), the function chips above it (`HERO_FNS`; a pick counts as a choice, so the button carries `?template=`), then one line
   with both names and **one** button. It starts at the names scene and holds there while typing. While a name box has a phone's
   keyboard open the section shrinks to the design + the boxes (`.hero.typing`, `--seen` from `visualViewport`), so the names are seen
-  appearing. Tap the playing design to shower flowers (`PhoneTap`). Keep the button above the fold at 360x640. Events
-  `hero_function_picked`, `hero_names_typed`, `hero_design_picked`, `hero_phone_tapped`, `home_cta_clicked {section:"hero"}` (also from
-  the pinned MobileCta). Headline "Wedding invites your guests can play with." After it: a one-row proof strip, the playing designs with function tabs ("Which function are you inviting for?",
-  `Showcase`; cards open `/templates/<id>`), **"Try it yourself"** (`components/site/GuestDemo.tsx`, 2026-11-17: a phone the visitor plays
-  with: envelope, scratch, shower, quiz, RSVP; the real `Interactive.tsx` components in a demo that sends nothing, mounted near the
-  viewport, labelled "Example"), "One link. Know who's coming." (WhatsApp chat + an RSVP counts card marked example), how it works,
+  appearing. Tapping the playing design does nothing special (the flowers went on 2026-12-25). Keep the button above the fold at 360x640. Events
+  `hero_function_picked`, `hero_names_typed`, `hero_design_picked`, `home_cta_clicked {section:"hero"}` (also from
+  the pinned MobileCta). Headline "Your wedding invite, ready in 2 minutes." (2026-12-25). After it: a one-row proof strip, the playing designs with function tabs ("Which function are you inviting for?",
+  `Showcase`; cards open `/templates/<id>`), **"Everything they need, one tap away"** (`GuestPoints` in `components/site/GuestDemo.tsx`, 2026-12-25: three points in
+  words, calendar, directions, RSVP; it replaced the "Try it yourself" phone when flowers and blessings were switched off), "One link. Know who's coming." (WhatsApp chat + an RSVP counts card marked example), how it works,
   "why a link" comparison (4 rows, the rest fold), pricing, FAQ, final CTA. Calls to action go through `CtaLink` (Landing.tsx), which sends
-  `home_cta_clicked {section}`; demo steps send `home_demo_step`. The promo strip
+  `home_cta_clicked {section}`. The promo strip
   above the header is desktop only. Why this order (Mixpanel, 13 Oct 2026, a one-day Meta ad test; **no Meta ads have run since, owner 2026-11-14**): ~80% of visitors were Android phones from those ads, only ~19%
   of home visitors reached the studio, while ~66% of `/templates/<id>` visitors did, so real designs come right after the hero.
   Keep the home page light: every font a visible glyph needs downloads (a decorative row of five scripts once cost ~200 KB).
@@ -82,7 +81,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   itself in `.guest-ui`, which restores the old dark/gold tokens, because it frames the couple's invitation, not our brand. Public pages
   send Mixpanel page views with surface `site` (see Analytics). Copy is our own: no invented reviews, ratings or claims, and answers stay true to `PAYMENTS` / `VIDEO_EXPORT`.
 - `app/create/page.tsx`: the editor (sidebar categories, canvas, transport, form). Colours sit right under the preview, a row on the
-  canvas (`components/PalettePicker.tsx`, shared with `/templates/<id>`). Tapping a form field jumps the preview to the scene that shows it and pauses there (`lib/fieldScene.ts` maps field keys to scene ids/labels; fields carry `data-field`). Arriving with `?template` or names opens the Names step on phones. It reads `?template&palette&o` once, then strips them
+  canvas (`components/PalettePicker.tsx`, shared with `/templates/<id>`). Tapping a form field jumps the preview to the scene that shows it and pauses there (`lib/fieldScene.ts` maps field keys to scene ids/labels; fields carry `data-field`). It reads `?template&palette&o` once, then strips them
   from the URL. **Phones (≤ 860px)** get their own studio, `components/editor/PhoneStudio.tsx`
   + `app/create/phone.css` (2026-12-24, owner: "editor space very limited in mobile, user lost here"); page.tsx keeps the project, the clock
   and the dialogs for both. The invitation fills the screen above ONE small step (`lib/steps.ts` sorts any design's fields into Design, Names,
@@ -91,13 +90,25 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   the invitation opens their box: on `click` with `flushSync`, because a focus outside the tap opens no keyboard on iPhones and the click
   after a touch would take it away. While typing (`.ps.typing`) the bars step aside and the invitation zooms to the words; the size
   comes from `visualViewport` (`--ps-h`, `--ps-top`). Names, venue and parents show the design's sample as "e.g. Meera" in an empty box
-  (`isFact`), and `defaultProject()` no longer carries untouched sample people to the next design. Event `studio_step_viewed`.
+  (`isFact`), and sample people never travel to the next design. Event `studio_step_viewed`.
   **Everything that scrolls in the studio says so** (owner, same day; `components/editor/Scroll.tsx`, desktop too): `<Row keep={chosen}>` for
   sideways rows (fade + round arrow, the chosen item comes into view), `<MoreBelow />` as the LAST child of a panel that scrolls down
   ("See more ↓"; give the panel `--sc-pad` = its bottom padding). A new scrolling part of the studio uses one of the two.
   Use `desk-only` / `mob-only` classes for parts that differ; inputs are 16px on phones (iOS zooms below that); dialogs
   become bottom sheets. The editor autoplays on load. `app/render/page.tsx`: headless target exposing
   `window.__ready / __info / __seek(t) / __project`. Preview mode: `/render?template=<id>&orientation=horizontal&palette=<id>&demo=1`.
+  **Made for people who do the least** (2026-12-25, owner: "how people are lazy and we need to do according like that"): names, date and venue
+  are the invitation, so "Next" goes only through those (`chainOf`; functions or a message where the design has them; a photo is a quiet link).
+  The studio opens on the first thing not filled in (`firstStep`), moves on and opens the next box in the same tap (`go(id, true)`), has one
+  venue box (`splitVenue`: "Hotel Taj, MG Road, Agra") and says "Choose date" instead of showing a made-up one. 3 taps from opening to the link,
+  it was 8: count again after any change. **`settle()` keeps strangers off the invitation**: typing the names clears the sample parents, hosts,
+  hashtag and RSVP line, the date switches off the sample reception / walima, the venue clears the sample address (drafts too, on opening). A
+  new design whose text says "blessings of" over its hosts goes in `BLESSED`; new sample fields that name people must match `STRANGERS`.
+  **What is theirs is recorded, never guessed** (`Project.mine`, `EventItem.mine`, `lib/mine.ts`; comparing with the sample once erased a real
+  "Udaipur, Rajasthan"). Change a project's fields only through `lib/carry.ts` (`setValue`, `putNames`, `opened`, `moveTo`), never by writing to `data`.
+  `Project.stash` keeps what the current design cannot show, so browsing designs costs them nothing. **The stash and the marks never leave the
+  device**: publish with `forLink`, render with `onlyInvite`, save a file with `forFile`. A new field that is a fact about the couple goes in `FACTS` there.
+  No tutorials, no phone-number step, no guessed dates. No jumps: `cue` sets the clock before the first paint, `lettersOf` waits (max 1 s) for the fonts.
 - `lib/server/render.ts`: export queue (one job at a time, **90s stall watchdog**, per-step timeouts), puppeteer screenshots
   piped as JPEG into ffmpeg (H.264 + AAC music with fade), and **auto-copy of every MP4 to `exports/`**.
 - API: `POST /api/render`, `GET /api/render/[id]`, `GET /api/render/[id]/file[?inline=1]`, `POST /api/render/[id]/reveal`
@@ -250,7 +261,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Template `defaults` never hold a phone number** (2026-11-14): a mobile in any text field becomes a live "RSVP on WhatsApp" button
   for guests (`lib/inviteDetails.ts`), and nine templates used to ship made-up numbers that belong to strangers. Keep numbers in
   `placeholder` only. Old drafts still hold them: `SAMPLE_PHONES` is ignored and `withoutSamplePhones()` clears them at Get link.
-- **Untouched sample date / venue**: Get link stores `project.sample` (`sampleKeys()`), and `inviteDetails(id, data, sample)` skips those
+- **Untouched sample date / venue**: Get link stores `project.sample` (`sampleKeys()`; in a list of functions each by itself: `events.2.date`, `events.2.venue`), and `inviteDetails(id, data, sample)` skips those
   fields, so guests get no calendar or directions button for a made-up wedding. Pass `project.sample` at every call.
 - **Empty photo / clip slots** carry class `ph`; `.guest-ui .ph` (globals.css) hides the "ADD A PHOTO" hint on a guest's invite.
 - **Link records** (2026-11-16, `lib/server/links.ts`): MongoDB collection `links`, one document for EVERY link (`_id` = link name,
@@ -311,20 +322,22 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   another couple or device. `coverByPack()` writes paid.json with `covers` 149 and `pack`; no money, `recordPayment(via "pack", ₹0)`.
   Cleared: at purchase (all owned links of the couple), at Get link for a new one, and on the owner's visit to a still-marked link.
   Terms section 6, Refunds, FAQ and the home pricing card describe it; change them together.
-- **Guest page extras** (2026-11-17, owner: "more interactive and engaging"; `app/e/[slug]/Interactive.tsx`), each on unless the couple
-  switches it off in the studio's "Guest experience" group (`Project.guest`, `guestOn()` in lib/types.ts): a sealed **envelope** on the
+- **Flowers and blessings are gone** (2026-12-25, owner: "dont add engaging thing like flower. which not working properly"): the
+  tap-to-shower moment, "Send blessings" and the home hero's shower are removed for EVERY invite, old and new, and no page may promise them.
+  Don't add playful extras like these again. Stored `guest.moment` / `guest.blessings` are ignored; old blessing totals stay on the link
+  record and show on `/admin/links`. What guests have: buttons on the scenes, the end card, RSVP, and the quiz if the couple wrote one.
+- **Guest page extras** (2026-11-17; `app/e/[slug]/Interactive.tsx`; the studio's "Guest experience" group now holds one switch,
+  `actions`, via `Project.guest` and `guestOn()` in lib/types.ts): a sealed **envelope** on the
   cover (calm since 2026-11-23, owner: the faster one with a cracking seal felt unprofessional: a slight float and faint sheen; on tap the
   names and date fade (`.cover-opening`), the seal lifts away, the flap opens slowly, the card rises, then the cover fades (`.cover-leaving`, 0.7 s)
   once the invite is ready too; `OPEN_MS` 3.1 s. Keep `.env-float` free of `preserve-3d`, or the opened flap covers the card), **scratch to
   reveal the date** (**OFF for every invite since 2026-11-23**, owner: full-screen and annoying right after the date; `SCRATCH_OFF` in
   LiveInvite, no studio switch, not in the home demo) (gold foil canvas over the frame once per visit,
   a moment into the scene `sceneForField("weddingDate")` finds; the clock and music wait via `running`; dissolves by itself after 6 s
-  untouched; skipped when the date is still the sample), and **Send blessings** at the end (petal shower, one per device via
-  `fp.blessed`, counted on the link record: `POST/GET /api/share/<name>/seen` kind `blessing`, `blessingCount`; shown from 3). Plus a
+  untouched; skipped when the date is still the sample). Plus a
   **personal greeting**: `/e/<name>?to=Sharma%20ji` puts "Dear Sharma ji" on the cover, read in the browser only (`useGreeting`), never
   stored or tracked; the owner sheet's `PersonalLink` builds these links. All of it is guest-page only, never inside a scene, so the
-  pure-function-of-time rule and the MP4 export are untouched. Events: `date_scratched`, `invite_personalised`, `guest_action_clicked`
-  action `blessing`.
+  pure-function-of-time rule and the MP4 export are untouched. Event: `invite_personalised`.
 - **RSVP options** (2026-11-17, owner chose "A + B": replies through WhatsApp only, plus counts). `Project.rsvp` (studio "RSVP" group,
   `components/editor/GuestPanels.tsx`): mode `whatsapp` (default, the old button) / `form` / `off`, up to 2 contacts (empty = the numbers
   written on the invite, `inviteDetails().contacts`), reply-by date, form questions (people, functions, food, message), Call button.
@@ -336,15 +349,13 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - **Interactive scenes** (2026-11-17, owner: "more interactive sections in templates"), all generic, so every design and language version
   gets them, and none is inside a scene's drawing except the quiz: **buttons on the scenes** (`SceneActions`: Add to calendar + a live
   countdown on the date scene, Directions on the venue, RSVP on the closing scene; one per function on Shaadi Utsav's `event-N` scenes;
-  `guest.actions`), the **tap moment** (`TapMoment`, `guest.moment`: the story holds on the names scene and guests tap to shower flowers /
-  haldi / henna / confetti / sparklers / rings, by function via `momentKind`; ONE tap is enough: the story goes on 1.4 s after the first
-  tap and later taps never extend it (they used to restart a 2.5 s wait, so guests tapped many times to get past); 3.5 s without a tap), and the **couple quiz** (`Project.quiz`,
+  `guest.actions`) and the **couple quiz** (`Project.quiz`,
   `lib/quiz.tsx`): `buildTimeline` inserts a `quiz` scene before the closing scene, a pure function of time like any scene (question,
   A/B/C, the right answer lights up at `QUIZ_REVEAL`), so the MP4 shows it too; on the guest page the story holds at `QUIZ_ASK`,
   `QuizAsk` takes the answer, then seeks to the reveal. Counts `quiz_right/quiz_total` on the link record (`/api/share/<name>/quiz`, shown
   as "62% got it right" from 3 answers). Everything that holds the story goes through `held` in LiveInvite: the clock waits, the **music does not** (since 2026-11-23 it follows
-  `playing` only, so a tap moment or the quiz never stops it; it re-syncs on a resume or a scene skip, not on the quiz jump).
-  `guest`, `rsvp` and `quiz` follow the couple across a design switch (`defaultProject`).
+  `playing` only, so the quiz never stops it; it re-syncs on a resume or a scene skip, not on the quiz jump).
+  `guest`, `rsvp` and `quiz` follow the couple across a design switch (`moveTo`).
 - **₹9 entry designs** (2026-11-17, owner: "for the free template do the 9rs"): Blush Botanical, Aurora Modern and Sagai Rings (and
   Sagai's language versions) cost ₹9, `PRICE_FLOOR` 9, no design is free any more (`FREE_COUNT` 0, its copy hides itself). Links made
   while they were free stay free: `priceForLink(templateId, share)` in `lib/pricing.ts` (`FREE_UNTIL` = 17 Nov 16:35 IST, the ₹9 release; it was first midnight, which left that evening's links free although the
@@ -363,6 +374,11 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   - The reading text: `lib/functionText.ts` (what to write, messages to copy), `lib/stateText.ts` (how the region's card is written),
     `lib/wordingMore.ts` (long English and Hindi lists), `lib/guides*.ts`. Rules at the top of each file; the native text is **not reviewed by a native
     speaker**. Every sample has a Copy button (`components/site/CopyText.tsx`).
+  - **Language versions are in search with their own text** (2026-12-24): `lib/versionText.ts` (`VERSION_TITLE`, `VERSION_TEXT`; the text in
+    `lib/versionText/*.ts`, one file per two languages) gives each of the 40 pages the ritual's word in its script, its meaning, what to write and a sample.
+    They are in the sitemap and `/llms.txt`. Why: Search Console, Sep-Dec 2026, had them near position 8 with one click ("aratakshate in english").
+    Server only: never import it from a client component. A new version needs a title and a text there. Guides have `designs` (chips under the end box).
+  - Search Console's old `/collections`, `/products`, `/pages` addresses are from a shop that used this domain before; leave them to die out.
   - Page titles use the words people search (`DESIGN_TITLE` / `designTitle()` in `lib/templateCopy.ts`), and never call the product a video: it is a web page.
   - Share pictures: `public/og/<design>.jpg`, `node scripts/og.mjs [--only=]` (dev server running). Re-run it together with `scripts/posters.mjs`.
 - **AdSense review: "low value content"** (rejected 2026-11-23; owner: "do things so we can get approved"). Added real reading material
@@ -373,7 +389,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     `components/site/GuideText.tsx` (`[text](/path)` inline links) on the policy-page frame (`.legal-body.guide`, styles in globals.css).
   - **`/about`** (`app/(legal)/about`): who runs it (lib/legal.ts), what it does, what we promise. Only true statements.
   - **`app/robots.ts` and `app/sitemap.ts` are back**, listing only indexable pages (home, /templates, the 26 DESIGNS, guides, about,
-    policies); the 40 language versions stay out.
+    policies); the 40 language versions stayed out until 2026-12-24 (see "SEO, as it stands").
   - Header nav: "Guides"; phone menu: Wedding guides + About us; footer: Wedding guides, About us. New guides go in `lib/guides.ts`
     (the sitemap and the index read it). Before requesting review again: submit the sitemap in Search Console and let traffic build.
 - **SEO stage 1 for AI search** (2026-12-03, owner: most organic visits come from ChatGPT; "do the SEO for maximum traffic"):
@@ -502,8 +518,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   opened the studio, 14 of those never edited a field, 7 made a link, no owner started a payment. So `/llms.txt`, `robots.ts` and the sitemap matter,
   and pickers show real pictures (`components/PosterThumb.tsx`), not the abstract `thumb` swatch.
 - **Sample dates** are a year or so ahead (moved +364 days on 2026-12-24, same weekday). When you move them again: `isSampleValue()`
-  (`lib/inviteDetails.ts`) recognises samples one and two steps older, `withFreshSamples()` renews an untouched past one in a saved draft, and
-  `defaultProject()` no longer carries an untouched sample date or venue to the next design. Regenerate posters that show a date.
+  (`lib/inviteDetails.ts`) recognises samples one and two steps older, `withFreshSamples()` renews an untouched one in a saved draft. Regenerate posters that show a date.
 - **Illustrated designs** (from 2026-12-24, owner: "upgrade our all template like that"): `components/illustrated.tsx` holds the parts they
   share (`Dome`, `Chhatri`, `cusp`, `Stars`, `CoupleFromBehind` with a `Look`, `SkyWords`, `nameSize`). A redesign is always a NEW id that takes
   the old design's place in the gallery: sent invites render with today's code, so an existing template's look, and this kit's, must not
@@ -538,6 +553,26 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
 - Seeded `rnd()` only. Particles, confetti and sparkles must be deterministic.
 - Sanity-check religious/cultural text: Bismillah and the dua (Abu Dawud 2130) are in `nikah-mubarak.tsx`, ਵਾਹਿਗੁਰੂ ਜੀ ਕਾ ਖ਼ਾਲਸਾ in `anand-karaj.tsx`.
   No hand-drawn Khanda or Ganesha (too easy to get wrong); text glyphs like ੴ are used instead.
+
+- **Paying the Indian way** (2026-12-25, owner: "how indian user can easily pay"). `app/e/[slug]/PaySheet.tsx`: `usePayment` (one payment for the
+  page), `PayPanel` (the money part of any sheet), `PaySheet` (anybody without the owner key: the guest bar, or `/e/<name>?pay=1`, the link
+  "Send a payment link" puts in WhatsApp for a parent or for one's own phone; the parameter is read in the browser and dropped from the
+  address). Checkout lists **UPI first** (`config.display`, no `flows` / `apps`: UPI collect is being withdrawn, the app codes in
+  Razorpay's docs disagree). **A UPI app switch can kill the tab**, so the order is remembered before Checkout opens (`fp.paying`, a day,
+  order number, amount and progress flags) and the page asks `POST /api/pay/status` on load, on return and after Checkout closes; "cannot ask" is never shown as
+  "not paid". **No device can start a second charge**: `/api/pay/order` looks at the link's own recent orders first (`recentOrders` in
+  share.ts, newest 3 in 3 days), settles a paid one, answers `pending` while a bank is still deciding, or uses the unpaid one again. Once
+  Razorpay's `handler` fired, no screen may offer to pay again or say "no payment seen". A paid `flat` link stays clear if the price goes up. `lib/server/settlePayment.ts` is
+  the one copy of what a confirmed payment does (verify, webhook, status). Inside another app's browser (ChatGPT, Instagram) Android gets
+  "Open in Chrome". An order is created only on the tap: it means "tried to pay" in our records.
+- **No flicker** (2026-12-25, owner: "flickering issue in template"; measured by recording each page frame by frame). The designs were
+  mostly fine; the pages that play them were not. Rules: a live design takes over from its poster **at once, never by a fade**, and only
+  when `useSteady()` (LivePreview.tsx: laid out, fonts here) says so; it **starts on the scene the poster shows**; it stops where it is
+  and fades back to the poster, never snaps; every clock moves 0 to 100 ms per frame (`Math.max(0, Math.min(100, …))`: the first frame's time can lie before `performance.now()`, and below 0 no scene is drawn), never by wall time; changing the colour does not
+  remount the player (no palette in its `key`). In the hero the design leaving the middle keeps its last picture (`leaving`). On `/watch`
+  the slides above and below are drawn too, standing still, over a blurred poster. Template photos use `decoding="sync"`. In scenes: no
+  strobe, no neon flicker, no changing film grain, no full-screen white (Sagai Chandni's light now becomes the moon). On the guest page
+  the layout ignores window sizes while a box has the keyboard open (`typingNow`).
 
 ## Status & next ideas
 Done: 27 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),

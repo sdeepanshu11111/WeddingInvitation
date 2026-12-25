@@ -850,16 +850,9 @@ li.review.hidden { opacity: 0.6; }
 /* Scratch-to-reveal date */
 .scratch { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 30; touch-action: none; cursor: crosshair; transition: opacity 0.45s; }
 .scratch.gone { opacity: 0; pointer-events: none; }
-/* Blessings at the end */
-.bless-btn { word-spacing: 0.1em; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px auto 0; padding: 12px 26px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 99px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.bless-btn small { font-size: 12px; font-weight: 500; opacity: 0.8; }
-.bless-btn.done { background: rgba(255, 255, 255, 0.2); }
-.petal-rain { position: fixed; inset: 0; z-index: 80; pointer-events: none; overflow: hidden; }
-.petal-rain span { position: absolute; top: -40px; animation: petal-fall linear forwards; }
-@keyframes petal-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: 0.85; } }
 .os-personal { margin-top: 18px; }
 .os-personal .os-input { width: 100%; margin: 8px 0 10px; }
-@media (prefers-reduced-motion: reduce) { .env-seal { animation: none; } .petal-rain span { animation-duration: 0.01s !important; } }
+@media (prefers-reduced-motion: reduce) { .env-seal { animation: none; } }
 
 /* ---------- RSVP form (app/e/[slug]/Rsvp.tsx) ---------- */
 .rsvp-back { z-index: 40; }
@@ -891,21 +884,11 @@ li.review.hidden { opacity: 0.6; }
 .os-rsvp-grid b { font-size: 22px; color: #fff; }
 .os-rsvp-grid span { font-size: 11.5px; color: rgba(236, 232, 227, 0.6); text-align: center; }
 
-/* ---------- buttons inside the scenes, tap moment, quiz (Interactive.tsx) ---------- */
+/* ---------- buttons inside the scenes, quiz (Interactive.tsx) ---------- */
 .scene-acts { position: absolute; z-index: 7; left: 12px; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
 .scene-acts > * { pointer-events: auto; animation: pop-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .scene-act { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(15, 14, 16, 0.62); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 22px -10px rgba(0, 0, 0, 0.6); }
 .scene-count { flex-basis: 100%; text-align: center; color: #fff; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); pointer-events: none !important; }
-.tap-moment { position: absolute; inset: 0; z-index: 30; overflow: hidden; cursor: pointer; touch-action: manipulation; transition: opacity 0.38s; }
-.tap-moment.gone { opacity: 0; pointer-events: none; }
-/* Centred with margins, not translateX: the pop-in animation sets its own transform and pushed it off to the right. */
-.tm-prompt { z-index: 2; position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); bottom: calc(150px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 99px; background: rgba(15, 14, 16, 0.72); color: #fff; font-size: 15px; font-weight: 600; text-align: center; pointer-events: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: pop-in 0.35s ease both; }
-.tm-hand { display: inline-block; animation: tm-tap 1s ease-in-out infinite; }
-@keyframes tm-tap { 50% { transform: translateY(4px) scale(0.92); } }
-.tm-burst { position: absolute; width: 0; height: 0; pointer-events: none; }
-.tm-burst span { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); animation: tm-fly 1.3s cubic-bezier(0.15, 0.7, 0.3, 1) forwards; }
-@keyframes tm-fly { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.3); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1); } }
-.tm-skip { position: absolute; right: 14px; bottom: calc(90px + env(safe-area-inset-bottom)); min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(15, 14, 16, 0.5); color: #fff; font-size: 13px; font-weight: 600; }
 .quiz-ask { position: absolute; z-index: 30; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; padding: 14px; border-radius: 20px; background: rgba(15, 14, 16, 0.82); color: #fff; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); animation: pop-in 0.3s ease both; }
 .qa-title { margin-bottom: 10px; text-align: center; color: #f0d6a6; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .qa-opts { display: grid; gap: 8px; }
@@ -915,7 +898,6 @@ li.review.hidden { opacity: 0.6; }
 .qa-result { display: grid; justify-items: center; gap: 4px; padding: 10px 0; text-align: center; }
 .qa-result b { font-size: 20px; }
 .qa-result span { color: rgba(255, 255, 255, 0.75); font-size: 14px; }
-@media (prefers-reduced-motion: reduce) { .tm-hand { animation: none; } .tm-burst span { animation-duration: 0.01s; } }
 
 
 /* The couple's sheet while the invite still has the watermark: paying and nothing else (LiveInvite, OwnerSheet). */
@@ -971,6 +953,8 @@ li.review.hidden { opacity: 0.6; }
 .guide-cta b { font-family: var(--display); font-size: 21px; }
 .guide-cta p { margin: 6px 0 14px; }
 .guide-cta .cta-btn { display: inline-flex; text-decoration: none; color: #fff; }
+.guide-cta .guide-designs { justify-content: flex-start; margin-top: 14px; }
+.guide-cta .chip-o { color: var(--text); }
 .guide-related { margin-top: 28px; }
 .guide-related ul { padding-left: 20px; }
 .guide-list { display: grid; gap: 12px; margin-top: 24px; }
@@ -989,3 +973,31 @@ li.review.hidden { opacity: 0.6; }
 @media (max-width: 860px) {
   .tpl .tpl-thumb { aspect-ratio: 3 / 4; }
 }
+
+/* Paying on the invite page (app/e/[slug]/PaySheet.tsx), inside .owner-sheet. */
+.os-pay.simple { justify-items: center; }
+.os-pay.simple > .btn { width: 100%; }
+.owner-sheet .os-x { width: 48px; height: 48px; top: 6px; right: 6px; border: 0; font-size: 17px; }
+.owner-sheet .os-pay.simple p, .owner-sheet .os-pay.simple h3 { text-wrap: balance; }
+.owner-sheet .os-pay.simple .agree-note { font-size: 12.5px; }
+.os-pay.simple[role="status"] > h3 { max-width: calc(100% - 60px); }
+.os-pay.simple > .os-kicker { max-width: calc(100% - 84px); overflow-wrap: anywhere; }
+.os-pay.simple .trust-row { flex-direction: column; gap: 8px; }
+.os-pay.simple .trust-row .lock { padding: 0; border: 0; }
+.os-pay.simple .pay-icons.color { height: 34px; }
+.owner-sheet .ps-ways { margin-top: -2px; font-size: 14px; color: #ece8e3; }
+.owner-sheet .ps-fine { max-width: 46ch; font-size: 12.5px; line-height: 1.45; color: rgba(236, 232, 227, 0.62); }
+.owner-sheet .ps-msg { width: 100%; padding: 10px 14px; border-radius: 12px; background: rgba(226, 118, 107, 0.14); color: #f3b3ab; }
+.ps-inapp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; padding: 10px 10px 10px 14px; border: 1px solid rgba(217, 183, 124, 0.4); border-radius: 14px; text-align: left; font-size: 13.5px; line-height: 1.4; }
+.ps-inapp span { flex: 1 1 0; }
+.ps-inapp small { flex: 1 0 100%; font-size: 12.5px; color: rgba(236, 232, 227, 0.62); }
+.guest-ui .ps-inapp .btn, .guest-ui .ps-wa, .guest-ui .ps-second { min-height: 48px; justify-content: center; border-radius: 14px; border-color: rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 14.5px; font-weight: 600; text-decoration: none; }
+.guest-ui .ps-inapp .btn { flex: none; border-color: #d9b77c; color: #f0d6a6; }
+.owner-sheet:focus { outline: none; }
+.owner-sheet .os-sub a { color: #f0d6a6; }
+.ps-other { display: grid; gap: 4px; width: 100%; }
+.ps-wa svg { color: #25d366; }
+.ps-other small { font-size: 12.5px; color: rgba(236, 232, 227, 0.62); }
+.os-pay.simple .ps-spin { width: 34px; height: 34px; margin-top: 14px; }
+.os-pay.simple .os-later { min-height: 48px; }
+.gb-pay .btn { height: 48px; }

@@ -9,7 +9,7 @@ import { inviteId, track, visitorOrigin } from "@/lib/analytics";
 import { occasionOf } from "@/lib/occasion";
 import { priceOf } from "@/lib/pricing";
 import { MEDIA_TYPES, allSrcs, mapDataUrls } from "@/lib/media";
-import { sampleKeys, withoutSamplePhones } from "@/lib/inviteDetails";
+import { forLink } from "@/lib/carry";
 import { noteFunction, ownedFor, rememberOwned } from "@/lib/owner";
 import { claimPack, packFor } from "@/lib/pack";
 import { slugify } from "@/lib/slug";
@@ -109,14 +109,14 @@ export function GetLink({ project, onClose }: { project: Project; onClose: () =>
     setStage({ kind: "working", step: "Getting your invite ready…" });
     let failedAt: "upload" | "create" = "upload"; // for invite_link_failed
     try {
-      // What gets published: no leftover sample RSVP number, and a note of which date / venue fields are still the
-      // template's sample, so guests get no calendar or directions button for them (lib/inviteDetails.ts).
-      const clean: Project = { ...project, data: withoutSamplePhones(project.data), sample: sampleKeys(project.data, getTemplate(project.templateId).defaults) };
+      // What gets published (public storage): the invitation and nothing else. What this device keeps from other designs,
+      // and its notes of who filled in what, stay here (lib/carry.ts).
+      const clean = forLink(project);
       let shared = uploaded.current ?? clean;
       if (SHARE_STORE === "blob" && !uploaded.current) {
         // Vercel caps request bodies at 4.5 MB, so photos/video/music go straight to Blob first.
         const { uploadPresigned } = await import("@vercel/blob/client");
-        const total = new Set(allSrcs(project).filter((s) => s.startsWith("data:"))).size;
+        const total = new Set(allSrcs(clean).filter((s) => s.startsWith("data:"))).size;
         let n = 0;
         const known = readUploads();
         shared = await mapDataUrls(clean, async (src) => {

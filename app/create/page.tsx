@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { ExportDialog } from "@/components/editor/ExportDialog";
 import { MoreBelow, Row } from "@/components/editor/Scroll";
@@ -14,13 +14,13 @@ import { CATEGORIES, countIn } from "@/lib/catalog";
 import { fmt } from "@/lib/anim";
 import { useArt } from "@/components/Drawn";
 import { loadArt } from "@/lib/templates/art";
-import { SIZES, buildTimeline, defaultProject, idbGet, idbSet, withNames } from "@/lib/project";
-import { withFreshSamples } from "@/lib/inviteDetails";
+import { SIZES, buildTimeline, defaultProject, idbGet, idbSet } from "@/lib/project";
+import { moveTo, opened, putNames, setValue } from "@/lib/carry";
 import { PriceTag } from "@/components/PriceTag";
 import { occasionOf } from "@/lib/occasion";
 import { takeStart } from "@/lib/start";
 import { DESIGNS, TEMPLATES, getTemplate } from "@/lib/templates";
-import { sceneForField } from "@/lib/fieldScene";
+import { momentOf } from "@/lib/fieldScene";
 import { PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
 import { PosterThumb } from "@/components/PosterThumb";
 import { LegalLinks } from "@/components/LegalLinks";
@@ -29,11 +29,26 @@ import { PalettePicker } from "@/components/PalettePicker";
 import { baseOf } from "@/lib/variants";
 import { Logo } from "@/components/site/SiteHeader";
 import { startAnalytics, track, setPageProps } from "@/lib/analytics";
-import type { StepId } from "@/lib/steps";
-import { type CategoryId, type Orientation, type Project } from "@/lib/types";
+import { firstStep, stepsFor, type StepId } from "@/lib/steps";
+import { type CategoryId, type Orientation, type Project, type TemplateDef } from "@/lib/types";
 import "./phone.css";
 
 type View = Orientation | "both";
+
+/** useLayoutEffect in the browser; a plain effect on the server, where layout effects only log a warning. */
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+/** The design's letters, before its first picture: else the names stand there in Times for a moment and then change. At
+    most a second, so a slow connection still gets its invitation at once. */
+function lettersOf(t: TemplateDef, data: Record<string, any>): Promise<unknown> {
+  const css = getComputedStyle(document.documentElement);
+  const text = "Aa&0 " + Object.values(data).filter((v) => typeof v === "string").join(" ").slice(0, 600);
+  const faces = [...new Set([t.fonts.display, t.fonts.script, t.fonts.body])].flatMap((f) => {
+    const family = css.getPropertyValue(/--[\w-]+/.exec(f)?.[0] ?? "").trim();
+    return family ? [400, 600].map((w) => document.fonts.load(w + " 40px " + family, text).catch(() => {})) : [];
+  });
+  return Promise.race([Promise.all(faces), new Promise((r) => setTimeout(r, 1000))]);
+}
 
 export default function Editor() {
   const [project, setProject] = useState<Project | null>(null);
@@ -46,7 +61,9 @@ export default function Editor() {
   const [gallery, setGallery] = useState(false);
   const [cat, setCat] = useState<CategoryId | "all">("all");
   // Phones get their own studio (components/editor/PhoneStudio.tsx); this page keeps the project, the clock and the dialogs.
-  const [start, setStart] = useState<StepId>("design");
+  const [start, setStart] = useState<StepId>("names");
+  const [undecided, setUndecided] = useState(false); // came without choosing a design
+  const [saved, setSaved] = useState(false); // their own words are in this browser: the phone studio says so
   const [narrow, setNarrow] = useState(false);
   const audio = useRef<HTMLAudioElement | null>(null);
 
@@ -66,35 +83,43 @@ export default function Editor() {
     const q = new URLSearchParams(window.location.search);
     const want = TEMPLATES.find((t) => t.id === q.get("template"));
     if (q.toString()) window.history.replaceState(null, "", window.location.pathname); // a reload keeps the user's later edits
+    // Opens on the first thing the invite does not know yet (lib/steps.ts, firstStep), its scene already drawn (`cue`).
+    const open = async (proj: Project) => {
+      const t = getTemplate(proj.templateId), step = firstStep(t, proj);
+      loadArt(t).catch(() => {}); // useArt below asks again
+      await lettersOf(t, proj.data);
+      setStart(step);
+      cue.current = { key: stepsFor(t).steps.find((s) => s.id === step)?.fields[0]?.key ?? "brideName", play: false };
+      setView(proj.orientation);
+      setProject(proj);
+    };
     idbGet<Project>("project")
+      .catch(() => undefined) // no IndexedDB (private mode): a fresh invite, with the design and names they came with
       .then((p) => {
-        let proj = p && TEMPLATES.some((t) => t.id === p.templateId) ? { ...p, data: withFreshSamples(p.data, getTemplate(p.templateId).defaults) } : defaultProject(want?.id ?? TEMPLATES[0].id);
+        let proj = p && TEMPLATES.some((t) => t.id === p.templateId) ? opened(p) : defaultProject(want?.id ?? TEMPLATES[0].id);
         if (want) {
           if (want.id !== proj.templateId) {
-            proj = defaultProject(want.id, proj);
+            proj = moveTo(want.id, proj);
             track("template_selected", { template_id: want.id, source: "template_page" });
           }
           const pal = want.palettes.find((x) => x.id === q.get("palette"));
           const o = q.get("o");
           proj = { ...proj, paletteId: pal?.id ?? proj.paletteId, orientation: o === "horizontal" || o === "vertical" ? o : proj.orientation };
-          setStart("names"); // they just chose the design on its page: phones go straight to their names
         }
         // Names typed in the home hero or on the template page: they see them in the invite from the first frame.
         const names = takeStart();
-        if (names) {
-          proj = { ...proj, data: withNames(getTemplate(proj.templateId), proj.data, names) };
-          setStart("names");
-        }
-        setProject(proj);
-        setView(proj.orientation);
-        setPlaying(true); // start on a moving invite, not a blank first frame
+        if (names) proj = putNames(proj, names);
+        theirs.current = !!proj.mine?.length;
+        setSaved(!!p && theirs.current);
+        setUndecided(!want && !theirs.current);
+        open(proj);
         // The studio step of the funnel, and the design on every later studio event.
         setPageProps({ template_id: proj.templateId });
         track("studio_opened", { template_id: proj.templateId, has_design_param: !!want, has_draft: !!p, has_names: !!names });
       })
       .catch(() => {
-        const proj = defaultProject(TEMPLATES[0].id); // no IndexedDB (private mode): a fresh invite
-        setProject(proj);
+        const proj = defaultProject(TEMPLATES[0].id); // a draft that cannot be read: a fresh invite
+        open(proj);
         setPageProps({ template_id: proj.templateId });
         track("studio_opened", { template_id: proj.templateId, has_design_param: false, has_draft: false, has_names: false });
       });
@@ -102,13 +127,22 @@ export default function Editor() {
 
   useEffect(() => {
     if (!project) return;
-    const id = setTimeout(() => idbSet("project", project).catch(() => {}), 400);
-    return () => clearTimeout(id);
+    const save = () => idbSet("project", project).then(() => theirs.current && setSaved(true), () => {});
+    const id = setTimeout(save, 400);
+    // Off to WhatsApp a moment after typing: the last words go too.
+    const away = () => document.visibilityState === "hidden" && save();
+    document.addEventListener("visibilitychange", away);
+    return () => {
+      clearTimeout(id);
+      document.removeEventListener("visibilitychange", away);
+    };
   }, [project]);
 
+  const toastEnd = useRef<ReturnType<typeof setTimeout>>();
   const say = useCallback((m: string) => {
     setToast(m);
-    setTimeout(() => setToast(null), 3200);
+    clearTimeout(toastEnd.current); // the last message's end must not take this one away
+    toastEnd.current = setTimeout(() => setToast(null), 3200);
   }, []);
 
   /* ---------- timelines (one per visible orientation) ---------- */
@@ -121,13 +155,41 @@ export default function Editor() {
   const total = main?.total ?? 1;
   const speed = project?.speed ?? 1;
 
+  /* The picture never jumps: a design just opened or picked is first drawn at the moment it should show (`cue`: a field's
+     scene, words in), and when a change adds or takes away a scene, the one on screen stays on screen. Before the paint. */
+  const cue = useRef<{ key: string; play: boolean } | null>(null);
+  const drawnAt = useRef({ main, T });
+  useIsoLayoutEffect(() => {
+    const was = drawnAt.current.main, t = drawnAt.current.T;
+    if (!main) return;
+    if (cue.current) {
+      // Phones wait, still, on what their first step asks for; the wide studio has the whole form beside it and plays.
+      setT(momentOf(narrow ? cue.current.key : "brideName", main) ?? 0);
+      setPlaying(cue.current.play || !narrow);
+      cue.current = null;
+    } else if (was && was !== main && was.template === main.template) {
+      const i = was.slots.reduce((n, s, k) => (t >= s.start ? k : n), 0);
+      const j = main.scenes.findIndex((s) => s.id === was.scenes[i].id);
+      if (j >= 0 && main.slots[j].start !== was.slots[i].start) setT(main.slots[j].start + Math.min(t - was.slots[i].start, main.scenes[j].duration));
+      else if (t > main.total) setT(main.total);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [main]);
+  useIsoLayoutEffect(() => {
+    drawnAt.current = { main, T };
+  });
+
   /* ---------- playback clock ---------- */
+  const behind = useRef(0); // how far (ms) the song has run ahead of the picture
   useEffect(() => {
     if (!playing || !loaded) return; // the drawing is still on its way: there is no length to play yet
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = now - last;
+      // Never below 0 (the first frame's time can lie before performance.now(), and T below 0 draws no scene at all), and a
+      // stall is waited out: it used to jump over the scenes it covered. The song is brought back in step below.
+      const dt = Math.max(0, Math.min(100, now - last));
+      behind.current += Math.max(0, now - last - 100);
       last = now;
       setT((prev) => {
         const n = prev + dt * speed;
@@ -148,6 +210,7 @@ export default function Editor() {
   useEffect(() => {
     const a = audio.current;
     if (!a || !music) return;
+    behind.current = 0;
     if (playing) {
       a.currentTime = (music.offset || 0) + T / speed / 1000;
       a.play().catch(() => {});
@@ -159,10 +222,14 @@ export default function Editor() {
   useEffect(() => {
     const a = audio.current;
     if (!a || !music) return;
+    if (playing && behind.current > 300) {
+      behind.current = 0;
+      a.currentTime = (music.offset || 0) + T / speed / 1000;
+    }
     const realLeft = (total - T) / speed;
     const fade = Math.min(1, realLeft / 2200, (T / speed) / 600 + 0.0001);
     a.volume = Math.max(0, Math.min(1, music.volume * fade));
-  }, [T, total, speed, music]);
+  }, [T, total, speed, music, playing]);
 
   /* ---------- actions ---------- */
   const togglePlay = useCallback(() => {
@@ -173,10 +240,10 @@ export default function Editor() {
   /** Tapping a field shows the scene it appears in, held still, so they watch their own words go in as they type. */
   const showField = (target: EventTarget) => {
     const key = (target as HTMLElement).closest?.("[data-field]")?.getAttribute("data-field");
-    const i = key && main ? sceneForField(key, main.scenes) : -1;
-    if (!main || i < 0) return;
+    const at = key && main ? momentOf(key, main) : null;
+    if (at == null) return;
     setPlaying(false);
-    seek(main.slots[i].start + main.scenes[i].duration * 0.55);
+    seek(at);
   };
 
   const seek = (t: number) => {
@@ -201,13 +268,15 @@ export default function Editor() {
 
   const update = (patch: Partial<Project>) => setProject((p) => (p ? { ...p, ...patch } : p));
   const edited = useRef(false);
+  const theirs = useRef(false); // the draft holds something of theirs
   const setField = (key: string, value: any) => {
     // The first change of the visit: this visitor is making an invite, not only looking (the key, never the value).
     if (!edited.current && project) {
       edited.current = true;
       track("invite_edit_started", { template_id: project.templateId, field: key });
     }
-    setProject((p) => (p ? { ...p, data: { ...p.data, [key]: value } } : p));
+    theirs.current = true;
+    setProject((p) => (p ? setValue(p, key, value) : p)); // noted as theirs (Project.mine)
   };
 
   const chooseView = (v: View) => {
@@ -221,13 +290,12 @@ export default function Editor() {
     if (!project || id === project.templateId) return;
     track("template_selected", { template_id: id, source });
     // The current design stays on screen until the new one's drawing is here (lib/templates/art.ts).
-    loadArt(getTemplate(id)).then(
+    Promise.all([loadArt(getTemplate(id)), lettersOf(getTemplate(id), { ...getTemplate(id).defaults, ...project.data })]).then(
       () => {
         if (wanted.current !== id) return; // another design was picked meanwhile
         setPageProps({ template_id: id });
-        setProject((p) => (p ? defaultProject(id, p) : p));
-        setT(0);
-        setPlaying(true);
+        cue.current = { key: "brideName", play: true }; // the picture they tapped, then it plays on
+        setProject((p) => (p ? moveTo(id, p) : p));
       },
       () => say("This design did not load. Check your connection and try again."),
     );
@@ -253,11 +321,15 @@ export default function Editor() {
 
   const importJSON = async (f: File) => {
     try {
-      const p = JSON.parse(await f.text()) as Project;
-      if (!TEMPLATES.some((t) => t.id === p.templateId)) throw new Error();
+      const file = JSON.parse(await f.text()) as Project;
+      if (!TEMPLATES.some((t) => t.id === file.templateId)) throw new Error();
+      const p = opened(file);
+      await Promise.all([loadArt(getTemplate(p.templateId)), lettersOf(getTemplate(p.templateId), p.data)]);
+      theirs.current = !!p.mine?.length;
+      setUndecided(false);
+      cue.current = { key: "brideName", play: false };
       setProject(p);
       setView(p.orientation);
-      setT(0);
       say("Project loaded");
     } catch {
       say("That is not a valid project file");
@@ -316,6 +388,8 @@ export default function Editor() {
           T={T}
           playing={playing}
           start={start}
+          undecided={undecided}
+          saved={saved}
           linkLabel={linkLabel}
           seek={seek}
           setPlaying={setPlaying}
@@ -532,7 +606,7 @@ export default function Editor() {
       {/* ---------------- right: content ---------------- */}
       <aside className="right" onFocus={(e) => showField(e.target)}>
         <p className="field-hint">Tap a field and the preview jumps to where it appears.</p>
-        <FieldGroups groups={tpl.groups} data={project.data} set={setField} onError={say} />
+        <FieldGroups groups={tpl.groups} project={project} defaults={tpl.defaults} set={setField} onError={say} />
 
         <details className="group" open={!!project.music}>
           <summary>Music</summary>

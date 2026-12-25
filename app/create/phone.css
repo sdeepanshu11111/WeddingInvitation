@@ -14,6 +14,8 @@
 .ps .menu-scrim { z-index: 30; }
 .ps .menu > a { display: block; padding: 11px 12px; border-radius: 9px; color: var(--text); font-size: 14px; text-decoration: none; }
 
+.ps-saved { flex: 1; padding: 0 8px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+
 /* ---------- the invitation ---------- */
 .ps-canvas { position: relative; flex: 1 1 0; min-height: 90px; overflow: hidden; }
 .ps-touch { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
@@ -50,7 +52,14 @@
 .ps-fields.names .hint, .ps-fields .lbl em { display: none; }
 .ps-fields .lbl { font-size: 13px; }
 .ps-fields .input { width: 100%; min-height: 48px; font-size: 16px; }
-.ps-fields input[type="date"], .ps-fields input[type="time"] { -webkit-appearance: none; appearance: none; min-width: 0; }
+/* The phone's date / time box, unseen over our own words (Fields.tsx, PickBox). Its little icon covers all of it, so a mouse opens the picker too. */
+.pick { position: relative; min-width: 0; }
+.pick .input { display: flex; align-items: center; white-space: nowrap; }
+.pick .none { color: var(--accent); font-weight: 600; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.pick input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+.pick:focus-within .input { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(160, 29, 56, 0.12); }
+.ps-fields.date > :first-child:nth-last-child(3), .ps-fields.names > :only-child { grid-column: 1 / -1; }
 .ps-fields .drop { min-height: 84px; display: grid; place-items: center; font-size: 15.5px; font-weight: 600; color: var(--accent); }
 .ps-fields .t-gallery .lbl em { display: inline; }
 .ps .gallery .ctl { opacity: 1; }
@@ -67,6 +76,7 @@
 .ps .event { padding: 0; border: 0; background: none; }
 .ps .mini { width: 38px; height: 44px; font-size: 15px; }
 .ps .chip.add-chip { padding: 10px 14px; font-size: 14px; }
+.ps .chip.same { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ps-side { display: block; width: 100%; max-width: 560px; min-height: 40px; margin: 4px auto 0; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 13.5px; text-align: left; }
 
 .ps-go { flex: none; width: 100%; max-width: 592px; margin: 0 auto; padding: 10px 16px 12px; text-align: center; }

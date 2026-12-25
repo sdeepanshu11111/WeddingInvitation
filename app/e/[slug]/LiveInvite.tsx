@@ -7,13 +7,11 @@ import { getTemplate } from "@/lib/templates";
 import { guestOn, type Orientation, type Project } from "@/lib/types";
 import { sceneForField } from "@/lib/fieldScene";
 import { LEADS } from "@/lib/features";
-import { payToRemoveWatermark } from "@/lib/pay";
 import { claimPack, packFor } from "@/lib/pack";
 import { inviteId, startAnalytics, track, isInternal } from "@/lib/analytics";
 import { BRAND } from "@/lib/brand";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Confetti } from "@/components/Celebrate";
-import { AgreeNote, LockIcon, TrustRow } from "@/components/PayTrust";
 import { normalizeEmail, normalizePhone, rememberContact, savedEmail, savedPhone, typingPhone } from "@/lib/contact";
 import { ownerKeyFor, takeJustCreated } from "@/lib/owner";
 import { countdownText, daysUntil, googleCalendarUrl, inviteDetails, mapsUrl } from "@/lib/inviteDetails";
@@ -21,10 +19,9 @@ import { rsvpSetup, quickMessage, waLink } from "@/lib/rsvp";
 import { QUIZ_ASK, QUIZ_ID, QUIZ_REVEAL, quizOf } from "@/lib/quiz";
 import { nextInvites } from "@/lib/nextInvites";
 import { GuestDetails } from "./GuestDetails";
-import { PriceTag } from "@/components/PriceTag";
 import { occasionOf } from "@/lib/occasion";
-import { FLAT_PRICE_INR } from "@/lib/pricing";
-import { Blessings, Envelope, OPEN_MS, PersonalLink, QuizAsk, SceneActions, ScratchCard, TapMoment, momentKind, useCountdown, useGreeting, type SceneAction } from "./Interactive";
+import { Envelope, OPEN_MS, PersonalLink, QuizAsk, SceneActions, ScratchCard, useCountdown, useGreeting, type SceneAction } from "./Interactive";
+import { PayPanel, PaySheet, focusSheet, setPayParam, sheetKeys, usePayment, type Payment } from "./PaySheet";
 import { RsvpSheet, RsvpSummary } from "./Rsvp";
 
 /* The guest's view of a live share: the same <Frame/> as the editor, driven by
@@ -60,6 +57,8 @@ function savePreviewLeft(name: string, left: number) {
     localStorage.setItem(PREVIEW_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-100))));
   } catch {}
 }
+/** A box on the page has the focus, so on a phone the keyboard is up and the window's size means nothing. */
+const typingNow = () => !!document.activeElement?.matches("input, textarea");
 /** The scratch card is off for every invite (see scratchAt). */
 const SCRATCH_OFF: boolean = true;
 
@@ -239,14 +238,12 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   // Scratch card (Interactive.tsx): the clock and the music wait while the date is still under the foil.
   const [scratching, setScratching] = useState(false);
   const scratched = useRef(false);
-  // The other moments that hold the story (Interactive.tsx, Rsvp.tsx): the tap moment on the names, the couple's quiz,
+  // The other moments that hold the story (Interactive.tsx, Rsvp.tsx): the couple's quiz
   // and the RSVP form opened from a scene.
-  const [moment, setMoment] = useState(false);
-  const momented = useRef(false);
   const [quizAsking, setQuizAsking] = useState(false);
   const quizzed = useRef(false);
   const [rsvpOpen, setRsvpOpen] = useState(false);
-  const held = scratching || moment || quizAsking || rsvpOpen;
+  const held = scratching || quizAsking || rsvpOpen;
   const running = playing && !held;
   const greeting = useGreeting(); // "Dear Sharma ji" from ?to= (browser only, never stored or tracked)
   // The sealed envelope is off for every invite (owner, 2026-11-23: still felt old-fashioned; the invite now opens by
@@ -289,6 +286,26 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     startAnalytics("guest_page", { invite_id: name && inviteId(name), template_id: project.templateId, is_watermarked: watermark, is_owner: !!key });
     if (onCover) track("owner_sheet_opened", { trigger: "cover" }); // after startAnalytics: it carries the invite's properties
   }, [name, project, watermark, price]);
+
+  // Paying (PaySheet.tsx). `sheet` is the couple's sheet or, without the owner key, the pay sheet.
+  const payment = usePayment({ name, title, price, due: watermark && !paidHere, onPaid: () => setPaidHere(true), onShow: () => setSheet(true) });
+  const [payLink, setPayLink] = useState(false); // they came with ?pay=1: a parent, or the couple on another phone
+  useEffect(() => {
+    // Read here, not on the server: the page is the same static HTML for everyone. Taken off the address at once, so a
+    // link shared from this page doesn't ask the guests to pay.
+    if (!name || !new URLSearchParams(window.location.search).has("pay")) return;
+    setPayParam(false);
+    if (!watermark || price <= 0) return;
+    const owner = !!ownerKeyFor(name);
+    if (!owner) track("pay_sheet_opened", { invite_id: inviteId(name), trigger: "pay_link" });
+    else if (!sheetShown.current) track("owner_sheet_opened", { trigger: "pay_link" });
+    sheetShown.current = true;
+    setPayLink(true);
+    if (owner) savePreviewLeft(name, 0); // or it would be back after a tab lost while paying, hiding what is due
+    setPreviewLeft(0);
+    setSheet(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name]);
 
   // One more open / one more watch to the end on this link's record (/admin/links): a count, nothing about the
   // visitor. Not the couple's own views, not the owner's test devices, not automated browsers.
@@ -338,7 +355,9 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   // Both layouts are hand-tuned, so phones get 9:16 and laptops/TVs 16:9.
   useEffect(() => {
     const mq = window.matchMedia("(orientation: portrait)");
-    const pick = () => setO(mq.matches ? "vertical" : "horizontal");
+    // Not while a box has the keyboard open: it halves the screen, small phones then count as landscape, and the whole
+    // invite behind the RSVP form switched to its 16:9 layout and back.
+    const pick = () => !typingNow() && setO(mq.matches ? "vertical" : "horizontal");
     pick();
     mq.addEventListener("change", pick);
     // Start loading while the guest reads the cover.
@@ -353,7 +372,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     let raf = 0;
     let last = performance.now();
     const loop = (now: number) => {
-      const dt = Math.min(100, now - last); // no jump after a stalled tab
+      const dt = Math.max(0, Math.min(100, now - last)); // no jump after a stalled tab; the first frame's time can lie before `last`
       last = now;
       setT((prev) => {
         const n = prev + dt * speed;
@@ -377,7 +396,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
 
   /* ---------- music ----------
      It follows `playing` (the guest's own pause: holding the screen, leaving the tab, the end), NOT `running`: while
-     a tap moment, the quiz or the RSVP sheet holds the story, the music plays on (owner, 2026-11-23: it used to stop
+     the quiz or the RSVP sheet holds the story, the music plays on (owner, 2026-11-23: it used to stop
      at every such moment and jump back when the story went on). It is put back in step with the story only when the
      guest resumes after a pause or skips a scene (seek). */
   useEffect(() => {
@@ -539,29 +558,16 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     return { from: tl.slots[i].start + Math.min(1600, tl.scenes[i].duration * 0.35), to: tl.slots[i].start + tl.scenes[i].duration };
   }, [project, tl]);
   useEffect(() => {
-    if (!scratchAt || scratched.current || phase !== "playing" || moment || quizAsking) return;
+    if (!scratchAt || scratched.current || phase !== "playing" || quizAsking) return;
     if (T >= scratchAt.from && T < scratchAt.to) {
       scratched.current = true;
       setScratching(true);
     }
-  }, [T, phase, scratchAt, moment, quizAsking]);
+  }, [T, phase, scratchAt, quizAsking]);
 
-  // The tap moment (Interactive.tsx): once per visit, a moment into the scene with the couple's names.
+  // Nothing else stops the story: the tap-to-shower moment on the names is gone for every invite, and so are the petals of
+  // "Send blessings" at the end (owner, 2026-12-25: "don't add engaging things like flowers").
   const details = useMemo(() => inviteDetails(project.templateId, project.data, project.sample), [project]);
-  const momentAt = useMemo(() => {
-    if (!guestOn(project, "moment")) return null;
-    const i = sceneForField("groomName", tl.scenes);
-    if (i < 0) return null;
-    const fn = details.events[0]?.name ?? "";
-    return { at: tl.slots[i].start + Math.min(2400, tl.scenes[i].duration * 0.45), end: tl.slots[i].start + tl.scenes[i].duration, kind: momentKind(fn, tl.template.categories, tl.template.communities) };
-  }, [project, tl, details]);
-  useEffect(() => {
-    if (!momentAt || momented.current || phase !== "playing" || scratching) return;
-    if (T >= momentAt.at && T < momentAt.end) {
-      momented.current = true;
-      setMoment(true);
-    }
-  }, [T, phase, momentAt, scratching]);
 
   // The couple's quiz (lib/quiz.tsx): the story waits on the question until the guest answers (once per visit).
   const quiz = useMemo(() => quizOf(project.quiz), [project]);
@@ -606,11 +612,13 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     const dir = (ei: number): SceneAction => ({ key: "dir" + ei, label: "Directions", icon: "📍", action: "directions", href: mapsUrl(details.events[ei]) });
     const evs = details.events;
     // Shaadi Utsav: one scene per function ("event-0", "event-1"...), each with its own buttons.
-    const rows: any[] = Array.isArray(project.data.events) ? project.data.events : [];
+    // The designs leave out a function without a name, so scene N is the Nth named one. Matched by place, not by name:
+    // two functions may share a name while one of them is still an example.
+    const rows: number[] = Array.isArray(project.data.events) ? project.data.events.flatMap((e: any, i: number) => (e?.name ? [i] : [])) : [];
     tl.scenes.forEach((sc, i) => {
       const m = /^event-(\d+)$/.exec(sc.id);
       if (!m) return;
-      const ei = evs.findIndex((e) => e.name === String(rows[+m[1]]?.name ?? "").trim());
+      const ei = evs.findIndex((e) => e.row !== undefined && e.row === rows[+m[1]]);
       if (ei < 0) return;
       add(i, cal(ei), ei);
       if (evs[ei].venue || evs[ei].address) add(i, dir(ei));
@@ -721,15 +729,6 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
           }}
         />
       ) : null}
-      {moment && momentAt ? (
-        <TapMoment
-          kind={momentAt.kind}
-          onDone={(taps) => {
-            track("tap_moment", { kind: momentAt.kind, taps });
-            setMoment(false);
-          }}
-        />
-      ) : null}
       {quizAsking && quiz && quizAt ? (
         <QuizAsk
           name={name}
@@ -775,7 +774,6 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
       {phase === "ended" ? (
         <div className="end-shade">
           <GuestDetails project={project} title={title} name={name} onReplay={toggle} onRsvp={() => setRsvpOpen(true)} />
-          {name && guestOn(project, "blessings") ? <Blessings name={name} counts={!ownerKey} words={occasion?.bless} /> : null}
           {/* Unpaid links (they already carry our name) and free designs: guests planning a function of their own
               find the maker. Paid links stay clean. The utm tags attribute the visit (lib/analytics keeps them); no invite details go along. */}
           {(marked || free) && !ownerKey ? (
@@ -897,7 +895,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
               name={name}
               project={project}
               watermark={marked}
-              price={price}
+              price={payment.price}
               onOpen={() => {
                 track("owner_sheet_opened", { trigger: "bar" });
                 setSheet(true);
@@ -905,11 +903,39 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
             />
           )}
           {sheet ? (
-            <OwnerSheet title={title} name={name} project={project} ownerKey={ownerKey} watermark={marked} price={price} onPaid={() => setPaidHere(true)} onClose={() => setSheet(false)} />
+            <OwnerSheet title={title} name={name} project={project} ownerKey={ownerKey} watermark={marked} payment={payment} onClose={() => (setSheet(false), payment.seen())} />
           ) : null}
         </>
       ) : (
-        <GuestBar title={title} name={name} project={project} watermark={marked} price={price} onPaid={() => setPaidHere(true)} />
+        <>
+          <GuestBar
+            title={title}
+            name={name}
+            project={project}
+            watermark={marked}
+            price={payment.price}
+            onPay={() => {
+              if (name) track("pay_sheet_opened", { invite_id: inviteId(name), trigger: "bar" });
+              setPhase((p) => (p === "playing" ? "paused" : p));
+              setSheet(true);
+            }}
+          />
+          {sheet && name && (marked || payment.state === "paid" || payment.state === "cleared") ? (
+            <PaySheet
+              payment={payment}
+              name={name}
+              title={title}
+              fromLink={payLink}
+              onClose={() => {
+                setSheet(false);
+                payment.seen();
+                if (payment.state !== "paid" && payment.state !== "cleared") return;
+                if (phase === "paused") resume();
+                else if (phase === "ended") toggle();
+              }}
+            />
+          ) : null}
+        </>
       )}
     </main>
   );
@@ -945,8 +971,6 @@ function OwnerBar({ title, name, project, watermark, price, onOpen }: { title: s
   );
 }
 
-type PayState = "idle" | "paying" | "paying-pack" | "paid" | { error: string };
-
 /**
  * The couple's sheet: remove the watermark (free links), share the link, and optionally leave a WhatsApp number or
  * email (saved with the owner key, app/api/share/contact). Paying refreshes this same link for every guest.
@@ -957,8 +981,7 @@ function OwnerSheet({
   project,
   ownerKey,
   watermark,
-  price,
-  onPaid,
+  payment,
   onClose,
 }: {
   title: string;
@@ -966,29 +989,15 @@ function OwnerSheet({
   project: Project;
   ownerKey: string;
   watermark: boolean;
-  price: number;
-  onPaid: () => void;
+  payment: Payment;
   onClose: () => void;
 }) {
-  const [pay, setPay] = useState<PayState>("idle");
+  const paid = payment.state === "paid";
   const [copied, setCopied] = useState(false);
   const [more, setMore] = useState(false); // "Not now": the rest of the sheet while the invite still has the watermark
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(!!navigator.share), []);
   const link = inviteUrl(name);
-
-  const removeWatermark = async () => {
-    setPay("paying");
-    try {
-      // Paid: the server has refreshed this link for everyone; here the watermark goes at once (no reload).
-      if ((await payToRemoveWatermark(name, title, price)) === "paid") {
-        onPaid();
-        setPay("paid");
-      } else setPay("idle");
-    } catch (e: any) {
-      setPay({ error: e?.message || String(e) });
-    }
-  };
 
   // A wedding pack bought before 2026-11-23 (lib/pack.ts) still covers this couple's invites; it is no longer sold
   // (one price per invite, nothing else on the pay sheet).
@@ -1008,49 +1017,36 @@ function OwnerSheet({
   };
 
   return (
-    <div className="owner-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      {pay === "paid" ? <Confetti y={30} /> : null}
-      <div className="owner-sheet" role="dialog" aria-label="Your invite">
+    <div className="owner-back" onClick={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => sheetKeys(e, onClose)}>
+      {paid ? <Confetti y={30} /> : null}
+      <div className="owner-sheet" ref={focusSheet} tabIndex={-1} role="dialog" aria-label="Your invite">
         <button className="os-x" onClick={onClose} aria-label="Close">
           ✕
         </button>
 
         {watermark ? (
           // Paying, with nothing else in the way (owner, 2026-11-23: "simpler so they easily pay, without distraction"):
-          // one message, one button, the payment logos. The pack is one line; sharing, RSVP counts, personal links, the
+          // one message, one button, the payment logos (PayPanel). Sharing, RSVP counts, personal links, the
           // rating and the contact box wait behind "Not now" (`more`) and come back once the invite is paid.
-          <section className="os-pay simple">
-            <span className="os-kicker">{price === FLAT_PRICE_INR ? <PriceTag /> : "₹" + price} once · no subscription</span>
-            <h3>Send it without the watermark</h3>
-            <p className="os-sub">
-              Until then guests see &ldquo;{BRAND.toUpperCase()} · PREVIEW&rdquo; across it. Pay once and this same link turns clean for everyone in
-              seconds.
-            </p>
-            <button className="btn primary os-cta big" onClick={removeWatermark} disabled={pay === "paying" || pay === "paying-pack"}>
-              {pay === "paying" ? (
-                <>
-                  <span className="spin" aria-hidden /> Waiting for payment…
-                </>
-              ) : (
-                <>
-                  <LockIcon /> Pay ₹{price} · Remove watermark
-                </>
-              )}
-            </button>
-            <TrustRow />
-            {typeof pay === "object" ? <p className="os-err">{pay.error}</p> : null}
-            <AgreeNote paying />
+          <PayPanel
+            payment={payment}
+            name={name}
+            title={title}
+            kicker="One payment · no subscription"
+            heading="Send it without the watermark"
+            sub={"Until then guests see “" + BRAND.toUpperCase() + "\u00a0·\u00a0PREVIEW” across it."}
+          >
             {!more ? (
               <button className="os-later" onClick={() => setMore(true)}>
                 Not now, share it with the watermark
               </button>
             ) : null}
-          </section>
+          </PayPanel>
         ) : (
           <section className="os-done">
-            <h3>{pay === "paid" ? (packed ? "Wedding pack active 🎉" : "Watermark removed 🎉") : "Your invite is ready to send"}</h3>
+            <h3>{paid ? (packed ? "Wedding pack active 🎉" : "Watermark removed 🎉") : payment.state === "cleared" ? "This invite is already paid" : "Your invite is ready to send"}</h3>
             <p>
-              {pay === "paid"
+              {paid
                 ? packed
                   ? "This invite is clean" +
                     (cleared ? ", and " + cleared + " more of your invites too" : "") +
@@ -1320,27 +1316,15 @@ function OwnerContact({ name, ownerKey, watermark }: { name: string; ownerKey: s
 
 /**
  * Always-on actions at the bottom of the invite: share on WhatsApp, and on a free
- * (watermarked) link, remove the watermark. Paying refreshes this same link for everyone.
+ * (watermarked) link, the way to the pay sheet. Paying refreshes this same link for everyone.
  */
-function GuestBar({ title, name, project, watermark, price, onPaid }: { title: string; name?: string; project: Project; watermark: boolean; price: number; onPaid: () => void }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const busy = msg === "Opening payment...";
+function GuestBar({ title, name, project, watermark, price, onPay }: { title: string; name?: string; project: Project; watermark: boolean; price: number; onPay: () => void }) {
   const whatsapp = () => {
-    const url = window.location.href.split("#")[0];
+    const url = new URL(window.location.href);
+    url.hash = "";
+    url.searchParams.delete("pay"); // guests get the invite, not the pay sheet
     track("invite_shared", { channel: "whatsapp" });
     window.open("https://wa.me/?text=" + encodeURIComponent(inviteText(title, project.templateId) + "\n" + url), "_blank", "noopener");
-  };
-  const pay = async () => {
-    if (!name) return;
-    setMsg("Opening payment...");
-    try {
-      // Paid: the server has refreshed this link for every guest. Here the watermark goes at once, without a
-      // reload that could still be answered by the old copy while the refresh spreads.
-      if ((await payToRemoveWatermark(name, title, price)) === "paid") onPaid();
-      setMsg(null);
-    } catch (e: any) {
-      setMsg(e?.message || String(e));
-    }
   };
   return (
     <div className="guest-bar">
@@ -1353,10 +1337,10 @@ function GuestBar({ title, name, project, watermark, price, onPaid }: { title: s
             {/* Couples often make the invite on a laptop and open it on their phone, where this page takes them for a guest
                 (no owner key there), and that is where they try to pay: say whose button it is and what it costs. */}
             <b>Your invite? Remove the watermark</b>
-            <span>{msg && !busy ? msg : "₹" + price + " once · UPI or card"}</span>
+            <span>One payment · UPI or card</span>
           </div>
-          <button className="btn primary sm" onClick={pay} disabled={busy}>
-            {busy ? <span className="spin" aria-hidden /> : null}₹{price}
+          <button className="btn primary sm" onClick={onPay}>
+            Pay ₹{price}
           </button>
         </div>
       ) : (
@@ -1380,6 +1364,7 @@ function useFullHeight(W: number): number | null {
   useEffect(() => {
     if (!W) return setH(null);
     const fit = () => {
+      if (typingNow()) return;
       const want = Math.round((W * window.innerHeight) / Math.max(1, window.innerWidth));
       setH(want > 1940 ? Math.min(2400, want) : null);
     };

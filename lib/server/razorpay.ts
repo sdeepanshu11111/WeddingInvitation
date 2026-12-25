@@ -18,6 +18,7 @@ async function api<T>(method: "GET" | "POST", path: string, body?: unknown): Pro
     headers: { Authorization: auth(), "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    signal: AbortSignal.timeout(8000), // an answer of our own ("try again") before the browser gives up on us
   });
   const json = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error("Razorpay " + r.status + ": " + (json?.error?.description ?? "request failed"));
@@ -34,6 +35,11 @@ export function createOrder(name: string, amountPaise: number, pack = false) {
   // notes.kind shows a wedding pack in the Razorpay Dashboard; our own order record is what the code trusts.
   return api<RzpOrder>("POST", "/orders", { amount: amountPaise, currency: "INR", receipt: name.slice(0, 40), notes: { share: name, kind: pack ? "pack" : "link" } });
 }
+
+export const fetchOrder = (orderId: string) => api<RzpOrder>("GET", "/orders/" + encodeURIComponent(orderId));
+
+/** Every try to pay this order, failed ones too (status: created, authorized, captured, refunded or failed). */
+export const orderPayments = (orderId: string) => api<{ items?: RzpPayment[] }>("GET", "/orders/" + encodeURIComponent(orderId) + "/payments").then((r) => r.items ?? []);
 
 /**
  * Confirms with Razorpay that the payment really went through for this order,

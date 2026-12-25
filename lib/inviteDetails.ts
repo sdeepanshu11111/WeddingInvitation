@@ -3,9 +3,11 @@
    (weddingDate, venueName, receptionDate, walimaDate, events...), so this needs no template code and runs on the
    server too (app/e/[slug]/calendar.ics). Invites are in India: times are IST (UTC+5:30, no daylight saving). */
 
+import { isMine, isUnsure, type Marks } from "./mine";
 import { baseOf } from "./variants";
 
-export type InviteEvent = { name: string; date: string; time?: string; endTime?: string; venue?: string; address?: string };
+/** row: its place in the invite's list of functions (scene `event-<row>`). */
+export type InviteEvent = { row?: number; name: string; date: string; time?: string; endTime?: string; venue?: string; address?: string };
 export type RsvpContactFound = { phone: string; who?: string };
 /** rsvp: the first number on the invite; contacts: up to two (Shaadi Utsav lists both families' numbers). */
 export type InviteDetails = { events: InviteEvent[]; rsvp: RsvpContactFound | null; contacts: RsvpContactFound[] };
@@ -68,14 +70,25 @@ export function withoutSamplePhones<T extends Record<string, any>>(d: T): T {
 }
 
 /**
- * The fields the couple left exactly as the template's sample (date, venue, functions): the invite shows them, but
- * a guest must not get "Add to calendar" or "Directions" for a made-up wedding. Stored with the project when a link
- * is made (Project.sample), so the server never needs the templates.
+ * The date, venue and functions that are still the design's sample: the invite shows them, but a guest must not get "Add to
+ * calendar" or "Directions" for a made-up wedding. Stored with the project when a link is made (Project.sample), so the
+ * server never needs the templates. In a list of functions each one is judged by itself: "events.2.date", "events.2.venue";
+ * the whole list untouched is "events", as in links made before 2026-12-25.
  */
 const SAMPLE_KEYS = /date$|^venue|venue$|address$|^events$/i;
-export function sampleKeys(d: Record<string, any>, defaults: Record<string, any>): string[] {
-  return Object.keys(d).filter((k) => isSampleValue(k, d[k], defaults));
+export function sampleKeys(p: { data: Record<string, any>; mine?: string[] }, defaults: Record<string, any>): string[] {
+  return Object.keys(p.data).flatMap((k) => {
+    const v = p.data[k];
+    if (k === "events" && p.mine && Array.isArray(v)) {
+      if (!isMine(p.mine, k) && isSampleValue(k, withoutMarks(v), defaults)) return [k];
+      return v.flatMap((e, i) => ["date", "venue"].filter((x) => e?.[x] && !isMine(e.mine, x)).map((x) => "events." + i + "." + x));
+    }
+    return !isMine(p.mine, k) && isSampleValue(k, v, defaults) ? [k] : [];
+  });
 }
+
+/** The functions as an invite shows them, without the studio's notes of who set what. */
+export const withoutMarks = (events: any[]) => events.map((e) => (e && typeof e === "object" && "mine" in e ? (({ mine: _, ...rest }) => rest)(e) : e));
 
 /** The sample dates were moved on by 364 days on 2026-12-24 (same weekday; most had passed), so a draft saved before
     that still holds the older one. */
@@ -96,12 +109,24 @@ export function isSampleValue(k: string, v: any, defaults: Record<string, any>):
   return [defaults[k], older(defaults[k]), older(older(defaults[k]))].some((x) => s === JSON.stringify(x));
 }
 
-/** A saved draft whose untouched sample date is over gets the design's current sample. A date still ahead is left
-    alone: it could be the couple's own, even if it equals an old sample. */
-export function withFreshSamples(d: Record<string, any>, defaults: Record<string, any>, today = new Date().toISOString().slice(0, 10)): Record<string, any> {
-  const over = (v: any): boolean => (Array.isArray(v) ? v.length > 0 && v.every((e) => isDate(e?.date) && e.date < today) : isDate(v) && v < today);
-  const stale = Object.keys(d).filter((k) => over(d[k]) && isSampleValue(k, d[k], defaults));
-  return stale.length ? { ...d, ...Object.fromEntries(stale.map((k) => [k, defaults[k]])) } : d;
+/** An older sample, as drafts saved before the dates moved still hold it. */
+export const retiredSamples = (v: any): any[] => [older(v), older(older(v))];
+
+/** A saved draft's untouched samples follow the design's current ones, so an example never lies in the past. What is
+    theirs stays; what only may be theirs ("?", lib/mine.ts) stays while it is still ahead. */
+export function withFreshSamples(d: Record<string, any>, mine: Marks, defaults: Record<string, any>, today = new Date().toISOString().slice(0, 10)): Record<string, any> {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(d)) {
+    if (Array.isArray(v) && k === "events") {
+      const all: any[] = Array.isArray(defaults[k]) ? defaults[k] : [];
+      const next = v.map((e) => {
+        const s = isDate(e?.date) && !isMine(e.mine, "date") && !(isUnsure(e.mine, "date") && e.date >= today) && all.find((x) => x.name === e.name);
+        return s && s.date !== e.date && retiredSamples(s.date).includes(e.date) ? { ...e, date: s.date, ...(e.mine ? { mine: e.mine.filter((x: string) => x !== "?date") } : null) } : e;
+      });
+      if (next.some((e, i) => e !== v[i])) out[k] = next;
+    } else if (isDate(v) && v !== defaults[k] && !isMine(mine, k) && !(isUnsure(mine, k) && v >= today) && isSampleValue(k, v, defaults)) out[k] = defaults[k];
+  }
+  return Object.keys(out).length ? { ...d, ...out } : d;
 }
 
 /** The Indian mobile numbers in the text (the families already put them in their RSVP line), as 91XXXXXXXXXX, each
@@ -128,7 +153,11 @@ export function inviteDetails(id: string, data: Record<string, any>, sample?: st
   const d: Record<string, any> = Array.isArray(sample) && sample.length ? Object.fromEntries(Object.entries(data).filter(([k]) => !sample.includes(k))) : data;
   const events: InviteEvent[] = [];
   if (Array.isArray(d.events)) {
-    for (const e of d.events) if (e && str(e.name) && isDate(e.date)) events.push({ name: str(e.name)!, date: e.date, time: parseClock(e.time), venue: str(e.venue) });
+    // Each function by itself: one whose date is still the design's gives nothing to act on, one whose place is gives no directions.
+    const made = (i: number, k: string) => !!sample?.includes("events." + i + "." + k);
+    d.events.forEach((e, i) => {
+      if (e && str(e.name) && isDate(e.date) && !made(i, "date")) events.push({ row: i, name: str(e.name)!, date: e.date, time: parseClock(e.time), venue: made(i, "venue") ? undefined : str(e.venue) });
+    });
   } else if (isDate(d.weddingDate)) {
     // Anand Karaj keeps its times in a schedule ("Anand Karaj — 10:00 AM"); Kalyanam has a muhurtham window.
     const fromSchedule = str(d.schedule)

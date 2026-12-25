@@ -6,7 +6,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { LEGAL } from "@/lib/legal";
 import { Hero } from "@/components/site/Hero";
 import { Arrow, CtaLink, DesignStack, Showcase } from "@/components/site/Landing";
-import { GuestDemo } from "@/components/site/GuestDemo";
+import { GuestPoints } from "@/components/site/GuestDemo";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { BRAND } from "@/lib/brand";
@@ -125,13 +125,13 @@ export default async function Home() {
         <Showcase />
       </section>
 
-      {/* ---------- try it: the guest page's moments, playable (components/site/GuestDemo.tsx) ---------- */}
+      {/* ---------- what guests can do on every invitation (components/site/GuestDemo.tsx) ---------- */}
       <section className="sec surface" id="guests">
-        <SectionHead label="Try it yourself" center>
-          Not just a video. <em>An invite guests play with.</em>
+        <SectionHead label="For your guests" center>
+          Everything they need, <em>one tap away.</em>
         </SectionHead>
-        <p className="sec-lead centered">Tap through what your guests will do when they open your link. Every moment can be switched off.</p>
-        <GuestDemo />
+        <p className="sec-lead centered">Your invitation opens in their browser and plays by itself. Three buttons come up as it plays, and again at the end.</p>
+        <GuestPoints />
       </section>
 
       {/* ---------- one link, and who's coming ---------- */}
@@ -149,10 +149,7 @@ export default async function Home() {
                 <b>Opens anywhere.</b> From WhatsApp, SMS or email, in any browser, upright on phones and wide on the TV. No app for Dadi.
               </li>
               <li>
-                <b>RSVPs on your WhatsApp.</b> Guests say if they&apos;re coming, how many and for which functions. With the RSVP form, your invite keeps the count.
-              </li>
-              <li>
-                <b>Calendar and directions.</b> One tap adds each function to their calendar and opens the way to the venue.
+                <b>RSVPs on your WhatsApp.</b> Guests reply in one tap. With the RSVP form they also say how many are coming and for which functions, and your invite keeps the count.
               </li>
             </ul>
             <CtaLink href="/templates" section="link" className="cta-btn">

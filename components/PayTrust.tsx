@@ -7,14 +7,14 @@ export const LockIcon = () => (
   </svg>
 );
 
-/** Who processes the payment and the ways to pay that Indian buyers look for. */
+/** The ways to pay that Indian buyers look for, in the colours they know them by, and who processes the payment. */
 export function TrustRow() {
   return (
     <div className="trust-row">
+      <PayIcons tone="color" />
       <span className="lock">
         <LockIcon /> Secured by Razorpay
       </span>
-      <PayIcons />
     </div>
   );
 }

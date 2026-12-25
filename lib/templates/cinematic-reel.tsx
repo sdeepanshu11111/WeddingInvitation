@@ -51,7 +51,7 @@ export const cinematicReel: TemplateDef = {
         { key: "weddingDate", type: "date", label: "Wedding date" },
         { key: "weddingTime", type: "time", label: "Ceremony time" },
         { key: "venueName", type: "text", label: "Venue", placeholder: "Casa del Mar", max: 36 },
-        { key: "venueCity", type: "text", label: "City", placeholder: "Tulum, Mexico", max: 34 },
+        { key: "venueCity", type: "text", label: "City", placeholder: "Tulum, Mexico", max: 50 },
       ],
     },
     {
@@ -83,7 +83,7 @@ export const cinematicReel: TemplateDef = {
   backdrop: ({ T, theme, W, H }) => (
     <>
       <div style={{ position: "absolute", inset: 0, background: theme.bg }} />
-      <Grain t={T} W={W} H={H} intensity={0.08} />
+      <Grain W={W} H={H} intensity={0.08} />
     </>
   ),
 
