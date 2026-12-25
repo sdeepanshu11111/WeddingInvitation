@@ -531,6 +531,11 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   - **Themes** (`components/wedding/art.ts`): `BY_DESIGN` gives every design one of six places: palace, temple, mehrab, punjab, chapel, garden (`themes/<id>.ts`), `themeFor()` adds the mood
     and colours from the design's palette. A Nikah, Sikh or church page must never fall back to the palace (diyas, mandap). Pictures: `public/wedding/<theme>/`, drawn by
     `scripts/wedding-art.mjs` (one file per theme in `scripts/wedding-art/`). **A new design goes in `BY_DESIGN`.**
+  - **After the last function** (India's date, known only in the browser) nobody is asked to reply or to use a calendar: page, scene buttons and `GuestDetails`.
+  - **Every layer over the page is one step of history** (`steps` in LiveInvite: form, sheet, enlarged photo), so Back closes only that. A new layer is added there and in `onBack`.
+  - **The first screen with a bar** (`.wp-scroll.barred`, `--wp-tall`) leaves room for the page's menu above it, so the bar must stay about 66px tall on phones: keep its words short.
+  - **Who and when**: `BRIDE_FIRST` = the designs that name the bride first; `mainEvent()` = the wedding in a design with a list (it starts with the Haldi). A function on the page
+    gives its date, time and venue to that function's own design (`listed` in `moveTo`) and is then listed once (`allEvents`).
   - **Traps**: change the page with `setPage(patch)`, which merges, or a photo still being shrunk undoes what was typed. Google's map loads only on a tap (Privacy 4
     promises that nothing goes to Google before). `lib/weddingPage.ts` is read by the server: import no templates there. The page is not in the MP4 (`onlyInvite`).
 - **Who comes (Mixpanel export, 12-24 Dec 2026, bots and the owner left out)**: 49 site visitors, 42 of them from ChatGPT, 4 from Google. 21

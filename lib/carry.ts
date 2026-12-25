@@ -205,6 +205,12 @@ export function moveTo(id: string, p: Project): Project {
     for (const k of Object.keys(COUPLE)) put(k, COUPLE[k] === "bride" ? one : groom);
   }
 
+  // What the wedding page's list says about a function of this kind, for what no invitation of theirs said yet.
+  const listed = (k: string): Data => {
+    const all = p.page?.functions, f = Array.isArray(all) ? all.find((x) => typeof x?.name === "string" && KINDS[k]?.test(x.name)) : undefined;
+    return f ? { ...(f.date ? { weddingDate: f.date, weddingTime: f.time } : null), venue: f.venue || undefined } : {};
+  };
+
   if (field.has("events")) {
     const list = s.events ?? ((before?.data.events ?? t.defaults.events) as EventItem[]).map((e) => {
       const about = kindsOf(e).map((k) => s.at[k]).find((w) => w && (w.weddingDate || w.venueName || w.venue));
@@ -215,11 +221,12 @@ export function moveTo(id: string, p: Project): Project {
       if (s.events) mine = mark(mine, "events", list);
     }
   } else {
-    // Nothing known about this function yet: the date and place of the one they come from, as a start.
+    // Nothing known about this function yet: what their page says of it, or the date and place of the one they come from.
     const here = s.at[kind] ?? {}, now = kind === "new-year" || kindOf(from) === "new-year" ? {} : theirPlace(p);
-    const when = here.weddingDate || !now.weddingDate ? here : now;
+    const about = [here, listed(kind), now];
+    const when = about.find((w) => w.weddingDate) ?? here;
     for (const k of WHEN) put(k, when[k]);
-    const where = here.venueName || here.venue || !now.venueName ? here : now;
+    const where = about.find((w) => w.venueName || w.venue) ?? here;
     const [name, rest] = where.venue ? splitVenue(where.venue, max("venueName", 40)) : [where.venueName, where.venueAddress ?? where.venueCity];
     put("venueName", name);
     put("venueAddress", rest);

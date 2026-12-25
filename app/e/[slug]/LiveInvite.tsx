@@ -243,15 +243,14 @@ export function Watermark() {
   );
 }
 
-/** The same watermark over the wedding page: always there while they scroll, and without the stripe across the middle,
-    which would lie on the very time or address a guest came for. */
+/** The same watermark over the wedding page: always there while they scroll, and without the stripe across the middle or
+    the badge, which would lie on the menu or on the very time and address a guest came for. */
 function PageMark() {
   return (
     <div className="wp-mark" aria-hidden>
       {Array.from({ length: 60 }, (_, i) => (
         <span key={i}>{BRAND.toUpperCase()} · PREVIEW</span>
       ))}
-      <b>PREVIEW · {BRAND}</b>
     </div>
   );
 }
@@ -338,6 +337,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   const withPage = useMemo(() => pageOn(project) && pageWorth(project), [project]);
   const hasPage = withPage && !pageFailed;
   const [reading, setReading] = useState(false);
+  const [photo, setPhoto] = useState<number | null>(null); // enlarged, over the page
   const [direct, setDirect] = useState(false); // the visit began on the page: nothing under it to go Back to
   const [shut, setShut] = useState(false); // Back from the page after the invite had ended: its last scene, two buttons
   const scroller = useRef<HTMLDivElement | null>(null);
@@ -513,9 +513,9 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
 
   /* The phone's Back button. The page opens over the invite and a form or sheet over the page, all at one address, so Back
      used to leave the site from any of them, with a half-written reply. Each layer is now a step in the history: Back closes
-     the form, then the page (back to the invite), then leaves. A visit that began on the page leaves at once, as anyone
+     the form or the enlarged photo, then the page (back to the invite), then leaves. A visit that began on the page leaves at once, as anyone
      expects of the first thing they saw. Invites without a page add no steps. */
-  const steps = reading ? (direct ? 0 : 1) + (rsvpOpen || sheet ? 1 : 0) : 0;
+  const steps = (reading && !direct ? 1 : 0) + (withPage && (rsvpOpen || sheet || photo != null) ? 1 : 0);
   const depth = useRef(0);
   useEffect(() => {
     for (; depth.current < steps; ) window.history.pushState({ wp: ++depth.current }, "");
@@ -530,7 +530,8 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
     else if (sheet) {
       setSheet(false);
       payment.seen();
-    } else if (reading && phase === "ended") {
+    } else if (photo != null) setPhoto(null);
+    else if (reading && phase === "ended") {
       setReading(false);
       setShut(true);
     } else if (reading) watchInvite();
@@ -554,6 +555,9 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   // The keyboard goes where the eyes are: to the page when it opens, and back to it when a form or sheet over it closes.
   const lastFocus = useRef<HTMLElement | null>(null);
   const covered = rsvpOpen || sheet;
+  useEffect(() => {
+    if (covered) setPhoto(null); // the photo lies in the browser's top layer: a sheet that opens by itself would be under it
+  }, [covered]);
   useEffect(() => {
     if (!reading || covered) return;
     const el = lastFocus.current;
@@ -862,7 +866,9 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   const slotNow = tl.slots[sceneNow];
   const showActs = !!slotNow && T >= slotNow.start + 1200 && T < slotNow.start + slotNow.duration - 400;
   const here_ = actionsByScene.get(sceneNow);
-  const sceneActions = showActs ? (here_?.actions ?? []) : [];
+  // After the last function nobody is asked to come, or to put it in a calendar.
+  const over = showActs && details.events.length > 0 && details.events.every((e) => daysUntil(e.date) < 0);
+  const sceneActions = showActs ? (here_?.actions ?? []).filter((a) => !over || a.action === "directions") : [];
   const cdEvent = here_?.countdownFor !== undefined ? details.events[here_.countdownFor] : undefined;
   const liveCountdown = useCountdown(cdEvent?.date, cdEvent?.time);
   const sceneExtra = showActs && cdEvent ? liveCountdown : undefined;
@@ -905,8 +911,8 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
   watch.current = watchInvite;
   const form = rsvp?.mode === "form";
   const pageView = useMemo(
-    () => (page ? React.createElement(page, { project, title, name, onRsvp: form ? () => setRsvpOpen(true) : undefined, onReplay: () => watch.current() }) : null),
-    [page, project, title, name, form],
+    () => (page ? React.createElement(page, { project, title, name, onRsvp: form ? () => setRsvpOpen(true) : undefined, onReplay: () => watch.current(), photo, onPhoto: setPhoto }) : null),
+    [page, project, title, name, form, photo],
   );
 
   return (
@@ -1616,7 +1622,7 @@ function GuestBar({ title, name, project, watermark, price, onPay }: { title: st
             {/* Couples often make the invite on a laptop and open it on their phone, where this page takes them for a guest
                 (no owner key there), and that is where they try to pay: say whose button it is and what it costs. */}
             <b>Your invite? Remove the watermark</b>
-            <span>One payment · UPI or card</span>
+            <span>Once · UPI or card</span>
           </div>
           <button className="btn primary sm" onClick={onPay}>
             Pay ₹{price}

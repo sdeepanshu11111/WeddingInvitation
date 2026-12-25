@@ -23,6 +23,9 @@ export type WeddingPageProps = {
   /** Opens the RSVP form. Missing when replies go straight to WhatsApp (rsvpSetup) or are off. */
   onRsvp?: () => void;
   onReplay?: () => void;
+  /** The enlarged photo, when whoever shows the page keeps it (the guest page does, so that Back closes it). */
+  photo?: number | null;
+  onPhoto?: (i: number | null) => void;
   /** The studio or our sample: nothing is tracked. */
   preview?: boolean;
 };
@@ -40,8 +43,7 @@ const clock = (t: string) => {
 };
 /** "Tue 7 Dec" */
 const shortDay = (d: string) => { const p = parts(d); return p.week.slice(0, 3) + " " + p.day + " " + p.month.slice(0, 3); };
-/** Whole days from today in India to the date. */
-const daysLeft = (d: string) => Math.round((Date.parse(d) - Date.parse(new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10))) / 86400000);
+const todayInIndia = () => new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
 const placeOf = (e: PageEvent) => [e.venue, e.address].filter(Boolean).join(", ");
 
 /* ---- words in any script ---- */
@@ -133,7 +135,7 @@ function Reply({ setup, onRsvp, href, told, quiet }: { setup: RsvpSetup; onRsvp?
   );
 }
 
-export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }: WeddingPageProps) {
+export function WeddingPage({ project, title, name, onRsvp, onReplay, photo, onPhoto, preview }: WeddingPageProps) {
   const m = useMemo(() => pageModel(project), [project]);
   const setup = useMemo(() => rsvpSetup(project), [project]);
   const art = useMemo(() => themeFor(project.templateId, project.paletteId), [project.templateId, project.paletteId]);
@@ -141,23 +143,27 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
   const root = useRef<HTMLDivElement>(null);
 
   // Known only in the browser: today, the reply-by line, the kind of phone, this page's address.
-  const [left, setLeft] = useState<number | null>(null);
+  const [today, setToday] = useState("");
   const [byText, setByText] = useState("");
   const [ios, setIos] = useState(false);
   const [link, setLink] = useState("");
   useEffect(() => {
-    if (m.date) setLeft(daysLeft(m.date));
+    setToday(todayInIndia());
     setByText(replyByText(setup?.by));
     setIos(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1));
     setLink(window.location.origin + (name ? "/e/" + name : ""));
-  }, [m.date, setup, name]);
+  }, [setup, name]);
+  const past = (e: PageEvent) => !!today && e.date < today;
+  // Once the last function is over the page is a memory: nobody is asked to reply any more.
+  const over = m.events.length > 0 && m.events.every(past), asks = over ? null : setup;
+  const left = today && m.date ? Math.round((Date.parse(m.date) - Date.parse(today)) / 86400000) : null;
   const count = left == null ? "" : left > 1 ? left + " days to go" : left === 1 ? "Tomorrow" : left === 0 ? "Today" : "";
 
   const told = useCallback<Told>((action) => { if (!preview) track("guest_action_clicked", { action }); }, [preview]);
   const calendar = (e: PageEvent) => (ios && name ? "/e/" + name + "/calendar.ics" : googleCalendarUrl(e, title, link));
   const replyHref = (phone: string) => {
     // The main function while it is ahead (before the browser knows today, all are), then whatever is still to come.
-    const next = [main, ...m.events].find((e) => e && (left == null || daysLeft(e.date) >= 0));
+    const next = [main, ...m.events].find((e) => e && !past(e));
     return waLink(phone, quickMessage(next, next ? shortDay(next.date) : undefined));
   };
 
@@ -194,7 +200,7 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
     m.events.length ? { id: "functions", label: functions } : null,
     venues.length ? { id: "map", label: "Map" } : null,
     album.length ? { id: "photos", label: "Photos" } : portrait ? { id: "story", label: m.story ? "Story" : "Photo" } : m.story ? { id: "story", label: "Story" } : null,
-    setup ? { id: "rsvp", label: "RSVP" } : null,
+    asks ? { id: "rsvp", label: "RSVP" } : null,
   ].filter((x): x is { id: string; label: string } => !!x);
   const below = links.filter((l) => l.id !== "photos" && l.id !== "story");
 
@@ -213,7 +219,8 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
   };
   const part = (id: string) => ({ id: uid + "-" + id, "data-part": id });
 
-  const [open, setOpen] = useState<number | null>(null);
+  const [own, setOwn] = useState<number | null>(null);
+  const open = onPhoto ? photo ?? null : own, setOpen = onPhoto ?? setOwn;
   const c = art.colours, { opening: o, sky, end, border } = art.mood;
   const vars = {
     "--paper": c.paper, "--leaf": c.leaf, "--ink": c.ink, "--soft": c.soft, "--accent": c.accent, "--btn": c.button, "--on-btn": c.onButton, "--gold": c.gold, "--ground": c.ground, "--on-ground": c.onGround,
@@ -325,9 +332,11 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
                             {place ? <p className={cx(s.fnWhere, nat(place))} dir="auto">{place}</p> : null}
                             {e.dress ? <p className={s.fnDress}><span>Wear:</span> {e.dress}</p> : null}
                             <div className={s.acts}>
-                              <a href={calendar(e)} target="_blank" rel="noopener" onClick={() => told("calendar")} aria-label={"Add " + e.name + " to calendar"}>
-                                <Icon d={CAL} /> Add to calendar
-                              </a>
+                              {past(e) ? null : (
+                                <a href={calendar(e)} target="_blank" rel="noopener" onClick={() => told("calendar")} aria-label={"Add " + e.name + " to calendar"}>
+                                  <Icon d={CAL} /> Add to calendar
+                                </a>
+                              )}
                               {place ? (
                                 <a href={mapsUrl(e)} target="_blank" rel="noopener" onClick={() => told("directions")} aria-label={"Directions to " + e.name}>
                                   <Icon d={PIN} /> Directions
@@ -342,10 +351,10 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
                 </div>
               );
             })}
-            {setup ? (
+            {asks ? (
               <div className={s.early}>
                 <p>Will we see you there?</p>
-                <Reply setup={setup} onRsvp={onRsvp} href={replyHref} told={told} quiet />
+                <Reply setup={asks} onRsvp={onRsvp} href={replyHref} told={told} quiet />
               </div>
             ) : null}
           </section>
@@ -420,7 +429,7 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
         ) : null}
 
         {/* ---- the reply ---- */}
-        {setup ? (
+        {asks ? (
           <section className={s.rsvp} {...part("rsvp")}>
             <div className={s.folio}>
               <Art pic={art.letter} className={s.letter} />
@@ -428,14 +437,14 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
                 <h2>Will you join us?</h2>
                 {byText ? <p className={s.by}>{byText}</p> : null}
                 <div className={s.reply}>
-                  <Reply setup={setup} onRsvp={onRsvp} href={replyHref} told={told} />
-                  {setup.call ? setup.contacts.map((p) => (
+                  <Reply setup={asks} onRsvp={onRsvp} href={replyHref} told={told} />
+                  {asks.call ? asks.contacts.map((p) => (
                     <a key={p.phone} className={s.btn} href={"tel:+" + p.phone} onClick={() => told("call")}>
                       Call {p.name ?? "the family"}
                     </a>
                   )) : null}
                 </div>
-                <p className={s.small}>{setup.mode === "form" && onRsvp ? "Takes half a minute. Your answer goes to the family on WhatsApp." : "Opens WhatsApp with a message ready to send."}</p>
+                <p className={s.small}>{asks.mode === "form" && onRsvp ? "Takes half a minute. Your answer goes to the family on WhatsApp." : "Opens WhatsApp with a message ready to send."}</p>
               </div>
             </div>
           </section>

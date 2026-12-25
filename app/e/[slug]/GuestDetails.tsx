@@ -39,7 +39,9 @@ const PinIcon = () => (
 
 export function GuestDetails({ project, title, name, onReplay, onRsvp }: { project: Project; title: string; name?: string; onReplay: () => void; onRsvp: () => void }) {
   const events = useMemo(() => allEvents(project), [project]);
-  const rsvp = useMemo(() => rsvpSetup(project), [project]);
+  const setup = useMemo(() => rsvpSetup(project), [project]);
+  const next = events.find((e) => daysUntil(e.date) >= 0);
+  const rsvp = events.length && !next ? null : setup; // all over: nobody is asked to reply
   const [byText, setByText] = useState("");
   useEffect(() => setByText(replyByText(rsvp?.by)), [rsvp]);
   const [ios, setIos] = useState(false);
@@ -51,7 +53,6 @@ export function GuestDetails({ project, title, name, onReplay, onRsvp }: { proje
     setLink(window.location.origin + "/e/" + (name ?? ""));
   }, [name]);
 
-  const next = events.find((e) => daysUntil(e.date) >= 0);
   const countdown = next ? countdownText(daysUntil(next.date)) : "";
   const calHref = (i: number) => (ios && name ? "/e/" + name + "/calendar.ics" : googleCalendarUrl(events[i], title, link));
 
@@ -87,10 +88,12 @@ export function GuestDetails({ project, title, name, onReplay, onRsvp }: { proje
                 {ev.venue ? <span className="gd-venue">{ev.venue}</span> : null}
               </div>
               <div className="gd-acts">
-                <a className="gd-btn" href={calHref(i)} target="_blank" rel="noopener" onClick={() => track("guest_action_clicked", { action: "calendar" })} aria-label={"Add " + ev.name + " to calendar"}>
-                  <CalIcon />
-                  <span>Calendar</span>
-                </a>
+                {daysUntil(ev.date) < 0 ? null : (
+                  <a className="gd-btn" href={calHref(i)} target="_blank" rel="noopener" onClick={() => track("guest_action_clicked", { action: "calendar" })} aria-label={"Add " + ev.name + " to calendar"}>
+                    <CalIcon />
+                    <span>Calendar</span>
+                  </a>
+                )}
                 {ev.venue || ev.address ? (
                   <a className="gd-btn" href={mapsUrl(ev)} target="_blank" rel="noopener" onClick={() => track("guest_action_clicked", { action: "directions" })} aria-label={"Directions to " + (ev.venue ?? ev.name)}>
                     <PinIcon />

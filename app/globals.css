@@ -411,6 +411,9 @@ input[type="date"].input, input[type="time"].input { color-scheme: light; }
 .gb-text b { font-size: 13px; font-weight: 600; }
 .gb-text span { font-size: 11.5px; color: rgba(255, 255, 255, 0.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gb-pay .btn { white-space: nowrap; height: 38px; border-radius: 11px; padding: 0 14px; font-size: 13px; }
+/* Phones: the words need the room more than the ornament does, and the bar keeps one height (--wp-tall counts on it). */
+@media (max-width: 430px) { .gb-pay .gb-ico { display: none; } }
+@media (max-width: 350px) { .gb-pay { padding-left: 11px; gap: 7px; } .gb-pay .btn { padding: 0 9px; } .gb-text b { font-size: 12px; } }
 .gb-wa { width: 54px; height: 54px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; background: #25d366; color: #fff; box-shadow: 0 10px 26px -6px rgba(37, 211, 102, 0.65); transition: transform 0.12s ease; }
 .gb-wa:active { transform: scale(0.94); }
 .end-shade { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 60px 16px calc(96px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.6) 55%); }
@@ -929,14 +932,13 @@ li.review.hidden { opacity: 0.6; }
 .wp-scroll { position: absolute; inset: 0; z-index: 5; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: #f8f1e4; color: #2c1a1c; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; animation: fade-in 0.5s ease both; }
 .wp-scroll:focus { outline: none; }
 .wp-scroll.still { animation: none; }
-/* a wide bar at the bottom: the page's first screen ends above it (its height: --wp-tall in components/wedding) */
-.wp-scroll.barred { --wp-tall: calc(100svh - 114px - env(safe-area-inset-bottom)); }
+/* a wide bar at the bottom: the page's first screen, its menu (51px) included, ends above it (--wp-tall in components/wedding) */
+.wp-scroll.barred { --wp-tall: calc(100svh - 139px - env(safe-area-inset-bottom)); }
 .wp-scroll.barred .wp-end { padding-bottom: calc(130px + env(safe-area-inset-bottom)); }
 .wp-wait { position: absolute; left: calc(50% - 12px); top: 45%; width: 24px; height: 24px; color: #a01d38; }
 .wp-end { display: grid; justify-items: center; gap: 14px; padding: 22px 16px calc(104px + env(safe-area-inset-bottom)); background: #1a1016; }
 .wp-mark { position: absolute; inset: 0; z-index: 5; overflow: hidden; display: flex; flex-wrap: wrap; align-content: space-around; justify-content: center; gap: 70px 60px; pointer-events: none; color: rgba(140, 104, 92, 0.24); font: 700 16px/1 var(--ui, system-ui), system-ui, sans-serif; letter-spacing: 0.26em; }
 .wp-mark span { white-space: nowrap; transform: rotate(-28deg); }
-.wp-mark b { position: absolute; left: 14px; bottom: calc(88px + env(safe-area-inset-bottom)); padding: 6px 11px; border-radius: 99px; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 11px; font-weight: 500; letter-spacing: 0.12em; }
 .to-page { position: absolute; z-index: 7; top: calc(58px + env(safe-area-inset-top)); left: 14px; min-height: 42px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 99px; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 /* the smallest phones: clear of "Tap for music" */
 @media (max-width: 350px) { .to-page { top: calc(118px + env(safe-area-inset-top)); } }

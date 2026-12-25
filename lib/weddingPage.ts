@@ -107,11 +107,14 @@ export function allEvents(p: P): PageEvent[] {
   const at = found.find((e) => e.address) ?? found[0];
   const own = found.map((e): PageEvent => (e === at || e.address || !e.venue ? e : at?.address && e.venue.toLowerCase() === at.venue?.toLowerCase() ? { ...e, address: at.address } : { ...e, near: cityFor(e.venue, at) }));
   if (!Array.isArray(p.page?.functions)) return own;
+  // The same function on the invitation itself (after a change of design, or typed twice) is listed once: "Haldi" there and
+  // "Haldi ceremony" here. What to wear was only written here.
+  const plain = (n: string) => n.toLowerCase().replace(/\b(ceremony|function|rasam)\b/g, "").replace(/\s+/g, " ").trim();
   const more = p.page!.functions.slice(0, PAGE_MAX.functions).flatMap((f): PageEvent[] => {
     const name = text(f?.name, PAGE_MAX.name);
-    // The same function on the invitation itself (after a change of design, or typed twice) is listed once.
-    const twice = own.some((e) => e.date === f?.date && e.name.toLowerCase() === name?.toLowerCase());
-    return name && isDate(f.date) && !twice ? [{ name, date: f.date, time: parseClock(f.time), venue: text(f.venue, PAGE_MAX.venue), near: cityFor(text(f.venue, PAGE_MAX.venue), at), dress: text(f.dress, PAGE_MAX.functionDress) }] : [];
+    const same = name && own.find((e) => e.date === f.date && plain(e.name) === plain(name));
+    if (same) same.dress ??= text(f.dress, PAGE_MAX.functionDress);
+    return name && isDate(f.date) && !same ? [{ name, date: f.date, time: parseClock(f.time), venue: text(f.venue, PAGE_MAX.venue), near: cityFor(text(f.venue, PAGE_MAX.venue), at), dress: text(f.dress, PAGE_MAX.functionDress) }] : [];
   });
   return [...own, ...more].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")));
 }
