@@ -22,7 +22,7 @@ const mood = (id: string, keys: string[], sky: Ink, more: Partial<Mood> = {}): M
   closing: pic("closing-" + id, 780, 1520),
   closingWide: { ...pic("closing-wide-" + id, 1920, 1093), words: { left: 5, top: 22, width: 38, height: 46 } },
   end: sky,
-  window: { ...pic("window-" + id, 640, 979, true), hole: { left: 16.4, top: 28.2, width: 67.2, height: 52.4 } },
+  window: { ...pic("window-" + id, 640, 979, true), hole: { left: 18.8, top: 29.8, width: 62.4, height: 48.7 } },
   border: { src: DIR + "border-" + id + ".webp", slice: 102 },
   ...more,
 });

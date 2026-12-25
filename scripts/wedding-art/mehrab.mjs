@@ -245,8 +245,9 @@ function carved() {
     J["closing-wide-" + m] = async (d) => { const [c, g] = await garden(m, 1440, 820, { k: 1.4, hor: 612, cx: 1010, cw: 740, far: 58, near: 330, hills: 1.8, wood: 2.2, moon: [170, 120, 26], trees: [[596, 626, 170], [1424, 626, 170], [540, 664, 270], [470, 622, 120], [390, 618, 100], [310, 622, 120], [230, 618, 100], [140, 626, 150], [50, 640, 210]], lights: [0.04, 0.17, 0.4, 0.78], jets: [0.14, 0.42], lamp: 1.9, bloom: 2, beds: 130, cross: [[0.26, 0.07]], jet: 2.2, grass: 1.4 }, d); dither(g, c.width, c.height); return c; };
     // the frame of the photo: a marble niche inlaid with flowers, on a shelf
     J["window-" + m] = async (d) => {
-      const P = MOODS[m], R = P.room, b = new Board(340, 520, 2.6, 2), X = 170, foot = 436, st = { m: "marble", rough: 0.34, c: marble(R.paper, R.vein, 0.018, 0.2) }, dk = { m: "marble", rough: 0.4, c: marble(R.shade, R.vein, 0.018, 0.26) };
+      const P = MOODS[m], R = P.room, b = new Board(366, 560, 2.6, 2), X = 170, foot = 436, st = { m: "marble", rough: 0.34, c: marble(R.paper, R.vein, 0.018, 0.2) }, dk = { m: "marble", rough: 0.4, c: marble(R.shade, R.vein, 0.018, 0.26) };
       const hole = (e) => pointed(X, foot + 20, 208 + e * 2, 344 + e * 1.25, 0.42);
+      b.at(13, 20, () => { // 340 x 520 on a board of 366 x 560, so nothing touches the edge; no shadow in it (sh: 0), the page lays one under it
       b.piece(rect(26, 46, 288, 400) + hole(16), { ...st, h: 5, r: 3, z: 14 }); b.piece(rect(30, 50, 280, 396) + hole(8), { ...dk, h: 5, r: 4, z: 5 }); b.piece(rect(32, 52, 276, 392) + hole(0), { ...st, h: 4, r: 3 });
       b.piece(pointed(X, foot + 10, 208 + 24, 334 + 16, 0.415, { open: 1 }), { ...GOLDS, w: 2, h: 1.8, z: 9.6 });
       for (const [e, w] of [[33, 1.8], [52, 1.2]]) b.piece(`M${e} 446V${e + 20}H${340 - e}V446`, { ...GOLDS, w, h: 1.2, z: 18.6 });
@@ -260,7 +261,8 @@ function carved() {
       for (let i = 0; i < 6; i++) { const x = 25 + i * 49.2, y = foot + 20, w = 44, h = 32; b.piece(rrect(x, y, w, h, 2), { mode: "cut", h: 6, r: 1, p: "flat", ...dk, c: P.day ? "#B9A888" : P.arch.deep }); stars(b, x, y, w, h, 16, { z: 18, st, w: 1.5, h: 2.4 }); b.piece(rrect(x - 2.4, y - 2.4, w + 4.8, h + 4.8, 3) + rrect(x + 1, y + 1, w - 2, h - 2, 2), { ...st, h: 3, r: 2, z: 21 }); }
       b.piece(rect(10, foot + 57, 320, 11), { ...st, h: 7, r: 5, z: 28 });
       for (const s of [-1, 1]) { fanoos(b, X + s * 137, foot + 2, 0.72, 40, { lamp: 0.6 }); posy(b, X + s * 106, foot + 3, 36, 40, s < 0 ? ["rose", "blush"] : ["blush", "rose"], 4 + s); posy(b, X + s * 159, foot + 3, 20, 40, ["blush", "rose"], 8 + s); }
-      b.grain(0.06); void circle; return light(b, { key: [2.0, 1.82, 1.56], top: [0.7, 0.71, 0.75], x: 0.57 }, d ? 8 : 40); };
+      });
+      b.grain(0.06); void circle; return light(b, { key: [2.0, 1.82, 1.56], top: [0.7, 0.71, 0.75], x: 0.57, sh: 0 }, d ? 8 : 40); };
   }
 
   /* ---- small things: rule, letter, clothes ---- */

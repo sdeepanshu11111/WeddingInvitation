@@ -64,7 +64,7 @@ export type Mood = {
   grade?: string;
 };
 
-export type SceneKind = "haldi" | "mehendi" | "mehendi-sangeet" | "sangeet" | "wedding" | "reception" | "ring" | "other";
+export type SceneKind = "haldi" | "mehendi" | "mehendi-sangeet" | "sangeet" | "wedding" | "anand-karaj" | "reception" | "ring" | "other";
 export type Theme = {
   id: string;
   moods: Mood[];
@@ -125,13 +125,13 @@ export function themeIdOf(templateId: string): ThemeId {
 }
 
 /* ---- which picture a function's name means, in the words families use ---- */
-const HENNA = /me[hn]+e?n?di|mahendi|henna|gorintaku|mylanchi|madarangi|मेहंदी|मेहँदी|ਮਹਿੰਦੀ|মেহেন্দি/i;
-const MUSIC = /sangeet|garba|dandiya|cocktail|\bdj\b|music|dance|jaago|ladies|sufi|qawwali|संगीत|ਜਾਗੋ/i;
+const HENNA = /me[hn]+e?n?di|m[ae]h[ae]?ndh?i|mendhi|henna|gorintaku|mylanchi|madarangi|मेहंदी|मेहँदी|ਮਹਿੰਦੀ|মেহেন্দি/i;
+const MUSIC = /sangeet|dholki|garba|dandiya|cocktail|\bdj\b|music|dance|jaago|ladies|sufi|qawwali|संगीत|ਜਾਗੋ/i;
 const KINDS: [RegExp, SceneKind][] = [
-  [/haldi|pithi|ubtan|mai?yan|nalangu|mangala? ?snan|pasupu|arishina|holud|halad|हल्दी|हळद|হলুদ|ਮਾਈਆਂ/i, "haldi"],
+  [/haldi|pithi|ubtan|mai?yaa?n|mayou?n|nalangu|mangala? ?snan|pasupu|arishina|holud|halad|हल्दी|हळद|হলুদ|ਮਾਈਆਂ/i, "haldi"],
   [/engage|sagai|\brings?\b|mangni|roka|nischay|nischitartham|nichaya|sakhar ?puda|ashirbad|aratakshate|tilak|सगाई/i, "ring"],
-  [/recep|dinner|lunch|bhoj|bha+t|walima|gala|feast|swagat|varaverppu|salkkaram|vindu|high tea|स्वागत|রিসেপশন|বৌভাত/i, "reception"],
-  [/wedding|vivah|shaadi|shadi|phere|muhurt|marriage|\blagn?a?n?\b|nikah|anand karaj|pelli|kalyan|matrimony|biye|bibaho|thirumanam|maduve|viah|ceremony|mass|विवाह|शादी/i, "wedding"],
+  [/recep|dinner|lunch|bhoj|bha+t|walima|gala|valima|feast|swagat|varaverppu|salkkaram|vindu|high tea|स्वागत|রিসেপশন|বৌভাত/i, "reception"],
+  [/wedding(?!s? breakfast)|vivah|shaadi|shadi|pher[ae]|jaimala|jai mala|var ?mala|baraat|muhurt|marriage|\blagn?a?n?\b|nikah|anand karaj|pelli|kalyan|matrimony|biye|bibaho|thirumanam|maduve|viah|marriage ceremony|^ceremony$|mass|विवाह|शादी/i, "wedding"],
   [/party/i, "sangeet"],
 ];
 export function sceneKind(name: string, own: [RegExp, SceneKind][] = []): SceneKind {

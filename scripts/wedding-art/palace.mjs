@@ -46,7 +46,8 @@ function carved() {
       b.grain(0.12); g.drawImage(await light(b, { ...P.inside, sh: 0 }, d ? 6 : 36), 0, 0); burn(g, fl, u, P.day); dither(g, c.width, c.height, 3); return c; };
     J["closing-" + m] = async (d) => { const [c, g] = await place(m, 390, 760, { k: 2, sharp: 1, hor: 596, cx: 195, cw: 452, moon: MOODS[m].day ? undefined : [342, 290, 12], hills: 1.3, lamps: [[62, 646, 0.42], [330, 656, 0.46], [120, 700, 0.66], [288, 708, 0.72], [196, 672, 0.4], [30, 722, 0.76], [372, 730, 0.76]] }, d); dither(g, c.width, c.height); return c; };
     J["closing-wide-" + m] = async (d) => { const [c, g] = await place(m, 1440, 820, { k: 1.4, sharp: 1, hor: 640, cx: 1000, cw: 800, moon: MOODS[m].day ? undefined : [150, 110, 22], hills: 1.8, lamps: [[120, 700, 0.6], [330, 690, 0.5], [560, 730, 0.8], [760, 700, 0.55], [900, 760, 0.95], [1120, 716, 0.6], [1300, 750, 0.9], [240, 780, 1], [1010, 690, 0.4]] }, d); dither(g, c.width, c.height); return c; };
-    J["window-" + m] = async (d) => { const R = MOODS[m].room, b = new Board(340, 520, 2.6, 2); jharokha(b, { ...R, paper: marble(R.stone, R.vein, 0.02, 0.22), paper2: marble(R.shade, R.vein, 0.02, 0.3) }); b.grain(0.08); return light(b, { key: [2.0, 1.8, 1.52], top: [0.7, 0.7, 0.74], x: 0.57 }, d ? 8 : 40); };
+    /* The photo window: drawn 340 x 520 on a board of 366 x 560, so nothing touches the edge; no shadow in it (sh: 0), the page lays one under it. */
+    J["window-" + m] = async (d) => { const R = MOODS[m].room, b = new Board(366, 560, 2.6, 2); b.at(13, 20, () => jharokha(b, { ...R, paper: marble(R.stone, R.vein, 0.02, 0.22), paper2: marble(R.shade, R.vein, 0.02, 0.3) })); b.grain(0.08); return light(b, { key: [2.0, 1.8, 1.52], top: [0.7, 0.7, 0.74], x: 0.57, sh: 0 }, d ? 8 : 40); };
   }
 }
 

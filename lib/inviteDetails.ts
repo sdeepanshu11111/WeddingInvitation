@@ -42,7 +42,9 @@ const MAIN: Record<string, string> = {
 };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** A day that exists: "2027-13-45" and "2027-02-31" would break the page and the calendar file. */
+export const realDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z")) && new Date(v + "T00:00:00Z").toISOString().startsWith(v);
+const isDate = (v: unknown): v is string => typeof v === "string" && realDate(v);
 const oneLine = (v: unknown) => str(v)?.split("\n").map((x) => x.trim()).filter(Boolean).join(", ");
 
 /** "10:00 AM" / "7:30 pm" / "19:30" → "HH:mm". */
@@ -84,6 +86,8 @@ export function sampleKeys(p: { data: Record<string, any>; mine?: string[] }, de
       if (!isMine(p.mine, k) && isSampleValue(k, withoutMarks(v), defaults)) return [k];
       return v.flatMap((e, i) => ["date", "venue"].filter((x) => e?.[x] && !isMine(e.mine, x)).map((x) => "events." + i + "." + x));
     }
+    // The design's own last line stays on the invitation, but not on their page as if they had written it.
+    if (k === "closingLine") return v && !isMine(p.mine, k) && v === defaults[k] ? [k] : [];
     return !isMine(p.mine, k) && isSampleValue(k, v, defaults) ? [k] : [];
   });
 }

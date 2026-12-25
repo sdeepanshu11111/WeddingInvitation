@@ -182,11 +182,12 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
   const day = m.date ? parts(m.date) : null;
   const families = m.people.filter((p) => p.parents);
   const words = Math.max(5, ...heading.flatMap((n) => n.split(/\s+/)).map(size)); // a long name breaks at its spaces
-  const fit = Math.min(1, 7.4 / words);
+  // Cinzel and Yatra draw a letter about 0.8em wide, the other faces 0.6; native letters vary, so they keep the careful number.
+  const roomy = !/cinzel|yatra/.test(art.fonts.display) && !heading.some((h) => NATIVE.test(h)), fit = Math.min(1, (roomy ? 8.8 : 7.4) / words);
   // How many lines the names take at that size; "Harpreet Singh" needs two.
-  const rows = heading.reduce((n, h) => { let used = 0; return h.split(/\s+/).reduce((k, w) => { const l = size(w); used = used && used + 1 + l <= 8 / fit ? used + 1 + l : ((k += 1), l); return k; }, n); }, 0);
+  const rows = heading.reduce((n, h) => { let used = 0; return h.split(/\s+/).reduce((k, w) => { const l = size(w); used = used && used + 1 + l <= (roomy ? 9.4 : 8) / fit ? used + 1 + l : ((k += 1), l); return k; }, n); }, 0);
   const lines = heading.join(" & ").length > 17 && heading.length > 1 ? [heading[0] + " &", heading[1]] : [heading.join(" & ")];
-  const closing = typeof project.data.closingLine === "string" ? project.data.closingLine.trim() : "";
+  const closing = typeof project.data.closingLine === "string" && !project.sample?.includes("closingLine") ? project.data.closingLine.trim() : "";
   const functions = m.events.length > 1 ? "Functions" : "Details";
 
   const links = [
@@ -222,7 +223,7 @@ export function WeddingPage({ project, title, name, onRsvp, onReplay, preview }:
     "--wt": o.words.top, "--wf": o.words.foot, "--ws": o.words.side, "--cf": o.cue.foot, "--cw": o.cue.w, "--ch": o.cue.h,
     "--wwt": o.wideWords.top, "--wwf": o.wideWords.foot, "--www": o.wideWords.w, "--wcf": o.wideCue.foot, "--wcw": o.wideCue.w, "--wch": o.wideCue.h,
     "--display": art.fonts.display, "--body": art.fonts.body, "--fs": art.fonts.size, "--fw4": art.fonts.weight,
-    "--fit": fit * (rows > 2 ? 0.74 : 1), "--line": Math.max(8, ...lines.map(size)),
+    "--fit": fit * (rows > 3 ? 0.8 : rows > 2 ? 0.9 : 1), "--line": Math.max(8, ...lines.map(size)),
     "--grade": art.mood.grade ?? "none",
   } as React.CSSProperties;
 

@@ -3,7 +3,9 @@
  * Draws the sample "photos" every design shows before the couple adds their own: public/sample/<name>.webp (900x1125).
  * Illustrated portraits, so there is nothing to license and nobody's face is used. One per tradition, because a tilak
  * and a safa are wrong on a nikah or a church invitation: lib/demo.ts picks by the design's communities.
- *   node scripts/sample-photos.mjs [outDir]
+ * Two poses of each: <name>.webp is the portrait, <name>-2.webp the same two from behind, in the same clothes, so a page or
+ * an album with a second photo never shows a couple of another tradition (2026-12-25).
+ *   node scripts/sample-photos.mjs [outDir] [--only=red,red-2]
  */
 import {writeFileSync,mkdirSync} from "node:fs";
 import pp from "puppeteer";
@@ -85,7 +87,55 @@ ${p.south?`<path d="M690 846C640 900 600 1020 584 1180L560 1500H760C800 1260 860
 <!-- varmala on both -->
 ${p.suit?"":garland(326,812,540,812,560,31,3.1)}${p.suit?"":garland(664,892,880,892,470,29,2.7,1)}
 <rect width="1200" height="1500" fill="url(#bg)" opacity=".07"/></svg>`};
+/* ---- the same couple from behind, close together, looking into the lights: no faces ---- */
+const behind=(p)=>{const g="#E9B84E",g2="#B98022",skinG="#C68458",skinGs="#A5653F",skinB="#DDA077",skinBs="#BE7D57",hair="#24120F",hairL="#4A2A22";
+const garland=(x1,y1,x2,y2,dip,n,s,o=0)=>Array.from({length:n},(_,i)=>{const t=i/(n-1);return flower(x1+(x2-x1)*t,y1+(y2-y1)*t+Math.sin(t*Math.PI)*dip,s,p.fl[(i+o)%3===0?2:(i+o)%3===1?0:1],i)}).join("");
+const lg=(id,c,x2=1,y2=0)=>`<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${c.map((q,i)=>`<stop offset="${f(i/(c.length-1))}" stop-color="${q}"/>`).join("")}</linearGradient>`;
+const turban=!p.suit&&!p.south;
+// her veil or dupatta: over the crown, in by the neck, over the shoulders and down
+const V="M716 412C604 414 552 508 560 628C564 700 566 746 548 800C520 866 462 930 440 1050C412 1200 404 1400 400 1660H1108C1104 1400 1084 1170 1030 1040C984 944 914 874 888 800C872 746 878 700 882 628C890 506 828 412 716 412Z";
+const folds=[[-70,-250],[-38,-140],[-8,-30],[26,80],[58,190],[86,290]];
+return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500"><defs>
+<radialGradient id="bg" cx=".5" cy=".4" r=".85"><stop offset="0" stop-color="${p.bg[2]}"/><stop offset=".45" stop-color="${p.bg[1]}"/><stop offset="1" stop-color="${p.bg[0]}"/></radialGradient>
+${lg("coat",[p.coat[2],p.coat[1],p.coat[0],p.coat[1]])}${lg("safa",[p.safa[1],p.safa[0],p.safa[2],p.safa[0]],1,.35)}${lg("veil",[p.veil[1],p.veil[0],p.veil[2],p.veil[0],p.veil[1]],1,.15)}${lg("choli",p.choli,0,1)}
+<radialGradient id="lit" cx=".5" cy=".3" r=".7"><stop offset="0" stop-color="${p.bg[2]}" stop-opacity=".2"/><stop offset="1" stop-color="${p.bg[2]}" stop-opacity="0"/></radialGradient>
+<clipPath id="cv"><path d="${V}"/></clipPath><filter id="b1"><feGaussianBlur stdDeviation="16"/></filter><filter id="b2"><feGaussianBlur stdDeviation="7"/></filter><filter id="b3"><feGaussianBlur stdDeviation="12"/></filter></defs>
+<rect width="1200" height="1500" fill="url(#bg)"/>
+<g filter="url(#b1)">${Array.from({length:38},(_,i)=>`<circle cx="${f(r(i,21)*1200)}" cy="${f(180+r(i,22)*900)}" r="${f(16+r(i,23)*46)}" fill="${i%3?p.bg[2]:"#fff"}" opacity="${f(.14+r(i,24)*.42)}"/>`).join("")}</g>
+<g filter="url(#b2)">${[0,1,2,3].map(k=>Array.from({length:17},(_,i)=>{const t=i/16,x=k*300+t*300;return `<circle cx="${f(x)}" cy="${f(60+Math.sin(t*Math.PI)*(120+30*(k%2))+r(i,31+k)*16)}" r="${f(20+r(i,35+k)*14)}" fill="${i%5===2?p.leaf:p.fl[(i+k)%4]}" opacity=".95"/>`}).join("")).join("")}${Array.from({length:44},(_,i)=>{const s=i%2,x=s?1200-r(i,41)*150:r(i,41)*150;return `<circle cx="${f(x)}" cy="${f(i/44*1500)}" r="${f(26+r(i,42)*30)}" fill="${i%4===0?p.leaf:p.fl[i%4]}" opacity=".92"/>`}).join("")}</g>
+<!-- him -->
+<path d="M390 790C290 818 176 864 138 990C104 1106 92 1300 88 1500H760C764 1300 752 1100 726 980C700 880 610 822 540 790Z" fill="url(#coat)"/>
+<path d="M466 850C470 1060 468 1280 466 1500" stroke="${p.coat[2]}" stroke-width="5" fill="none"/><path d="M232 1500C236 1320 226 1180 204 1080M664 1500C662 1340 668 1200 684 1100" stroke="${p.coat[2]}" stroke-width="6" fill="none" opacity=".8"/>
+<g fill="${g}" opacity="${p.suit||p.south?0:.5}">${Array.from({length:42},(_,i)=>{const row=Math.floor(i/6),c=i%6;return `<path transform="translate(${196+c*92+(row%2)*46} ${940+row*88}) scale(1.5)" d="M0-10Q6 0 0 10Q-6 0 0-10ZM-9 2Q-3-2 0 6Q-7 8-9 2ZM9 2Q3-2 0 6Q7 8 9 2Z"/>`}).join("")}</g>
+${p.suit?"":`<path d="M300 822C250 900 236 1180 244 1500H100C104 1280 112 1110 146 990C176 900 240 846 300 822Z" fill="${p.stole}"/><path d="M300 822C250 900 236 1180 244 1500" fill="none" stroke="${g}" stroke-width="13"/>`}
+<path d="M400 660H532V800Q466 836 400 800Z" fill="${skinGs}"/><path d="M400 700Q466 740 532 700V660H400Z" fill="#000" opacity=".12"/>
+<path d="M378 786Q466 742 554 786L566 826Q466 790 366 826Z" fill="${p.suit?"#fff":p.coat[0]}" stroke="${p.suit?"none":g}" stroke-width="6"/>${p.suit?`<path d="M362 806Q466 770 570 806L584 862Q466 822 348 862Z" fill="${p.coat[2]}"/>`:""}
+<g fill="${skinG}"><path d="M352 540C326 526 318 556 330 590C338 616 352 622 362 612ZM580 540C606 526 614 556 602 590C594 616 580 622 570 612Z"/></g>
+<path d="M348 500C340 610 372 700 408 712Q466 730 524 712C560 700 592 610 584 500C580 400 530 366 466 366C402 366 352 400 348 500Z" fill="${hair}"/>
+${turban?`<path d="M324 520C300 380 366 274 470 270C586 270 636 384 608 520C602 566 560 604 466 606C372 604 332 566 324 520Z" fill="url(#safa)"/>
+<g fill="none" stroke="${p.safa[1]}" stroke-width="7" stroke-linecap="round" opacity=".5"><path d="M334 420C400 330 520 300 590 372M326 486C400 392 530 356 612 446M338 552C420 470 530 430 612 508M396 594C470 550 550 512 604 536M420 286C390 306 356 350 344 392"/></g>
+<path d="M350 566Q466 640 582 566L578 588Q466 662 354 588Z" fill="${g}"/>${p.plain?"":`<path d="M452 590C430 700 424 820 400 936L508 950C520 820 512 700 492 590Z" fill="url(#safa)"/><path d="M470 600C462 720 458 830 446 940" stroke="${p.safa[1]}" stroke-width="6" fill="none" opacity=".5"/><path d="M402 926L508 940" stroke="${g}" stroke-width="14"/>`}`:`<path d="M372 470C420 400 520 396 562 470M388 560C420 620 520 624 548 560" stroke="${hairL}" stroke-width="7" fill="none" opacity=".55" stroke-linecap="round"/>`}
+${p.suit?"":garland(348,850,588,850,p.plain?64:88,17,3.1)}
+<!-- her: leaning towards him -->
+<g transform="rotate(-5 720 900) translate(24 0)">
+${p.south?`<path d="M654 700H786V840Q880 846 914 900Q800 1010 720 1010Q640 1010 540 900Q576 846 654 838Z" fill="${skinB}"/><path d="M654 720Q720 770 786 720V700H654Z" fill="${skinBs}" opacity=".7"/>
+<path d="M528 890C600 960 840 960 922 890C968 926 990 990 998 1080C1012 1240 1014 1400 1016 1660H474C474 1400 476 1240 484 1080C488 990 500 930 528 890Z" fill="url(#choli)"/><path d="M528 890C600 960 840 960 922 890" fill="none" stroke="${g}" stroke-width="16"/>
+<path d="M820 838C900 850 960 900 990 1010C1016 1160 1020 1340 1024 1660H690C720 1300 760 1060 780 900Z" fill="url(#veil)"/><path d="M820 838C770 1000 730 1260 690 1660" fill="none" stroke="${g}" stroke-width="22"/><path d="M880 880C850 1040 830 1280 820 1520M940 940C930 1080 924 1300 924 1520" fill="none" stroke="${p.veil[1]}" stroke-width="6" opacity=".7"/>
+<path d="M720 416C610 416 588 520 596 612C604 694 650 746 720 750C790 746 836 694 844 612C852 520 830 416 720 416Z" fill="${hair}"/><path d="M720 420V560M640 500Q680 440 716 430M800 500Q760 440 724 430" stroke="${hairL}" stroke-width="6" fill="none" opacity=".6"/>
+<g fill="${skinB}"><path d="M600 590C582 580 578 606 586 634C592 654 602 656 608 648ZM840 590C858 580 862 606 854 634C848 654 838 656 832 648Z"/></g>${[590,850].map(x=>`<path d="M${x-16} 690Q${x} 652 ${x+16} 690Z" fill="${g}" stroke="${g2}" stroke-width="3"/>`).join("")}
+<path d="M672 730C690 900 694 1100 706 1290Q720 1316 734 1290C746 1100 750 900 768 730Z" fill="${hair}"/>${Array.from({length:9},(_,i)=>`<path d="M${f(684+i*2.4)} ${776+i*58}Q720 ${808+i*58} ${f(756-i*2.4)} ${776+i*58}" stroke="${hairL}" stroke-width="7" fill="none"/>`).join("")}
+${[0,1,2,3].map(k=>Array.from({length:15-k*2},(_,i)=>{const t=i/(14-k*2)-.5;return flower(720+t*(196-k*22),640+k*32+Math.cos(t*3.1)*34,1.8,"#FFFDF2",i+k*7)}).join("")).join("")}${Array.from({length:6},(_,i)=>flower(720,800+i*82,1.9,i%2?"#FFFDF2":p.fl[3],i)).join("")}<circle cx="720" cy="552" r="26" fill="${g}" stroke="${g2}" stroke-width="4"/><circle cx="720" cy="552" r="9" fill="#B3223B"/>
+<g fill="${g}"><circle cx="706" cy="1300" r="9"/><circle cx="734" cy="1300" r="9"/><circle cx="720" cy="1316" r="11"/></g>`:p.suit?`<path d="M656 700H784V850Q860 852 894 890Q800 1010 720 1016Q640 1010 546 890Q580 852 656 846Z" fill="${skinB}"/><path d="M656 720Q720 770 784 720V700H656Z" fill="${skinBs}" opacity=".7"/>
+<path d="M530 892C590 916 640 1010 720 1040C800 1010 860 916 916 892C968 926 990 990 998 1080C1012 1240 1014 1400 1016 1660H474C474 1400 476 1240 484 1080C488 990 500 930 530 892Z" fill="url(#choli)"/><path d="M530 892C590 916 640 1010 720 1040C800 1010 860 916 916 892" fill="none" stroke="#fff" stroke-width="10"/>${Array.from({length:8},(_,i)=>`<circle cx="720" cy="${1080+i*52}" r="8" fill="#D9D3CC"/>`).join("")}
+<path d="M720 430C616 430 594 526 600 612C606 690 650 742 720 746C790 742 834 690 840 612C846 526 824 430 720 430Z" fill="${hair}"/><ellipse cx="720" cy="640" rx="78" ry="66" fill="#301914"/><path d="M660 640Q720 580 780 640M668 668Q720 612 772 668M690 690Q720 660 752 690" stroke="${hairL}" stroke-width="6" fill="none"/>
+<path d="M642 566C580 760 500 1080 440 1660H1012C956 1080 860 760 798 566Q720 620 642 566Z" fill="#fff" opacity=".74"/><g stroke="#DCE2E8" stroke-width="7" fill="none" opacity=".9"><path d="M668 590C620 820 570 1140 540 1520M702 604C680 840 660 1160 650 1520M738 604C756 840 776 1160 790 1520M772 590C820 820 866 1140 896 1520"/></g>
+${Array.from({length:11},(_,i)=>flower(640+i*16,560+Math.sin(i/10*Math.PI)*42,2.1,p.fl[i%3],i)).join("")}`:`<path d="${V}" fill="url(#veil)"/><g clip-path="url(#cv)"><g filter="url(#b3)" fill="none" stroke="${p.veil[1]}" stroke-width="20" opacity=".55">${folds.map(([a,b])=>`<path d="M${720+a} 640C${720+a*1.1} 860 ${720+b*.7} 1060 ${720+b} 1520"/>`).join("")}<path d="M590 760Q720 820 850 760" stroke-width="26"/></g>
+<g fill="none" stroke="${p.veil[2]}" stroke-width="5" opacity=".7">${folds.map(([a,b])=>`<path d="M${734+a} 660C${734+a*1.1} 870 ${734+b*.7} 1070 ${734+b} 1520"/>`).join("")}</g>
+<g fill="${g}" opacity=".85">${Array.from({length:60},(_,i)=>{const row=Math.floor(i/6),y=520+row*104,c=i%6-2.5+(row%2)*.5,w=row<3?46:46+(row-2)*13;return `<path transform="translate(${f(720+c*w)} ${y}) scale(1.25)" d="M0-9L3-3L9 0L3 3L0 9L-3 3L-9 0L-3-3Z"/>`}).join("")}</g></g>
+<path d="${V}" fill="none" stroke="${g}" stroke-width="14"/><path d="${V}" fill="none" stroke="${g2}" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>`}
+</g><rect width="1200" height="1500" fill="url(#lit)"/></svg>`};
 const b=await pp.launch({headless:true});const p=await b.newPage();await p.setViewport({width:1200,height:1500,deviceScaleFactor:.75});
-const out=process.argv[2]||"public/sample";mkdirSync(out,{recursive:true});
-for(let i=0;i<L.length;i++){await p.setContent('<body style="margin:0">'+art(L[i]));writeFileSync(out+"/"+NAMES[i]+".webp",await p.screenshot({type:"webp",quality:80}));}
+const args=process.argv.slice(2),only=args.find(a=>a.startsWith("--only="))?.slice(7).split(",");
+const out=args.find(a=>!a.startsWith("--"))||"public/sample";mkdirSync(out,{recursive:true});
+for(let i=0;i<L.length;i++)for(const [name,pose,q] of [[NAMES[i],art,80],[NAMES[i]+"-2",behind,74]]){if(only&&!only.includes(name))continue;await p.setContent('<body style="margin:0">'+pose(L[i]));writeFileSync(out+"/"+name+".webp",await p.screenshot({type:"webp",quality:q}));}
 await b.close();

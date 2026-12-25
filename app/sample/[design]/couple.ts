@@ -1,12 +1,12 @@
 /* The made-up couple of a sample page (/sample/<design>). samplePage() (lib/weddingPage.ts) is written for Sandhya Mahal's
    wedding at a lake palace in Udaipur; every other design has a couple, a day and a town of its own (its sample text), so the
    functions around it, what to wear and what to know are worked out from that. Ours alone: never part of a real invite. */
-import { demoPhoto } from "@/lib/demo";
+import { samplePhotos, traditionOf, type Tradition } from "@/lib/demo";
 import { inviteDetails, mainFunction, type InviteEvent } from "@/lib/inviteDetails";
 import { LEGAL } from "@/lib/legal";
 import { defaultProject } from "@/lib/project";
 import type { Project, TemplateDef } from "@/lib/types";
-import { baseOf } from "@/lib/variants";
+import { baseOf, languageOf } from "@/lib/variants";
 import { samplePage, type PageFunction, type PageOptions } from "@/lib/weddingPage";
 
 const plus = (date: string, days: number) => new Date(Date.parse(date + "T00:00:00Z") + days * 864e5).toISOString().slice(0, 10);
@@ -59,8 +59,56 @@ function around(t: TemplateDef, main: InviteEvent, own: InviteEvent[]): PageFunc
   ];
 }
 
+/* Designs for everyone whose made-up couple is Sophia & Daniel, Isabella & Mateo or Maya & Leo: a suit and a gown. */
+const SUIT_AND_GOWN = /^(blush-botanical|cinematic-reel|aurora-modern)$/;
+
+type Words = { dress: string; colours: string[]; story: string };
+const CHAI = "We met at a friend's wedding, both looking for the same cup of chai. He gave me his. Four years, two cities and a great many cups later, here we are, and we want you there.";
+const JEWELS = ["#8E1F2E", "#D9772B", "#F2C35B", "#1F5C4A", "#4B2450"];
+/** What to wear and the couple's story, each in its own tradition: nobody dances on the Nikah's page. */
+const WORDS: Record<Tradition, Words> = {
+  hindu: { dress: "Festive Indian wear, and shoes you can dance in.", colours: JEWELS, story: CHAI },
+  haldi: { dress: "Yellow for the Haldi, in something you don't mind staining. Festive Indian wear for the rest.", colours: ["#F2C35B", "#D9772B", "#C8506A", "#5E7F35", "#8E1F2E"], story: CHAI },
+  south: {
+    dress: "Silks and veshtis are welcome.",
+    colours: ["#8E1F2E", "#D9A02E", "#1F5C4A", "#B8456B", "#3F2A63"],
+    story: "Our families have known each other for years. We only really met on an overnight train, with one tiffin box between us and no phone signal. By morning the food was gone and we were still talking.",
+  },
+  sikh: {
+    dress: "Bright and festive. Phulkari is very welcome.",
+    colours: ["#C2255C", "#E08A1E", "#F2C35B", "#1F5C6B", "#5A1E3A"],
+    story: "We met at a cousin's wedding, both waiting for one more jalebi before they ran out. He let me have the last one. Three years later, both our families are as happy as we are.",
+  },
+  muslim: {
+    dress: "Festive and modest. Please bring a dupatta or scarf for the Nikah.",
+    colours: ["#14654F", "#C9A24A", "#7C2F48", "#2F4A6B", "#D8AE98"],
+    story: "Our mothers met first, and decided that we should talk. It took us one very long phone call to agree with them. We would be so happy to have your duas with us on the day.",
+  },
+  christian: {
+    dress: "Suits, dresses or sarees, whatever you feel good in.",
+    colours: ["#2C3A52", "#7C9A84", "#D9A7A0", "#C9B27C", "#6B5876"],
+    story: "We met in the church choir. She sang, and he mostly turned the pages. Five Christmases later he asked her, and he had learnt all the words.",
+  },
+  everyone: {
+    dress: "Smart and easy, in whatever you feel good in.",
+    colours: ["#2C3A52", "#7C9A84", "#D9A7A0", "#C9B27C", "#6B5876"],
+    story: "We met at a friend's dinner, the last two people still at the table. We have been the last to leave ever since, and this time we hope you will stay late with us.",
+  },
+};
+/** The silks of each region, by the names used there. */
+function regionalDress(t: TemplateDef): string | undefined {
+  const id = baseOf(t.id), l = languageOf(t.id);
+  if (l === "malayalam" || /^(kerala-vivaham|kayal-kalyanam)$/.test(id)) return "Kasavu sarees and mundus are welcome.";
+  if (l === "telugu" || id === "telugu-pelli") return "Pattu sarees and panchas are welcome.";
+  if (l === "kannada" || id === "kannada-maduve") return "Silk sarees and panches are welcome.";
+  if (/^(bou-bari|shubho-bibaho)$/.test(id)) return "Sarees, dhutis and panjabis are welcome.";
+  if (/^(paithani-wada|shubh-mangal)$/.test(id)) return "Paithanis, nauvaris and phetas are welcome.";
+}
+
 function pageFor(t: TemplateDef, project: Project): PageOptions {
-  const photos = [0, 1, 2].map((n) => demoPhoto(t, n)).filter((p, i, all) => all.findIndex((x) => x.src === p.src) === i);
+  // One tradition to a page, its pictures and its words together (lib/demo.ts).
+  const kind: Tradition = SUIT_AND_GOWN.test(baseOf(t.id)) ? "christian" : traditionOf(t);
+  const photos = samplePhotos(kind);
   const lake = samplePage(photos[0], photos.slice(1));
   if (baseOf(t.id) === "sandhya-mahal") return lake;
   const own = inviteDetails(t.id, project.data).events;
@@ -74,16 +122,25 @@ function pageFor(t: TemplateDef, project: Project): PageOptions {
       dress: { text: "Something that shines, and a warm layer for the roof.", colours: ["#1B1B2F", "#C9A227", "#E8E4DA"] },
       notes: [{ title: "Getting home", text: "Cabs are hard to find after midnight. Tell us if you need a lift, or a sofa." }],
     };
-  const temple = /Anand Karaj/.test(main.name) ? " Please keep your head covered in the gurdwara." : "";
+  const mixed = traditionOf(t) === "everyone" && t.communities[0] === "hindu"; // a Mehendi or a Sangeet: unmarked pictures, Indian clothes
+  const words = WORDS[mixed ? "hindu" : traditionOf(t)];
+  const custom = /Anand Karaj/.test(main.name)
+    ? { title: "At the gurdwara", text: "Please cover your head and leave your shoes outside the gurdwara." }
+    : main.name === "Nikah"
+      ? { title: "Prayers", text: "There is a quiet room for namaz beside the hall." }
+      : main.name === "Muhurtham"
+        ? { title: "Lunch", text: "Lunch is served on banana leaves after the muhurtham. Please stay for it." }
+        : undefined;
   return {
     on: true,
     welcome: "Two families, one celebration, and a place in it for you. We would be so happy to have you with us.",
     // A design with a list of functions shows them all by itself.
     functions: Array.isArray(project.data.events) ? [] : around({ ...t, id: baseOf(t.id) }, main, own),
-    dress: { text: "Festive and comfortable: there will be dancing." + temple, colours: lake.dress?.colours },
-    story: "We met at a friend's wedding, both looking for the same cup of chai. He gave me his. Four years, two cities and a great many cups later, here we are, and we want you there.",
+    dress: { text: regionalDress(t) ?? words.dress, colours: words.colours },
+    story: words.story,
     photos,
     notes: [
+      ...(custom ? [custom] : []),
       { title: "Where to stay", text: "Rooms are held for our guests near the venue. Mention our names when you book." },
       { title: town ? "Reaching " + town : "Coming from far", text: "Tell us your train or flight and somebody from the family will be there to meet you." },
       { title: "Parking", text: "There is parking at the venue, and somebody at the gate to help." },

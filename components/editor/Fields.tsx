@@ -4,7 +4,8 @@ import React, { useRef, useState } from "react";
 import type { Asset, EventItem, Field, FieldGroup } from "@/lib/types";
 import { compressImage, mediaDuration, readAsDataURL } from "@/lib/project";
 import { changeEvent } from "@/lib/mine";
-import { eventSample, fit, isExample, isFact, splitVenue, type Held } from "@/lib/steps";
+import { isMine } from "@/lib/mine";
+import { DATE_OF, eventSample, fit, isExample, isFact, splitVenue, type Held } from "@/lib/steps";
 
 type Setter = (key: string, value: any) => void;
 
@@ -54,14 +55,18 @@ function Label({ field, value }: { field: Field; value: any }) {
 
 /** What a field shows of the design's example: names, parents, venue, dates and functions that are somebody else's stand as a
     hint in an empty box, never as text to delete first or a date that looks chosen. */
-export function hintsFor(f: Field, p: Held, defaults: Record<string, any>): { sample?: any; example?: boolean } {
+export function hintsFor(f: Field, p: Held, defaults: Record<string, any>): { sample?: any; example?: boolean; unsure?: boolean } {
   if (f.type === "events") return { sample: defaults[f.key] };
-  if (f.type === "date" || f.type === "time") return { example: isExample(f.key, p, defaults) };
+  if (f.type === "date" || f.type === "time") {
+    const example = isExample(f.key, p, defaults);
+    // Their date with the design's hour beside it: guests plan by that hour, so it is asked about.
+    return { example, unsure: !example && f.type === "time" && f.key in DATE_OF && !!p.data[f.key] && p.data[f.key] === defaults[f.key] && !isMine(p.mine, f.key) };
+  }
   return isFact(f.key) && typeof defaults[f.key] === "string" && defaults[f.key] ? { sample: defaults[f.key], example: isExample(f.key, p, defaults) } : {};
 }
 
 /** `sample`, `example`: see hintsFor. `phone`: the phone studio's date boxes (one big button that opens the phone's picker). */
-export function FieldInput({ field, value, set, onError, sample, example, one, phone }: { field: Field; value: any; set: Setter; onError: (m: string) => void; sample?: any; example?: boolean; one?: OneEvent; phone?: boolean }) {
+export function FieldInput({ field, value, set, onError, sample, example, unsure, one, phone }: { field: Field; value: any; set: Setter; onError: (m: string) => void; sample?: any; example?: boolean; unsure?: boolean; one?: OneEvent; phone?: boolean }) {
   const shown = example ? "" : value ?? "";
   const type = (v: string) => set(field.key, v);
   switch (field.type) {
@@ -107,6 +112,11 @@ export function FieldInput({ field, value, set, onError, sample, example, one, p
           ) : (
             <input className="input" type={field.type} value={shown} onChange={(e) => type(e.target.value)} />
           )}
+          {unsure ? (
+            <button type="button" className="chip add-chip same" onClick={() => type(value)}>
+              Is {pretty(value)} right? Tap for yes, or change it above
+            </button>
+          ) : null}
         </div>
       );
     case "select":

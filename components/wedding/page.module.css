@@ -36,7 +36,7 @@
 .names > .nat + .and { margin-top: 0.12em; }
 @container (max-height: 660px) { .names > .nat { line-height: 1.18; } }
 .single { font-size: calc(min(15.4cqw, 9.6cqh) * var(--fit)); }
-.and { font-family: var(--f-cormorant), serif; font-style: italic; font-weight: 500; font-size: min(28px, 4cqh); line-height: 1; color: var(--sky-gold); }
+.and { font-family: var(--f-cormorant), serif; font-style: italic; font-weight: 500; font-size: min(28px, 4cqh, 0.8em); line-height: 1; color: var(--sky-gold); }
 .in .when { font-size: calc(clamp(17px, 4.7cqw, 20px) * var(--fs)); line-height: 1.35; white-space: nowrap; }
 .in .where { font-size: calc(16px * var(--fs)); line-height: 1.32; color: var(--sky-soft); text-wrap: balance; }
 .in .count { margin-top: 5px; font-size: calc(16px * var(--fs)); line-height: 1.35; color: var(--sky-gold); }
@@ -131,10 +131,10 @@
 
 /* ---- story ---- */
 .story { padding: 56px var(--pad) 0; }
-.window { position: relative; width: calc(100% - 8px); max-width: 400px; margin: 0 auto; }
+.window { position: relative; width: calc(100% - 8px); max-width: 430px; margin: 0 auto; }
 .window > button { position: absolute; overflow: hidden; background: var(--ground) !important; }
 .window > button img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
-.frame { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+.frame { position: absolute; inset: 0; width: 100%; pointer-events: none; filter: drop-shadow(0 7px 9px rgba(58, 32, 20, 0.3)); }
 .window + .storyWords { padding-top: 30px; }
 .tale { max-width: 36em; margin: 18px auto 0; font-size: calc(18px * var(--fs)); line-height: 1.6; text-wrap: pretty; }
 .tale p + p { margin-top: 0.8em; }
@@ -274,7 +274,7 @@
   .story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 80px; align-items: center; padding-top: 100px; }
   .story.alone { display: block; }
   .story:not(.alone) .head { align-items: flex-start; text-align: start; }
-  .window { width: 100%; max-width: 430px; }
+  .window { width: 100%; max-width: 462px; }
   .window + .storyWords { padding-top: 0; }
   .tale { font-size: calc(21px * var(--fs)); margin-top: 26px; }
   .alone .tale { text-align: center; }

@@ -1,5 +1,6 @@
 /* Punjab: a brick haveli's doorway in golden light, mustard fields behind it, phulkari sewn thread by thread, wheat, marigold.
-   For Sikh and Punjabi weddings. No gurdwara interior, no Khanda, no scripture: a wedding house and its fields.
+   For Sikh and Punjabi weddings. A wedding house and its fields; the gurdwara (fn-anand-karaj) only from
+   outside: no interior, no Khanda, no flag, no scripture.
    node scripts/wedding-art.mjs --theme=punjab [--only=arch-golden,fn-*] [--draft]. How it works: kit.mjs.
    The threads and the things of the house (dhol, chooda, kalire, wheat): punjab.sewn.mjs. The functions: punjab.scenes.mjs.
 
@@ -13,12 +14,14 @@
 import { scenes } from "./punjab.scenes.mjs";
 import { sewn, things } from "./punjab.sewn.mjs";
 
-const each = (n, ...r) => ["golden", "night", "morning"].map((m) => [n + "-" + m, ...r]);
+/** The night pictures of a phone at a lower quality: dark skies are heavy to store and do not show it. */
+const NIGHT = 28;
+const each = (n, w, wide, q, step) => ["golden", "night", "morning"].map((m) => [n + "-" + m, w, wide, m === "night" && /^(sky|arch|closing)$/.test(n) ? NIGHT : q, step]);
 export const pictures = [
-  ...each("sky", 780, 0, 50), ...each("arch", 780, 0, 42), ...each("opening", 1920, 0, 50), ...each("closing", 780, 0, 46), ...each("closing-wide", 1920, 0, 54), ...each("window", 640, 860, 44),
+  ...each("sky", 780, 0, 50), ...each("arch", 780, 0, 42), ...each("opening", 1920, 0, 50), ...each("closing", 780, 0, 46), ...each("closing-wide", 1920, 0, 54), ...each("window", 640, 860, 36, 6),
   ["border", 512, 0, 26, 40], ["rule", 560, 0, 80], ["letter", 460, 640, 74],
   ...[["suit", 260], ["phulkari", 170]].flatMap(([n, w]) => [["wear-" + n, w, 0, 74], ["wear-" + n + "-zari", w, 0, 34, 40]]),
-  ...["haldi", "mehendi", "henna-music", "sangeet", "wedding", "ring", "home"].map((n) => ["fn-" + n, 700, 1000, 42]),
+  ...["haldi", "mehendi", "henna-music", "sangeet", "wedding", "anand-karaj", "reception", "ring", "home"].map((n) => ["fn-" + n, 700, 1000, 42]),
 ];
 
 /* ---- the light, the haveli, the doorway, the field ---- */
@@ -157,7 +160,7 @@ function carved() {
       b.grain(0.1); g.drawImage(await light(b, { ...P.inside, sh: 0 }, d ? 6 : 36), 0, 0); burn(g, fl, u, P); dither(g, c.width, c.height, 3); return c; };
     J["closing-" + m] = async (d) => { const L = P.day ? undefined : [[164, 590, 0.28], [226, 590, 0.28], [151, 616, 0.38], [239, 616, 0.38], [132, 652, 0.54], [258, 652, 0.54], [106, 702, 0.76], [284, 702, 0.76]], [c, g] = await place(m, 390, 760, { k: 2, sharp: 1.2, hor: 560, cx: 195, cw: 440, near: 17, path: [18, 96], moon: [330, 290, 12], lamps: L }, d); dither(g, c.width, c.height); return c; };
     J["closing-wide-" + m] = async (d) => { const L = P.day ? undefined : [[952, 634, 0.42], [1040, 634, 0.42], [938, 662, 0.54], [1047, 662, 0.54], [915, 706, 0.76], [1058, 706, 0.76], [882, 768, 1.05], [1074, 768, 1.05]], [c, g] = await place(m, 1440, 820, { k: 1.4, sharp: 1.2, hor: 604, cx: 1000, ex: 960, cw: 790, near: 19, path: [32, 150], trees: 2.2, sun: [170, 536, 24], moon: [150, 110, 20], lamps: L }, d); dither(g, c.width, c.height); return c; };
-    J["window-" + m] = async (d) => { const b = new Board(340, 520, 2.6, 2); K.window(b, P, { brick, lime }); b.grain(0.08); return light(b, { key: P.id === "pn" ? [1.85, 1.75, 1.62] : [2.05, 1.76, 1.4], top: [0.7, 0.7, 0.74], x: 0.6 }, d ? 8 : 40); };
+    J["window-" + m] = async (d) => { const b = new Board(340, 520, 2.6, 2); K.window(b, P, { brick, lime }); b.grain(0.08); return light(b, { key: P.id === "pn" ? [1.85, 1.75, 1.62] : [2.05, 1.76, 1.4], top: [0.7, 0.7, 0.74], x: 0.6, sh: 0 }, d ? 8 : 40); };
   }
 }
 

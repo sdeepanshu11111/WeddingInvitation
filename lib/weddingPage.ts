@@ -4,7 +4,7 @@
    A section exists only when they filled it in: no example of ours may ever stand on a real couple's page.
    Dependency-free apart from inviteDetails.ts: the server reads it too (calendar.ics). */
 
-import { inviteDetails, mainFunction, parseClock, type InviteEvent } from "./inviteDetails";
+import { inviteDetails, mainFunction, realDate, parseClock, type InviteEvent } from "./inviteDetails";
 import { occasionOf } from "./occasion";
 import type { Asset, Project } from "./types";
 import { baseOf } from "./variants";
@@ -62,18 +62,21 @@ export type PageModel = {
 };
 
 const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : undefined);
-const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDate = (v: unknown): v is string => typeof v === "string" && realDate(v);
 const isPhoto = (v: any): v is Asset => !!v && typeof v === "object" && v.kind === "image" && typeof v.src === "string" && !!v.src;
 
 type P = Pick<Project, "templateId" | "data" | "sample" | "page">;
 
 /* Directions to "Durbar Hall" must not end in another town: a function added on the page gets the main venue's city for its
-   map search, unless its own words name a city already (receptions are often in the other family's). */
+   map search, unless its own words name a place already (receptions are often in the other family's): a city we know, or
+   anything after a comma that is not part of the main venue ("Our home, Sikar" beside a wedding in Bhilwara). */
 const CITY =
   /\b(agra|ahmedabad|ajmer|aligarh|allahabad|alwar|ambala|amritsar|aurangabad|bareilly|bathinda|belgaum|bengaluru|bangalore|bhopal|bhubaneswar|bikaner|chandigarh|chennai|coimbatore|cuttack|dehradun|delhi|dharamshala|faridabad|gandhinagar|ghaziabad|goa|gorakhpur|gurgaon|gurugram|guwahati|gwalior|haridwar|hubli|hyderabad|indore|jabalpur|jaipur|jaisalmer|jalandhar|jammu|jamshedpur|jhansi|jodhpur|kanpur|karnal|kochi|cochin|kolhapur|kolkata|kota|kozhikode|calicut|lucknow|ludhiana|madurai|manali|mangalore|mangaluru|mathura|meerut|mohali|mumbai|mussoorie|mysore|mysuru|nagpur|nashik|noida|panipat|patiala|patna|pondicherry|prayagraj|pune|pushkar|raipur|rajkot|ranchi|rishikesh|rohtak|salem|shimla|siliguri|srinagar|surat|thane|thrissur|tiruchirappalli|trichy|trivandrum|thiruvananthapuram|tirupati|udaipur|ujjain|vadodara|baroda|varanasi|vijayawada|visakhapatnam|vizag|warangal|dubai|london|singapore)\b/i;
 const STREET = /\d|\b(road|rd|marg|street|st|lane|nagar|sector|phase|block|near|opp|opposite|behind|highway|bypass|floor|plot)\b/i;
 function cityFor(venue: string | undefined, main?: InviteEvent): string | undefined {
   if (!venue || !main || CITY.test(venue)) return undefined;
+  const last = venue.includes(",") ? venue.split(",").pop()!.trim().toLowerCase() : "";
+  if (last && !STREET.test(last) && ![main.venue, main.address].join(", ").toLowerCase().includes(last)) return undefined;
   const parts = (main.address ?? main.venue ?? "").split(",").map((x) => x.replace(/\b\d{3}\s?\d{3}\b|[-–]\s*$/g, "").trim()).filter(Boolean);
   const city = (main.address ? parts : parts.slice(1)).filter((x) => !STREET.test(x)).slice(-2);
   return city.filter((x) => !venue.toLowerCase().includes(x.toLowerCase())).join(", ") || undefined;
@@ -86,19 +89,24 @@ function kickerOf(p: P): string {
   if (NAMELESS.has(f.toLowerCase())) return "The wedding of";
   return "The " + (/^(engagement|reception|sangeet|haldi|mehendi)$/i.test(f) ? f.toLowerCase() : f) + " of";
 }
+/** Designs whose own scenes name the bride first; the page keeps their order. The others put the groom first, as coupleTitle does. */
+const BRIDE_FIRST = new Set(["sandhya-mahal", "kalyana-gopuram", "shaadi-yatra", "chapel-bells", "bou-bari", "sagai-chandni", "haldi-aangan", "mehendi-bagh", "sangeet-manch", "sheesh-mahal", "blush-botanical", "haldi-marigold", "mehendi-paisley", "sangeet-night", "holy-matrimony"]);
 /** Names, whichever way the design calls them. */
-function peopleOf(d: Record<string, any>) {
+function peopleOf(d: Record<string, any>, templateId: string) {
   const bride = { name: text(d.brideName ?? d.nameB, 40) ?? "", parents: text(d.brideParents, 90) };
   const groom = { name: text(d.groomName ?? d.nameA, 40) ?? "", parents: text(d.groomParents, 90) };
-  return { bride, groom, people: [groom, bride].filter((x) => x.name) }; // as coupleTitle (lib/project.ts) writes the title
+  return { bride, groom, people: (BRIDE_FIRST.has(baseOf(templateId)) ? [bride, groom] : [groom, bride]).filter((x) => x.name) };
 }
 
 /** Every function guests can act on: the design's own, then the page's, in the order they happen. For an invite without a
     page it is exactly what inviteDetails says. */
 export function allEvents(p: P): PageEvent[] {
-  const own: PageEvent[] = inviteDetails(p.templateId, p.data, p.sample).events;
-  if (!pageOn(p) || !Array.isArray(p.page?.functions)) return own;
-  const at = own.find((e) => e.address) ?? own[0];
+  const found: PageEvent[] = inviteDetails(p.templateId, p.data, p.sample).events;
+  if (!pageOn(p)) return found;
+  // The invitation's own reception is often written without its town, or with the main venue's name alone.
+  const at = found.find((e) => e.address) ?? found[0];
+  const own = found.map((e): PageEvent => (e === at || e.address || !e.venue ? e : at?.address && e.venue.toLowerCase() === at.venue?.toLowerCase() ? { ...e, address: at.address } : { ...e, near: cityFor(e.venue, at) }));
+  if (!Array.isArray(p.page?.functions)) return own;
   const more = p.page!.functions.slice(0, PAGE_MAX.functions).flatMap((f): PageEvent[] => {
     const name = text(f?.name, PAGE_MAX.name);
     // The same function on the invitation itself (after a change of design, or typed twice) is listed once.
@@ -108,14 +116,23 @@ export function allEvents(p: P): PageEvent[] {
   return [...own, ...more].sort((a, b) => (a.date + (a.time ?? "99")).localeCompare(b.date + (b.time ?? "99")));
 }
 
+const WEDDING = /wedding(?! (eve|week))|vivah|shaadi|shadi|pher[ae]|muhurt|nikah|anand karaj|laavan|lavan\b|ਅਨੰਦ|pelli|kalyan|matrimony|biye|bibaho|thirumanam|maduve|viah|विवाह|शादी|फेरे|लग्न/i;
+/** The function the page's date and countdown are for. A design with a list of functions starts with the Haldi, so there it is the
+    wedding itself; a list without one has a date for all only when they share it. */
+function mainEvent(p: P): InviteEvent | undefined {
+  const all = inviteDetails(p.templateId, p.data, p.sample).events;
+  if (!Array.isArray(p.data.events) || !all.length) return all[0];
+  return all.find((e) => WEDDING.test(e.name)) ?? (all.every((e) => e.date === all[0].date) ? all[0] : undefined);
+}
+
 export function pageModel(p: P): PageModel {
   const o = p.page ?? {}, d = p.data;
-  const main = inviteDetails(p.templateId, d, p.sample).events[0];
+  const main = mainEvent(p);
   const colours = (Array.isArray(o.dress?.colours) ? o.dress!.colours : []).filter((c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)).slice(0, PAGE_MAX.colours);
   const dress = text(o.dress?.text, PAGE_MAX.dress);
   const photos = (Array.isArray(o.photos) ? o.photos : []).filter(isPhoto).slice(0, PAGE_MAX.photos);
   const onInvite = [d.photo, ...(Array.isArray(d.photos) ? d.photos : [])].filter(isPhoto).slice(0, PAGE_MAX.photos);
-  const { bride, groom, people } = peopleOf(d);
+  const { bride, groom, people } = peopleOf(d, p.templateId);
   return {
     kicker: kickerOf(p),
     people,

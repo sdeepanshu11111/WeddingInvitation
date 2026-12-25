@@ -185,7 +185,7 @@ function parts() {
     thoranam(b, 78, 262, 144, 3, 5, { z: 30, l: 17, r: 4.2, ends: 1, drop: [28, 18, 18, 28] });
     for (const x of [59, 281]) mogra(b, x, 172, 96, 6.4, 24, { every: 9 });
     // the plinth
-    b.piece(rect(X - 154, 420, 308, 11), { ...tr, h: 7, r: 5, z: 28 }); b.piece(rect(X - 146, 431, 292, 24), { m: "stone", rough: 0.7, c: bands(9.12, -X + 4.56), h: 1, r: 0.6, z: 22 }); b.piece(rect(X - 154, 455, 308, 9), { ...tr, h: 6, r: 4, z: 26 }); b.beads(`M${X - 150} 459H${X + 152}`, 1.6, 5.2, { ...GOLDS, z: 32 }); petals(b, X - 150, X + 150, 463, 17, 19, { ...tr, z: 18, up: -1, gold: true }); b.piece(rect(X - 148, 462, 296, 12), { ...st, h: 4, r: 3, z: 14 });
+    b.piece(rect(X - 154, 420, 308, 11), { ...tr, h: 7, r: 5, z: 28 }); b.piece(rect(X - 146, 431, 292, 24), { m: "stone", rough: 0.7, c: bands(9.12, -X + 4.56), h: 1, r: 0.6, z: 22 }); b.piece(rect(X - 154, 455, 308, 9), { ...tr, h: 6, r: 4, z: 26 }); b.beads(`M${X - 150} 459H${X + 152}`, 1.6, 5.2, { ...GOLDS, z: 32 }); petals(b, X - 145, X + 145, 463, 17, 19, { ...tr, z: 18, up: -1, gold: true }); b.piece(rect(X + 162.5, 440, 40, 50), { mode: "clear" }); /* the row ends with one petal too many on the right */ b.piece(rect(X - 148, 462, 296, 12), { ...st, h: 4, r: 3, z: 14 });
     lotus(b, X, 440, 27, { z: 36, c: ["#FBE6D8", "#D0506E"] }); for (const s of [-1, 1]) { marigold(b, X + s * 26, 434, 8, { z: 36, c: MG.orange }); marigold(b, X + s * 39, 436, 6, { z: 36, c: MG.ivory }); }
   }
   window.TEMPLE = { M, RED, LIME, granite, bands, kudu, kapota, stones, palm, gopuram, pillar, thoranam, mogra, plantain, plantainLeaf, vilakku, kolam, floor, mandapam, shrine };
@@ -222,7 +222,8 @@ function carved() {
       b.grain(0.14); g.drawImage(await light(b, { ...P.inside, sh: 0.35 }, d ? 6 : 36), 0, 0); burn(g, fl, u, dy); dither(g, c.width, c.height, 3); return c; };
     J["closing-" + m] = async (d) => { const [c, g, , u] = await place(m, 390, 760, { k: 2, hor: 610, cx: 195, cw: 402, hills: 1.2, lamps: [[66, 652, 0.4], [326, 660, 0.44], [138, 690, 0.56], [262, 700, 0.62], [196, 664, 0.36]] }, d); await water(g, m, 390, 610, 150, u, [[20, 690, 22, 1], [58, 712, 26, 0.8], [8, 736, 28, 1], [372, 694, 22, 0.8], [336, 716, 26, 1], [384, 738, 28, 0.9], [110, 732, 18, 0], [286, 738, 18, 0]], d); dither(g, c.width, c.height); return c; };
     J["closing-wide-" + m] = async (d) => { const [c, g, , u] = await place(m, 1440, 820, { k: 1.4, hor: 640, cx: 1078, cw: 730, hills: 1.8, lamps: [[330, 690, 0.5], [560, 730, 0.8], [760, 700, 0.55], [900, 752, 0.85], [1120, 716, 0.6], [1010, 690, 0.4], [460, 676, 0.4]] }, d); await water(g, m, 1440, 640, 180, u, [[60, 712, 34, 1], [140, 742, 40, 0.8], [30, 770, 44, 1], [220, 716, 24, 0], [260, 768, 34, 1], [1390, 716, 34, 0.8], [1310, 748, 40, 1], [1420, 776, 44, 0.9], [1230, 770, 30, 0]], d); dither(g, c.width, c.height); return c; };
-    J["window-" + m] = async (d) => { const b = new Board(340, 520, 2.6, 2); T.shrine(b, P.room); b.grain(0.12); return light(b, { key: [2.0, 1.78, 1.46], top: [0.7, 0.7, 0.74], x: 0.57 }, d ? 8 : 40); };
+    /* The photo window: drawn 340 x 520 on a board of 366 x 560, so nothing touches the edge; no shadow in it (sh: 0), the page lays one under it. */
+    J["window-" + m] = async (d) => { const b = new Board(366, 560, 2.6, 2); b.at(13, 20, () => T.shrine(b, P.room)); b.grain(0.12); return light(b, { key: [2.0, 1.78, 1.46], top: [0.7, 0.7, 0.74], x: 0.57, sh: 0 }, d ? 8 : 40); };
   }
   /** The line under a heading: a kolam of one endless gold thread round its dots. */
   J.rule = async (d) => { const b = new Board(300, 48, 2, 3), y = 24, g = { ...GOLDS, w: 1.7, h: 1.5 };
