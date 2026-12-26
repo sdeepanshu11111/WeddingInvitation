@@ -1,0 +1,220 @@
+/* The wedding page (WeddingPage.tsx). Phone first; the desktop layout starts at 700px of the page's OWN width (container
+   queries), so it is also right inside a phone frame. Colours and pictures arrive as variables from art.ts. */
+.mahal { container-type: inline-size; position: relative; overflow-x: clip; background: var(--mahal-paper); color: var(--mahal-ink); font-family: var(--f-marcellus); font-size: 17px; line-height: 1.6; text-align: center; -webkit-user-select: text; user-select: text; }
+.mahal * { box-sizing: border-box; }
+.mahal :where(h1, h2, h3, p, ol, dl, dt, dd) { margin: 0; padding: 0; }
+.mahal :where(img) { display: block; max-width: 100%; }
+.mahal :where(a) { color: inherit; text-decoration: none; }
+.mahal :where(button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.mahal :where(a, button):focus-visible { outline: 3px solid var(--mahal-accent); outline-offset: 3px; border-radius: 12px; }
+.mahal .mahal-if-wide { display: none; }
+[data-rise] { transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1), transform 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.mahal-wait { opacity: 0; transform: translateY(22px); }
+
+/* ---- the two pictures ---- */
+.mahal-top, .mahal-end { position: relative; background: var(--mahal-night); }
+.mahal-scene { width: 100%; height: auto; }
+.mahal-sky { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--mahal-sky); text-shadow: 0 1px 14px var(--mahal-shade), 0 0 3px var(--mahal-shade); }
+.mahal-kick { font-size: 15px; letter-spacing: 0.16em; color: var(--mahal-sky2); }
+.mahal-names { font-family: var(--f-rozha); font-weight: 400; font-size: min(15.6cqw, calc(108cqw / var(--fit))); line-height: 1; display: flex; flex-direction: column; align-items: center; padding: 0.12em 0 0.2em; }
+.mahal-names i { font-family: var(--f-marcellus); font-style: normal; font-size: max(0.5em, 24px); line-height: 1.2; color: var(--mahal-sky3); }
+.mahal-date { font-size: 18px; line-height: 1.35; }
+.mahal-place { font-size: 16px; line-height: 1.4; color: var(--mahal-sky2); text-wrap: balance; }
+.mahal-left { margin-top: 0.35em; font-size: 18px; color: var(--mahal-sky3); }
+.mahal-plate { position: absolute; }
+.mahal-plate a { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; min-height: 48px; margin: auto 0; color: var(--mahal-ink); font-size: 15px; white-space: nowrap; }
+.mahal-plate svg { flex: none; width: 16px; color: var(--mahal-accent); animation: mahal-nod 2.8s ease-in-out infinite; }
+@keyframes mahal-nod { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+
+/* ---- the marble room between them ---- */
+.mahal-room { position: relative; background: var(--mahal-paper) var(--mahal-tile) 50% 0 / 512px; padding-bottom: 76px; }
+.mahal-room::before, .mahal-end::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; height: 64px; pointer-events: none; background-repeat: repeat-x; background-position: 50% 0; background-size: 156px 64px; }
+.mahal-room::before { top: -38px; background-image: var(--mahal-skirt); }
+.mahal-end::before { top: -26px; background-image: var(--mahal-hem); }
+.mahal-sec { position: relative; max-width: 1120px; margin: 0 auto; padding: 60px 22px 0; scroll-margin-top: 28px; }
+
+.mahal-nav { position: sticky; top: 0; z-index: 5; padding: 14px 0 8px; background: linear-gradient(var(--mahal-paper) 72%, transparent); }
+.mahal-nav > div { position: relative; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 0 14px; }
+.mahal-nav > div { -webkit-mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 34px), transparent); mask: linear-gradient(90deg, transparent, #000 18px calc(100% - 34px), transparent); }
+.mahal-nav > div::-webkit-scrollbar { display: none; }
+.mahal-nav a { flex: none; display: flex; align-items: center; min-height: 48px; padding: 0 15px; border-radius: 24px; font-size: 16px; color: var(--mahal-soft); }
+.mahal-nav a:first-child { margin-left: auto; }
+.mahal-nav a:last-child { margin-right: auto; }
+.mahal-nav a[aria-current] { color: var(--mahal-accent); background: var(--mahal-card); box-shadow: inset 0 0 0 1px var(--mahal-line); }
+
+.mahal-head h2, .mahal-rsvp h2 { font-family: var(--f-rozha); font-weight: 400; font-size: 36px; line-height: 1.12; text-wrap: balance; }
+.mahal-rule { width: 258px; height: auto; margin: 10px auto 0; }
+.mahal-text { max-width: 33em; margin: 26px auto 0; font-size: 18px; line-height: 1.65; text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* ---- families ---- */
+.mahal-welcome { padding-top: 146px; }
+.mahal-corner { position: absolute; top: 4px; left: -6px; width: 158px; height: auto; }
+.mahal-corner-r { left: auto; right: -6px; transform: scaleX(-1); }
+.mahal-words { position: relative; max-width: 21em; margin: 0 auto; font-size: 22px; line-height: 1.5; text-wrap: balance; overflow-wrap: anywhere; }
+.mahal-fams { margin-top: 44px; }
+.mahal-fams b { display: block; font-family: var(--f-rozha); font-weight: 400; font-size: min(46px, calc(130cqw / var(--len))); line-height: 1.1; color: var(--mahal-accent); }
+.mahal-fams span { display: block; margin-top: 6px; font-size: 17px; color: var(--mahal-soft); text-wrap: balance; }
+.mahal-fams i { display: block; margin: 10px 0 8px; font-style: normal; font-size: 26px; line-height: 1; color: var(--mahal-gold); }
+
+/* ---- buttons ---- */
+.mahal-btn, .mahal-cta { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 8px 18px; border-radius: 26px; font-size: 16px; line-height: 1.2; }
+.mahal-btn { color: var(--mahal-accent); background: var(--mahal-card); box-shadow: inset 0 0 0 1px var(--mahal-line), 0 2px 6px -3px rgba(70, 40, 20, 0.35); }
+.mahal-cta { min-height: 54px; padding: 10px 28px; color: var(--mahal-on); background: var(--mahal-accent); font-size: 18px; box-shadow: inset 0 0 0 1px rgba(255, 224, 170, 0.35), 0 10px 20px -12px var(--mahal-accent); }
+.mahal-btn:active, .mahal-cta:active { transform: translateY(1px); }
+.mahal-btn svg, .mahal-cta svg { flex: none; }
+
+/* ---- functions: beads on a gold thread ---- */
+.mahal-line { list-style: none; position: relative; margin: 22px auto 0; max-width: 460px; text-align: left; }
+.mahal-line li { position: relative; display: grid; grid-template-columns: 132px 1fr; gap: 0 14px; align-items: center; padding: 18px 0 20px; }
+.mahal-line { isolation: isolate; }
+.mahal-line li:not(:last-child)::before { content: ""; position: absolute; z-index: -1; top: 90px; bottom: -90px; left: 58px; width: 16px; background: var(--mahal-thread) 0 0 / 16px 48px repeat-y; }
+.mahal-icon { width: 140px; max-width: none; height: auto; margin: 0 -4px; }
+.mahal-ev { min-width: 0; }
+.mahal-ev h3, .mahal-spot h3 { font-family: var(--f-rozha); font-weight: 400; font-size: 27px; line-height: 1.12; color: var(--mahal-accent); text-wrap: balance; overflow-wrap: anywhere; }
+.mahal-when { margin-top: 6px; line-height: 1.4; }
+.mahal-when b { font-weight: 400; display: block; }
+.mahal-when em { font-style: normal; margin-left: 10px; padding: 2px 10px; border-radius: 12px; font-size: 15px; color: var(--mahal-on); background: var(--mahal-accent); }
+.mahal-where, .mahal-wear { margin-top: 5px; font-size: 16px; line-height: 1.4; color: var(--mahal-soft); text-wrap: pretty; overflow-wrap: anywhere; }
+.mahal-wear { color: var(--mahal-gold); }
+.mahal-acts { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 14px; }
+.mahal-acts > * { flex: 1; padding: 8px 10px; }
+
+/* ---- the framed cards ---- */
+.mahal-frame { max-width: 480px; margin: 30px -8px 0; border: 42px solid transparent; border-image: var(--mahal-frame) / 42px; }
+.mahal-map .mahal-plan { position: relative; margin: -21px -21px 0; overflow: hidden; border-radius: 3px; aspect-ratio: 340 / 200; }
+.mahal-plan button { display: block; width: 100%; height: 100%; position: relative; }
+.mahal-plan img { width: 100%; height: 100%; object-fit: cover; }
+.mahal-plan .mahal-btn { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); min-height: 48px; white-space: nowrap; }
+.mahal-plan iframe { width: 100%; height: 100%; border: 0; display: block; }
+.mahal-spot { margin: 20px -14px 0; }
+.mahal-spot p { color: var(--mahal-soft); margin-top: 4px; }
+.mahal-spot .mahal-cta { margin-top: 18px; }
+.mahal-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+.mahal-chips button { min-height: 48px; padding: 6px 14px; border-radius: 24px; font-size: 15px; line-height: 1.25; color: var(--mahal-soft); box-shadow: inset 0 0 0 1px var(--mahal-line); overflow-wrap: anywhere; }
+.mahal-chips button[aria-pressed="true"] { color: var(--mahal-accent); background: var(--mahal-card); box-shadow: inset 0 0 0 1.5px var(--mahal-accent); }
+
+/* ---- clothes on a rail ---- */
+.mahal-rail { position: relative; display: flex; align-items: flex-start; justify-content: center; max-width: calc(var(--w) * 1px + 40px); margin: 30px -12px 0; padding: 7px 8px 0; }
+.mahal-rod { position: absolute; left: -6px; top: 0; width: calc(100% + 12px); max-width: none; height: auto; }
+.mahal-rail span { position: relative; flex: 1 1 0; min-width: 0; margin: 0 -3px; isolation: isolate; }
+.mahal-rail span > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mahal-rail span i { background: var(--c); -webkit-mask: var(--m) 0 0 / 100% 100%; mask: var(--m) 0 0 / 100% 100%; }
+.mahal-cloth { mix-blend-mode: multiply; }
+
+/* ---- story ---- */
+.mahal-window { position: relative; width: min(100%, 360px); margin: 0 auto; }
+.mahal-window > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mahal-window > .mahal-face { inset: auto; object-fit: cover; object-position: 50% 30%; background: var(--mahal-line); }
+.mahal-story .mahal-head { margin-top: 34px; }
+
+/* ---- photos ---- */
+.mahal-album { display: flex; gap: 14px; margin: 28px -22px 0; padding: 4px 22px 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.mahal-album::-webkit-scrollbar { display: none; }
+.mahal-album button { flex: 0 0 72%; max-width: 300px; aspect-ratio: 3 / 4; scroll-snap-align: center; padding: 7px; background: var(--mahal-card); border-radius: 150px 150px 10px 10px; box-shadow: inset 0 0 0 1px var(--mahal-line), 0 10px 22px -14px rgba(70, 40, 20, 0.6); }
+.mahal-album img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 143px 143px 5px 5px; }
+.mahal-box { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #14080f; color: #fff; }
+.mahal-box::backdrop { background: rgba(20, 8, 16, 0.6); }
+.mahal-box > img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.mahal-box > button { position: absolute; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(20, 8, 16, 0.65); }
+.mahal-x { top: max(14px, env(safe-area-inset-top)); right: 14px; }
+.mahal-prev, .mahal-next { top: calc(50% - 26px); }
+.mahal-prev { left: 10px; }
+.mahal-next { right: 10px; }
+
+/* ---- good to know ---- */
+.mahal-notes { display: grid; gap: 14px; max-width: 460px; margin: 28px auto 0; }
+.mahal-notes > div { padding: 22px 20px 24px; border-radius: 12px; background: var(--mahal-card); box-shadow: inset 0 0 0 1px var(--mahal-line), inset 0 0 0 5px var(--mahal-card), inset 0 0 0 6px var(--mahal-line), 0 8px 18px -14px rgba(70, 40, 20, 0.6); }
+.mahal-notes dt { font-size: 20px; line-height: 1.3; color: var(--mahal-accent); overflow-wrap: anywhere; }
+.mahal-notes dd { margin-top: 5px; color: var(--mahal-soft); text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* ---- RSVP ---- */
+.mahal-rsvp { margin-top: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.mahal-letter { width: 190px; height: auto; margin: -18px 0 -10px; }
+.mahal-by { color: var(--mahal-soft); }
+.mahal-rsvp .mahal-cta { width: 100%; }
+
+/* ---- the end ---- */
+.mahal-end .mahal-names { font-size: min(13cqw, calc(100cqw / var(--len))); }
+.mahal-names.mahal-row { flex-direction: row; gap: 0.28em; font-size: min(11.6cqw, calc(150cqw / var(--len))); align-items: baseline; }
+.mahal-names.mahal-row i { font-size: 0.72em; }
+.mahal-end .mahal-date { margin-top: 6px; font-size: 17px; }
+.mahal-again { margin-top: 16px !important; min-height: 48px; padding: 6px 20px !important; border-radius: 24px; font-size: 16px !important; box-shadow: inset 0 0 0 1px var(--mahal-sky3); background: var(--mahal-shade) !important; }
+
+/* ================= a small phone ================= */
+@container (max-width: 379px) {
+  .mahal-line { margin-left: -6px; margin-right: -6px; }
+  .mahal-line li { grid-template-columns: 112px 1fr; gap: 0 12px; }
+  .mahal-line li:not(:last-child)::before { left: 48px; }
+  .mahal-icon { width: 120px; }
+  .mahal-acts { gap: 8px; }
+  .mahal-acts > * { padding: 8px 6px; gap: 7px; font-size: 15px; white-space: nowrap; }
+  .mahal-acts > :first-child { flex-grow: 1.25; }
+  .mahal-head h2 { font-size: 34px; }
+  .mahal-rsvp h2 { font-size: 30px; }
+}
+
+/* ================= a wide page ================= */
+@container (min-width: 700px) {
+  .mahal .mahal-if-narrow { display: none; }
+  .mahal .mahal-if-wide { display: block; }
+  .mahal .mahal-sky.mahal-if-wide { display: flex; }
+  .mahal-kick { font-size: 18px; }
+  .mahal-names { font-size: min(4.7cqw, calc(42cqw / var(--len))); }
+  .mahal-date { font-size: max(18px, 1.6cqw); }
+  .mahal-place { font-size: max(16px, 1.32cqw); }
+  .mahal-left { font-size: max(18px, 1.5cqw); }
+  .mahal-plate a { font-size: 17px; }
+  .mahal-sec { padding: 96px 40px 0; }
+  .mahal-room { padding-bottom: 120px; background-size: 860px; }
+  .mahal-nav > div { -webkit-mask: none; mask: none; }
+  .mahal-nav a { padding: 0 20px; font-size: 17px; }
+  .mahal-head h2, .mahal-rsvp h2 { font-size: 50px; }
+  .mahal-rule { width: 330px; margin-top: 14px; }
+  .mahal-welcome { padding-top: 90px; max-width: none; }
+  .mahal-corner { width: min(300px, 22cqw); left: -8px; top: -14px; }
+  .mahal-corner-r { left: auto; right: -8px; }
+  .mahal-words { font-size: 30px; line-height: 1.42; max-width: 19em; }
+  .mahal-fams { display: flex; justify-content: center; align-items: flex-start; gap: 60px; margin-top: 56px; }
+  .mahal-fams b { font-size: min(62px, calc(44cqw / var(--len))); }
+  .mahal-fams i { font-size: 40px; margin: 16px 0 0; }
+  .mahal-fams div { flex: 0 1 380px; }
+
+  .mahal-line { max-width: none; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 300px)); justify-content: center; gap: 56px 28px; margin-top: 40px; text-align: center; }
+  .mahal-line li { display: flex; flex-direction: column; align-items: center; padding: 0; }
+  .mahal-line li:not(:last-child)::before { top: 104px; bottom: auto; left: 50%; width: calc(100% + 28px); height: 16px; background: var(--mahal-thread-wide) 0 0 / 48px 16px repeat-x; }
+  .mahal-line li.mahal-turn::before { content: none !important; }
+  .mahal-icon { width: 210px; }
+  .mahal-ev { flex: 1; margin-top: 8px; }
+  .mahal-ev h3 { font-size: 32px; }
+  .mahal-acts { flex-direction: column; align-self: stretch; padding: 0 22px; }
+  .mahal-acts > * { flex: none; }
+
+  .mahal-frame { max-width: 980px; margin: 44px auto 0; border-width: 56px; border-image-width: 56px; }
+  .mahal-map { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; }
+  .mahal-map .mahal-plan { margin: -28px 0 -28px -28px; aspect-ratio: auto; height: calc(100% + 56px); min-height: 380px; }
+  .mahal-spot { margin: 0 -10px 0 40px; }
+  .mahal-spot h3 { font-size: 36px; }
+  .mahal-rail { max-width: min(860px, calc(var(--w) * 1.5px)); margin: 44px auto 0; }
+  .mahal-text { font-size: 20px; margin-top: 34px; }
+  .mahal-both { display: grid; grid-template-columns: 400px minmax(0, 520px); gap: 80px; justify-content: center; align-items: center; }
+  .mahal-window { width: 400px; }
+  .mahal-both .mahal-head { margin-top: 0; }
+  .mahal-wide { max-width: 1240px; }
+  .mahal-album { gap: 24px; margin-left: 0; margin-right: 0; }
+  .mahal-album.mahal-few { justify-content: center; }
+  .mahal-album button { flex-basis: 280px; }
+  .mahal-notes { max-width: none; grid-template-columns: repeat(var(--n), minmax(0, 340px)); justify-content: center; gap: 24px; margin-top: 44px; }
+  .mahal-notes > div { padding: 34px 30px 36px; }
+  .mahal-notes dt { font-size: 23px; }
+  .mahal-rsvp { max-width: 620px; margin-top: 0; }
+  .mahal-rsvp .mahal-cta { width: auto; min-width: 300px; }
+  .mahal-letter { width: 230px; }
+  .mahal-end .mahal-names { font-size: min(6.4cqw, calc(48cqw / var(--len))); }
+  .mahal-end .mahal-names.mahal-row { font-size: min(5.4cqw, calc(64cqw / var(--len))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rise] { transition: none; }
+  .mahal-wait { opacity: 1; transform: none; }
+  .mahal-plate svg { animation: none; }
+}
+@media print { .mahal-wait { opacity: 1; transform: none; } .mahal-nav { position: static; } }
