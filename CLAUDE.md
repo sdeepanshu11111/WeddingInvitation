@@ -601,7 +601,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     `scripts/fetch-fonts.mjs`). In scenes: no `opacity` on a large `<g>` (older Chrome drops it on random frames); for a reflection draw it full and lay the water
     over it again, half clear (Noor-e-Nikah, Kalyana Gopuram). Check in the current Chrome and in puppeteer's older one.
     Photos that follow each other: the old one goes out with `hold` for as long as the new one's `in` (Cinematic Reel blinked dark). Nothing turns more than
-    about 10 degrees a frame (the Sagai rings strobed). Each of the 43 designs was recorded in at least one of them on 2026-12-27 (portrait, first colours).
+    about 10 degrees a frame (the Sagai rings strobed). No `clip-path` on something that turns: draw the shape in SVG (Sangeet Night's `Beams` jumped wide in older Chrome). Each of the 43 designs was recorded in at least one of them on 2026-12-27 (portrait, first colours).
 
 ## Status & next ideas
 Done: 27 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),

@@ -719,29 +719,35 @@ export function FairyLights({ t, W, strings = 3, color = "#FFE7A3", start = 0, d
 /** Stage spotlights sweeping from the top. */
 export function Beams({ t, W, H, colors, count = 4, start = 0 }: { t: number; W: number; H: number; colors: string[]; count?: number; start?: number }) {
   const on = tw(t, start, 900);
+  const w = W * 0.36, h = H * 1.25;
+  const id = "bm" + uid(colors.join(""));
+  // Drawn shapes, not boxes cut with clip-path: older Chrome lost the cut of a turning box now and then, and the beam
+  // jumped to its full width.
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", opacity: on, mixBlendMode: "screen" }}>
-      {Array.from({ length: count }).map((_, i) => {
-        const x = ((i + 0.5) / count) * W;
-        const ang = Math.sin(t / 1000 * (0.6 + i * 0.17) + i * 1.3) * 26;
-        const c = colors[i % colors.length];
-        return (
-          <div
-            key={i}
-            style={{
-              position: "absolute",
-              left: x - W * 0.18,
-              top: -20,
-              width: W * 0.36,
-              height: H * 1.25,
-              transformOrigin: "50% 0",
-              transform: "rotate(" + ang.toFixed(2) + "deg)",
-              clipPath: "polygon(46% 0, 54% 0, 100% 100%, 0 100%)",
-              background: "linear-gradient(180deg, " + c + "AA 0%, " + c + "33 45%, transparent 85%)",
-            }}
-          />
-        );
-      })}
+      <svg width={W} height={H} style={{ position: "absolute", inset: 0, display: "block" }}>
+        <defs>
+          {colors.map((c, i) => (
+            <linearGradient key={i} id={id + i} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+              <stop offset="0" stopColor={c} stopOpacity={0.667} />
+              <stop offset="0.45" stopColor={c} stopOpacity={0.2} />
+              <stop offset="0.85" stopColor={c} stopOpacity={0} />
+            </linearGradient>
+          ))}
+        </defs>
+        {Array.from({ length: count }).map((_, i) => {
+          const x = ((i + 0.5) / count) * W;
+          const ang = Math.sin(t / 1000 * (0.6 + i * 0.17) + i * 1.3) * 26;
+          return (
+            <path
+              key={i}
+              d={"M" + -w * 0.04 + " 0H" + w * 0.04 + "L" + w / 2 + " " + h + "H" + -w / 2 + "Z"}
+              fill={"url(#" + id + (i % colors.length) + ")"}
+              transform={"translate(" + x + " -20) rotate(" + ang.toFixed(2) + ")"}
+            />
+          );
+        })}
+      </svg>
     </div>
   );
 }
