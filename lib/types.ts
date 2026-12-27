@@ -50,7 +50,8 @@ export type Theme = Palette & { fontDisplay: string; fontScript: string; fontBod
  * ------------------------------------------------------------------ */
 export type TransitionKind =
   | "fade" | "slide-up" | "slide-down" | "slide-left" | "slide-right"
-  | "zoom-in" | "zoom-out" | "wipe-up" | "wipe-right" | "iris" | "blur" | "curtain" | "none";
+  | "zoom-in" | "zoom-out" | "wipe-up" | "wipe-right" | "iris" | "blur" | "curtain" | "none"
+  | "hold"; // out only: stays as it is while the next scene covers it
 
 export type Transition = { kind: TransitionKind; dur: number };
 

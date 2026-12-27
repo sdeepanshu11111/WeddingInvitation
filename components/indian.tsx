@@ -616,7 +616,7 @@ export function Sparkles({ t, W, H, color = "#fff", count = 24, seed = 5, size =
 /** Two rings roll in and lock together; a diamond flashes when they meet. */
 export function Rings({ t, size = 520, metal = "#E8B4A0", metal2 = "#B9786A", start = 0 }: { t: number; size?: number; metal?: string; metal2?: string; start?: number }) {
   const p = tw(t, start, 1700, E.outQuart);
-  const spin = (1 - p) * 720;
+  const spin = (1 - p) * 180; // half a turn: at two full ones the rings strobed thin and wide
   const gx = mix(p, -110, -24);
   const bx = mix(p, 110, 24);
   const squash = (deg: number) => Math.max(0.12, Math.abs(Math.cos((deg * Math.PI) / 180)));

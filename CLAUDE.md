@@ -321,7 +321,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   owner keys required and the same `coupleBase` (link name minus number and function suffix, `lib/slug.ts`), so it never works for
   another couple or device. `coverByPack()` writes paid.json with `covers` 149 and `pack`; no money, `recordPayment(via "pack", ₹0)`.
   Cleared: at purchase (all owned links of the couple), at Get link for a new one, and on the owner's visit to a still-marked link.
-  Terms section 6 and Refunds describe it. It counts for ₹149 per link (`Paid.part`), so a ₹499 link still owes the rest. It can no longer be bought through the API either.
+  Terms section 6 and Refunds describe it. It counts for ₹149 per link (`Paid.part`), so a ₹199 link still owes the rest. It can no longer be bought through the API either.
 - **Flowers and blessings are gone** (2026-12-25, owner: "dont add engaging thing like flower. which not working properly"): the
   tap-to-shower moment, "Send blessings" and the home hero's shower are removed for EVERY invite, old and new, and no page may promise them.
   Don't add playful extras like these again. Stored `guest.moment` / `guest.blessings` are ignored; old blessing totals stay on the link
@@ -502,7 +502,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   watermark the owner sheet shows one message, "Pay ₹N · Remove watermark", the payment logos, and "Not now" (no pack line since 2026-11-23);
   sharing, personal links, RSVP counts, rating and contact appear only after "Not now" (`more`) or once paid. Guests' end screen on free /
   unpaid invites has a clear "Make an invitation like this" button (`.end-make`); paid invites keep the quiet credit line.
-- **Price** (2026-12-25, owner: one price of ₹499 with the wedding page, no ₹59 tier): `FLAT_PRICE_INR` in `lib/pricing.ts` is the one number to
+- **Price** (₹199 since 2026-12-27, owner; ₹499 from 25 to 27 Dec; one price with the wedding page, no ₹59 tier): `FLAT_PRICE_INR` in `lib/pricing.ts` is the one number to
   change; `priceOf(id)` = what a link made today costs (the two New Year greeting cards have no page and stay at ₹59). Said on the hero, promo
   strip, header, home pricing, `/templates`, design pages, FAQ, function and state pages, Get-link button, `/llms.txt` and the legal pages, always through
   `PRICE_RANGE` / `priceOf` / `<PriceTag>`, never typed.
@@ -510,7 +510,7 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     today's, whichever is lower. `flat` without `price` (23 Nov to 25 Dec 2026): ₹59 at most. No `flat` (older): its design's old price (`LEGACY`,
     `FREE_UNTIL`), ₹59 at most. A republish keeps what the link had, so an old link gets the wedding page at its old price. Price a real link only with `priceForLink`.
     A greeting card keeps `cardPrice`; turned into a wedding it owes the difference (`Paid.part`).
-  - **No crossed-out price, no countdown, no "New Year price"**: nothing dearer was ever charged. Until 25 Dec 2026 only two real payments had come in (owner).
+  - **No crossed-out price, no countdown, no "New Year price"**: ₹499 stood for two days and no known sale was made at it, so it is no honest "was" price. Until 25 Dec 2026 only two real payments had come in (owner).
   - `GuestBar` asks "Your invite? Remove the watermark" with the price: the one checkout opened 12-24 Dec 2026 was on a phone without the owner
     key, minutes after the invite was made on a laptop in the same city.
 - **Wedding page** (2026-12-25): what guests scroll through under the invitation and come back to: all functions, map, dress code, welcome, story, photos,
@@ -600,6 +600,8 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
     `/e/[slug]/page.tsx` paints the page's ground in the design's dark colour and preloads the cover's two fonts (`COVER_FONTS`: file names, update them after
     `scripts/fetch-fonts.mjs`). In scenes: no `opacity` on a large `<g>` (older Chrome drops it on random frames); for a reflection draw it full and lay the water
     over it again, half clear (Noor-e-Nikah, Kalyana Gopuram). Check in the current Chrome and in puppeteer's older one.
+    Photos that follow each other: the old one goes out with `hold` for as long as the new one's `in` (Cinematic Reel blinked dark). Nothing turns more than
+    about 10 degrees a frame (the Sagai rings strobed). Each of the 43 designs was recorded in at least one of them on 2026-12-27 (portrait, first colours).
 
 ## Status & next ideas
 Done: 27 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),

@@ -11,7 +11,7 @@ export function useSeason() {
   return on;
 }
 
-/** "₹499": what a link made today costs (id: with this design). No struck-through price beside it: this one was never higher, and a made-up
+/** "₹199": what a link made today costs (id: with this design). No struck-through price beside it: this one was never higher, and a made-up
     "was" price is misleading advertising. */
 export function PriceTag({ id }: { id?: string }) {
   return <span className="price-tag">₹{id ? priceOf(id) : FLAT_PRICE_INR}</span>;

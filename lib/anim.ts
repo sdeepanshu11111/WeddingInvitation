@@ -125,6 +125,8 @@ export function transitionStyle(tr: Transition | undefined, p: number, dir: "in"
   const e = E.inOutCubic(p);
   const back = 1 - p;
   switch (k) {
+    case "hold": // under a scene that covers it: fading as well would blink dark between two photos
+      return {};
     case "fade":
       return { opacity: e };
     case "slide-up":

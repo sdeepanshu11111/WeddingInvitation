@@ -262,13 +262,15 @@ export const cinematicReel: TemplateDef = {
 
     /* 4 — Montage: one fast beat per photo */
     if (montage.length) {
-      montage.slice(0, 6).forEach((img, i) => {
+      montage.slice(0, 6).forEach((img, i, all) => {
+        const last = i === all.length - 1;
         scenes.push({
           id: "montage-" + i,
           label: "Montage " + (i + 1),
-          duration: 1700,
+          // A photo stays until the next one has covered it (420 ms, its "in"); the next still starts after 1440 ms.
+          duration: last ? 1700 : 1860,
           in: { kind: i % 2 === 0 ? "wipe-right" : "slide-left", dur: 420 },
-          out: { kind: "fade", dur: 260 },
+          out: last ? { kind: "fade", dur: 260 } : { kind: "hold", dur: 420 },
           render: ({ t, d: dur }) => (
             <>
               <Photo

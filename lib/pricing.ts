@@ -1,6 +1,6 @@
 /* What it costs to remove the watermark from an invite (rupees, one time).
 
-   One price for every design, the wedding page included: FLAT_PRICE_INR (owner, 2026-12-25; before that ₹59 from
+   One price for every design, the wedding page included: FLAT_PRICE_INR (owner, 2026-12-27; ₹499 from 25 Dec, ₹59 from
    24 Dec and ₹99 from 23 Nov 2026), and the site says so upfront.
    A price rise never reaches a link that exists already: its share.json keeps the prices it was made at (`price`, and
    `cardPrice` for a greeting card), and it costs that or today's price, whichever is lower. Links from before that mark were
@@ -15,7 +15,7 @@ import { PAYMENTS } from "./features";
 import { baseOf } from "./variants";
 
 /** What removing the watermark costs, whatever the design. The one number to change for a new price. */
-export const FLAT_PRICE_INR = 499;
+export const FLAT_PRICE_INR = 199;
 /** The most a link without a `price` of its own may cost: what the site said while it was made. */
 const PROMISED_INR = Math.min(59, FLAT_PRICE_INR);
 
@@ -92,7 +92,7 @@ export function priceForLink(templateId: string, link: { createdAt: number; flat
   return until && link.createdAt < until ? 0 : legacyPriceOf(templateId);
 }
 
-/** What a link costs now, as the site and the policy pages say it ("₹499"). */
+/** What a link costs now, as the site and the policy pages say it ("₹199"). */
 export const PRICE_MIN = FLAT_PRICE_INR;
 export const PRICE_RANGE = "₹" + PRICE_MIN;
 
