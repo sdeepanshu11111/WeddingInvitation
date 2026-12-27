@@ -118,7 +118,7 @@ export function Stage({ W, H, children, pad = 0 }: { W: number; H: number; child
 
   return (
     <div ref={box} style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", overflow: "hidden" }}>
-      <div style={{ width: W * scale, height: H * scale, position: "relative", visibility: k === null ? "hidden" : "visible" }}>
+      <div style={{ width: W * scale, height: H * scale, position: "relative", visibility: k === null ? "hidden" : undefined /* never "visible": it would show through a hidden parent (useSteady) */ }}>
         <div
           className="stage-surface"
           style={{

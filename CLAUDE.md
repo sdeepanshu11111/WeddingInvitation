@@ -594,6 +594,12 @@ TemplateDef (fields + palettes + build()) → buildTimeline() → <Frame T={ms}/
   the slides above and below are drawn too, standing still, over a blurred poster. Template photos use `decoding="sync"`. In scenes: no
   strobe, no neon flicker, no changing film grain, no full-screen white (Sagai Chandni's light now becomes the moon). On the guest page
   the layout ignores window sizes while a box has the keyboard open (`typingNow`).
+  - **Second round** (2026-12-27): `useSteady(t, project.data)` waits for the layout, the design's fonts by name (`lettersOf`, `lib/letters.ts`; `document.fonts.ready`
+    alone is not enough) and every photo (`holdPhotos`, `lib/photos.ts`: decoded and kept in memory, or a photo frame opens empty and the couple pops in).
+    **Never set `visibility: "visible"` inside a player** (`Stage` did): it shows through a parent that is `hidden`, so the design was seen before it was ready.
+    `/e/[slug]/page.tsx` paints the page's ground in the design's dark colour and preloads the cover's two fonts (`COVER_FONTS`: file names, update them after
+    `scripts/fetch-fonts.mjs`). In scenes: no `opacity` on a large `<g>` (older Chrome drops it on random frames); for a reflection draw it full and lay the water
+    over it again, half clear (Noor-e-Nikah, Kalyana Gopuram). Check in the current Chrome and in puppeteer's older one.
 
 ## Status & next ideas
 Done: 27 templates, categories + gallery, events field, both orientations, music, pacing, autosave, MP4 export (720p/1080p/4K, 24/30/60fps),

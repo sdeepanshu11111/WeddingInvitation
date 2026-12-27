@@ -222,7 +222,7 @@ function Player({ t, orientation, paletteId, names, edited }: { t: TemplateDef; 
   const namesAt = at < 0 ? -1 : tl.slots[at].start + tl.scenes[at].duration * 0.6;
   const [T, setT] = useState(Math.max(0, namesAt));
   const [playing, setPlaying] = useState(true);
-  const steady = useSteady();
+  const steady = useSteady(t, project.data);
   const live = useRef({ total: tl.total, edited, namesAt });
   live.current = { total: tl.total, edited, namesAt };
 

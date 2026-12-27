@@ -2,6 +2,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Frame, Stage } from "@/components/Frame";
 import { withDemoMedia } from "@/lib/demo";
+import { holdPhotos } from "@/lib/photos";
+import { lettersOf } from "@/lib/letters";
 import { Drawn } from "@/components/Drawn";
 import { SIZES, buildTimeline, defaultProject, withNames, type StartNames } from "@/lib/project";
 import type { Orientation, Project, TemplateDef } from "@/lib/types";
@@ -50,21 +52,24 @@ function useLoopClock(active: boolean, total: number, rest: number) {
   return T;
 }
 
-/** True once what is mounted now can be shown for good: laid out, and the fonts it asked for have arrived (2.5 s at
-    most). Until then keep it `visibility: hidden` over its poster and then swap at once. Fading it in, or showing it
+/** True once what is mounted now can be shown for good: laid out, the fonts it asked for here (2.5 s at most), and the
+    photos of the scenes to come here too (6 s at most: the poster stands there meanwhile). Until then keep it `visibility: hidden` over its poster and then swap at once. Fading it in, or showing it
     early, is what flickered: two sets of names over each other, or the names jumping from a stand-in font. */
-export function useSteady(): boolean {
+export function useSteady(t: TemplateDef, data: Record<string, unknown>): boolean {
   const [ok, setOk] = useState(false);
   useEffect(() => {
-    let off = false;
+    let off = false, raf = 0;
     const done = () => !off && setOk(true);
-    const cap = setTimeout(done, 2500);
-    let raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => document.fonts.ready.then(done, done))));
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const photos = Promise.race([holdPhotos(data), wait(6000)]);
+    const laidOut = new Promise<void>((r) => (raf = requestAnimationFrame(() => (raf = requestAnimationFrame(() => r())))));
+    const fonts = Promise.race([laidOut.then(() => document.fonts.ready), wait(2500)]);
+    Promise.all([lettersOf(t, data), fonts, photos]).then(done, done);
     return () => {
       off = true;
-      clearTimeout(cap);
       cancelAnimationFrame(raf);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once: names and colours change, the photos do not
   }, []);
   return ok;
 }
@@ -86,7 +91,7 @@ export function useNearViewport<T extends Element>() {
 /** Live preview of a template with demo content: rests on the poster frame, plays while `active`. */
 export function LivePreview({ t, orientation, active, paletteId }: { t: TemplateDef; orientation: Orientation; active: boolean; paletteId?: string }) {
   const { project, tl, poster } = useDemoTimeline(t, orientation, paletteId);
-  const steady = useSteady();
+  const steady = useSteady(t, project.data);
   const T = useLoopClock(active && steady, tl.total, poster);
   const { W, H } = SIZES[orientation];
   return (

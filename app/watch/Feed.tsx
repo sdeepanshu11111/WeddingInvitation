@@ -385,7 +385,7 @@ function Playing({ t, names, edited, paletteId, paused, skip }: { t: TemplateDef
   }, [tl]);
   const clock = useRef(namesAt.from);
   const [T, setT] = useState(namesAt.from);
-  const steady = useSteady();
+  const steady = useSteady(t, project.data);
   useEffect(() => {
     if (!edited) return;
     clock.current = namesAt.hold; // names being typed: show them

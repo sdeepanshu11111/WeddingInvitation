@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { preload } from "react-dom";
 import { PAYMENTS } from "@/lib/features";
 import { priceForLink } from "@/lib/pricing";
 import { amountDue, getLiveProject, getShare } from "@/lib/server/share";
@@ -26,6 +27,8 @@ export function generateStaticParams() {
   return []; // none at build time; each one renders on first visit
 }
 
+/** Great Vibes and Cinzel, latin, as app/fonts.css names them (after `node scripts/fetch-fonts.mjs`, look here too). */
+const COVER_FONTS = ["/fonts/great-vibes-8b85738c0d80.woff2", "/fonts/cinzel-46932d16807a.woff2"];
 const DESCRIPTION = "You're invited! Tap to open the invitation.";
 /** Preview cards need absolute URLs: SITE_URL when set, else the site the share was made on (the host in the
     link the couple sent; a production domain that is not live yet would break the card), else the default. */
@@ -60,7 +63,16 @@ export default async function WatchPage({ params }: { params: { slug: string } }
     // priceForLink: a link made while its design was free stays free (lib/pricing.ts, FREE_UNTIL).
     const price = priceForLink(project.templateId, s);
     const due = PAYMENTS ? await amountDue(s.token, price, s.flat) : 0;
-    return <LiveInvite project={project} title={s.title} name={s.token} watermark={due > 0} price={due} free={PAYMENTS && price === 0} />;
+    // The cover's two faces come with the page, so the names never change letters under the guest's eyes.
+    for (const f of COVER_FONTS) preload(f, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+    // The invitation's own dark from the first paint: the site's cream showed for a moment before the cover did.
+    const ground = /^#[0-9a-f]{3,8}$/i.test(s.card?.bg2 ?? "") ? s.card.bg2 : "#16080d";
+    return (
+      <>
+        <style>{"html, body { background: " + ground + "; }"}</style>
+        <LiveInvite project={project} title={s.title} name={s.token} watermark={due > 0} price={due} free={PAYMENTS && price === 0} />
+      </>
+    );
   }
 
   const video = "/api/share/" + s.token + "/video";

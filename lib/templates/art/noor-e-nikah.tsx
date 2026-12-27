@@ -312,9 +312,10 @@ function Place({ T, total, theme, W, H, vertical: v }: { T: number; total: numbe
           {/* the pool: the pavilion upside down in it, light on the ripples, three fountains */}
           <path d={pool} fill="url(#nn-water)" />
           <g clipPath="url(#nn-pool)">
-            <g opacity={0.55} transform={"translate(" + f1(Math.sin(T / 1300) * 2) + " 0)"}>
-              {pav(true)}
-            </g>
+            {/* The water laid over it again, not an opacity on the group: older Chromes lost pieces of a see-through group for
+                single frames, and the reflection flickered. The same colours come out. */}
+            <g transform={"translate(" + f1(Math.sin(T / 1300) * 2) + " 0)"}>{pav(true)}</g>
+            <path d={pool} fill="url(#nn-water)" opacity={0.45} />
             {Array.from({ length: 14 }, (_, i) => {
               const q = Math.pow((i + 1) / 14, 1.8);
               const hw = mix(q, fr, n);

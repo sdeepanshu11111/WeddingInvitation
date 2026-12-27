@@ -20,6 +20,8 @@ import { moveTo, opened, putNames, setValue } from "@/lib/carry";
 import { PriceLine } from "@/components/editor/PriceLine";
 import { occasionOf } from "@/lib/occasion";
 import { takeStart } from "@/lib/start";
+import { holdPhotos } from "@/lib/photos";
+import { lettersOf } from "@/lib/letters";
 import { DESIGNS, TEMPLATES, getTemplate } from "@/lib/templates";
 import { momentOf } from "@/lib/fieldScene";
 import { PAYMENTS, VIDEO_EXPORT } from "@/lib/features";
@@ -39,18 +41,6 @@ type View = Orientation | "both";
 
 /** useLayoutEffect in the browser; a plain effect on the server, where layout effects only log a warning. */
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-/** The design's letters, before its first picture: else the names stand there in Times for a moment and then change. At
-    most a second, so a slow connection still gets its invitation at once. */
-function lettersOf(t: TemplateDef, data: Record<string, any>): Promise<unknown> {
-  const css = getComputedStyle(document.documentElement);
-  const text = "Aa&0 " + Object.values(data).filter((v) => typeof v === "string").join(" ").slice(0, 600);
-  const faces = [...new Set([t.fonts.display, t.fonts.script, t.fonts.body])].flatMap((f) => {
-    const family = css.getPropertyValue(/--[\w-]+/.exec(f)?.[0] ?? "").trim();
-    return family ? [400, 600].map((w) => document.fonts.load(w + " 40px " + family, text).catch(() => {})) : [];
-  });
-  return Promise.race([Promise.all(faces), new Promise((r) => setTimeout(r, 1000))]);
-}
 
 export default function Editor() {
   const [project, setProject] = useState<Project | null>(null);
@@ -154,6 +144,9 @@ export default function Editor() {
   const tlH = useMemo(() => (project && drawn && (!narrow || project.orientation === "horizontal") ? buildTimeline({ ...project, orientation: "horizontal" }) : null), [project, drawn, narrow]);
   const main = project ? (project.orientation === "vertical" ? tlV : tlH) : null;
   const loaded = !!main;
+  useEffect(() => {
+    if (project) holdPhotos(project.data); // drawn with their scene, not a moment later
+  }, [project?.data]);
   const total = main?.total ?? 1;
   const speed = project?.speed ?? 1;
 

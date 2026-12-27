@@ -431,7 +431,7 @@ function Place({ T, total, theme, W, H, vertical: v, at }: { T: number; total: n
   const sx = mix(up, cx, seat.x), sy = mix(up, foot - mix(climb, 40, 372) * k, seat.y), sr = mix(up, v ? 236 : 262, seat.r) * (1 + melt * 0.9);
   const slide = tw(T, end, 3000, E.inOutCubic) * (v ? 330 : 190); // the steps glide away at the end
   const l = (-cx - 60) / k, r = (W - cx + 60) / k, drop = (lake - foot) / k;
-  const deep = H - lake;
+  const deep = H - lake, veil = 0.8 - 0.24 * dawn; // how much water lies over the reflection
   const trees: [number, number, number, number][] = v ? [[-452, 470, 0.98, -26], [-318, 560, 0.86, 22], [330, 540, 0.92, -18], [462, 430, 1.04, 24]] : [[-345, 510, 0.74, -20], [356, 600, 0.95, -14], [470, 470, 1.05, 24]];
   const lamps = 16;
   const lit = clamp((T - 1300) / 700);
@@ -498,13 +498,17 @@ function Place({ T, total, theme, W, H, vertical: v, at }: { T: number; total: n
       {dawn < 1 ? <rect y={lake} width={W} height={deep} fill={"url(#" + g + "w1)"} /> : null}
       <rect y={lake} width={W} height={deep} fill={"url(#" + g + "w2)"} opacity={dawn} />
       <g clipPath={"url(#" + g + "tank)"}>
-        <g transform={push(zoom)} opacity={0.2 + 0.24 * dawn}>
+        <g transform={push(zoom)}>
           <g transform={"translate(" + f1(cx + Math.sin(T / 1300) * 3) + " " + f1(lake + drop * k * 0.6) + ") scale(" + k + " " + (-k * 0.6).toFixed(4) + ")"}>
             <use href={"#" + g + "still"} />
             <NicheLights T={T} g={g} p={p} />
             <use href={"#" + g + "front"} />
           </g>
         </g>
+        {/* The water laid over it again, not an opacity on the group: older Chromes lost pieces of a see-through group for
+            single frames, and the reflection flickered. The same colours come out. */}
+        {dawn < 1 ? <rect y={lake} width={W} height={deep} fill={"url(#" + g + "w1)"} opacity={(veil * (1 - dawn)) / (1 - veil * dawn)} /> : null}
+        <rect y={lake} width={W} height={deep} fill={"url(#" + g + "w2)"} opacity={veil * dawn} />
         {Array.from({ length: 13 }, (_, i) => {
           const y = lake + 10 + Math.pow(i / 13, 1.3) * deep, w = 70 + rnd(i, 2, 8) * 230 * (0.5 + i / 13);
           return <rect key={i} x={f1(cx + (rnd(i, 1, 8) - 0.5) * W * 0.95 + Math.sin(T / 1100 + i * 1.3) * 24 - w / 2)} y={f1(y)} width={f1(w)} height={2 + i * 0.2} rx={2} fill={p.glow} opacity={0.2 + 0.14 * Math.sin(T / 800 + i)} />;

@@ -14,6 +14,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Confetti } from "@/components/Celebrate";
 import { normalizeEmail, normalizePhone, rememberContact, savedEmail, savedPhone, typingPhone } from "@/lib/contact";
 import { ownerKeyFor, takeJustCreated } from "@/lib/owner";
+import { holdPhotos } from "@/lib/photos";
 import { countdownText, daysUntil, googleCalendarUrl, inviteDetails, mapsUrl } from "@/lib/inviteDetails";
 import { rsvpSetup, quickMessage, waLink } from "@/lib/rsvp";
 import { pageName, pageOn, pageWorth } from "@/lib/weddingPage";
@@ -119,23 +120,6 @@ const inert = (on: boolean) => (on ? ({ inert: "" } as {}) : {});
 const typingNow = () => !!document.activeElement?.matches("input, textarea");
 /** The scratch card is off for every invite (see scratchAt). */
 const SCRATCH_OFF: boolean = true;
-
-/** Photos decoded up front, so none appears half-loaded. */
-function decodeImages(project: Project): Promise<unknown> {
-  const urls: string[] = [];
-  const walk = (v: any) => {
-    if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object" && v.kind === "image" && v.src) urls.push(v.src);
-  };
-  Object.values(project.data).forEach(walk);
-  return Promise.all(
-    urls.map((u) => {
-      const im = new Image();
-      im.src = u;
-      return im.decode().catch(() => null);
-    })
-  );
-}
 
 /**
  * Lays out every scene once, invisibly, as it looks when all its text is in.
@@ -566,7 +550,7 @@ function Invite({ project, title, name, watermark = false, price = 0, free = fal
 
   const warm = () => {
     if (images.current) return;
-    images.current = decodeImages(project);
+    images.current = holdPhotos(project.data);
     setWarming(true);
   };
   // Both layouts are hand-tuned, so phones get 9:16 and laptops/TVs 16:9.

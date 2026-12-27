@@ -366,8 +366,8 @@ function Deck({ list, at, idx, live, names, edited, onMove, onEnd }: { list: Tem
  * plays on, then moves to the next design, or loops once a design is chosen.
  */
 function HeroPlayer({ t, names, edited, running, leaving, onEnd }: { t: TemplateDef; names: StartNames; edited: number; running: boolean; leaving: boolean; onEnd?: () => void }) {
-  const steady = useSteady();
   const { project, tl, poster } = useDemoTimeline(t, "vertical", undefined, names);
+  const steady = useSteady(t, project.data);
   const at = sceneForField("brideName", tl.scenes);
   const opening = at < 0 ? poster : tl.slots[at].start + tl.scenes[at].duration * 0.6; // names written out, as on the poster
   const [T, setT] = useState(opening);
